@@ -7,7 +7,7 @@ import { agentSessionLeaseOwnerVerdict } from '../../../../shared/agent-session/
 import type { AgentSessionAccountHome } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import type { StructuredAgentId } from '../../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import type { AgentChildWorkView } from '../../../../shared/agent-status/child-work/agent-status-child-work-view'
-import { attachParamsForRecord } from '../host/structured-agent-session-conversation-open'
+import { attachParamsForRecord } from '../acquisition/structured-agent-session-attach'
 import type {
   StructuredAgentSessionHostDeps,
   StructuredAgentSessionHostSession
@@ -198,8 +198,10 @@ export async function commitProviderSwitchOnRecord(
       : undefined
   const fromModel = record.options?.model
   const model = target.options?.model
-  const label = (agent: StructuredAgentId, m?: string) =>
-    resolveSwitchModelDisplayLabel(context.deps, agent, m, sessionId, record.launchDirectory)
+  const label = (agent: StructuredAgentId, m?: string) => {
+    const sid = agent === record.provider ? sessionId : undefined
+    return resolveSwitchModelDisplayLabel(context.deps, agent, m, sid, record.launchDirectory)
+  }
   const [fromModelLabel, toModelLabel] = hasHistory
     ? await Promise.all([label(record.provider, fromModel), label(target.provider, model)])
     : [undefined, undefined]

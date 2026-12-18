@@ -2,10 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Bot } from '../../shared/bot-types'
 import { formatOrcaSessionAddress } from '../../shared/agent-session/identity/orca-session-address'
 import { testOrcaSessionId } from '../../shared/agent-session/identity/orca-session-address-test-fixture'
-import {
-  AGENT_SESSION_HARNESS_SWITCHED_PRESENTATION,
-  AGENT_SESSION_MODEL_SWITCHED_PRESENTATION
-} from '../../shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch'
+import * as ps from '../../shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch'
 import { structuredAgentSessionStatusBlock } from '../../shared/agent-session/view/structured-agent-session-status-block'
 import { nativeChatNoticeLook } from '../../shared/native-chat/transcript/notices/native-chat-notice'
 import { applyBotUpdates, type BotHostUpdates } from '../../shared/rpc-contract/bots-params'
@@ -15,10 +12,7 @@ import { StructuredAgentRegistry } from '../native-chat/agent-session-wire/provi
 import { claudeAndCodexDeclared } from '../native-chat/agent-session-wire/providers/testing/structured-agent-session-adapter-router.test-fixture'
 import { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
 import { runWithActiveRpcCaller } from '../runtime/rpc/callers/active-call'
-import {
-  DESKTOP_RPC_CALLER,
-  LOCAL_CLI_RPC_CALLER
-} from '../runtime/rpc/callers/rpc-caller-identity'
+import * as rpcId from '../runtime/rpc/callers/rpc-caller-identity'
 import * as botAgentChoicesModule from '../runtime/rpc/methods/bots-agent-choices'
 import { updateBot } from '../runtime/rpc/methods/bots-update'
 import type { RpcContext } from '../runtime/rpc/core'
@@ -71,7 +65,7 @@ const TEST_CATALOGS = {
   codex: {
     origin: 'probe' as const,
     fetchedAt: 1,
-    models: [{ id: 'gpt-5.4', label: 'GPT-5.4', isDefault: true, efforts: [] }]
+    models: [{ id: 'gpt-5.4', label: 'GPT-5.4 Saved', isDefault: true, efforts: [] }]
   }
 }
 
@@ -339,45 +333,35 @@ describe('bot launch settings apply on the next turn', () => {
 
   it('stages bots.update on owner Home Chat, tracks same-agent model switches, preserves #64993 & composer picks, handles revert, Cancel, and prequeued mail', async () => {
     let clock = 1_800_000_000_000
-    const [sonnet, opus, haiku, sid] = [
-      'claude-sonnet-4-6',
-      'claude-opus-4-6',
-      'claude-haiku-4-5',
-      'owner-home'
-    ]
-    let saved = makeTestBot({
-      id: 'bot-stage',
-      agent: 'claude',
-      folderWorkspaceId: 'home-bot-stage',
-      chatSessionId: sid,
-      chatAgent: 'claude',
-      launch: { model: sonnet }
-    })
+    const [sonnet, opus, haiku] = ['claude-sonnet-4-6', 'claude-opus-4-6', 'claude-haiku-4-5']
+    const [sn, op] = [{ model: sonnet }, { model: opus }]
+    const sid = 'owner-home'
+    const [dsk, cli] = [rpcId.DESKTOP_RPC_CALLER, rpcId.LOCAL_CLI_RPC_CALLER]
+    const b0 = { id: 'bot-s', agent: 'claude' as const, folderWorkspaceId: 'home-s' }
+    let saved = makeTestBot({ ...b0, chatSessionId: sid, chatAgent: 'claude', launch: sn })
     const ws = folderWorkspaceKey(saved.folderWorkspaceId)
     const tick = () => Math.max(clock, saved.updatedAt + 1)
     type Edit = BotHostUpdates | ((c: Bot) => BotHostUpdates | null)
+    type HR = { sessionId: string; agent: Bot['agent'] }
+    type HD = { agent: Bot['agent']; launch?: Bot['launch'] | null }
     const bots = {
       list: () => [saved],
       update: async (_id: string, edit: Edit) => {
         const u = typeof edit === 'function' ? edit(saved) : edit
         return (saved = u ? { ...applyBotUpdates(saved, u), updatedAt: tick() } : saved)
       },
-      setHome: async (
-        _id: string,
-        _w: 'owner',
-        h: { sessionId: string; agent: Bot['agent'] },
-        d?: { agent: Bot['agent']; launch?: Bot['launch'] | null }
-      ) => {
-        const next = { ...saved, chatSessionId: h.sessionId, chatAgent: h.agent, updatedAt: tick() }
-        return (saved = d
-          ? { ...next, agent: d.agent, ...(d.launch ? { launch: d.launch } : {}) }
-          : next)
+      setHome: async (_id: string, _w: 'owner', h: HR, d?: HD) => {
+        const n = { ...saved, chatSessionId: h.sessionId, chatAgent: h.agent, updatedAt: tick() }
+        return (saved = d ? { ...n, agent: d.agent, ...(d.launch ? { launch: d.launch } : {}) } : n)
       }
     }
     let settings: Record<string, unknown> = {}
     const cats: Record<string, unknown> = TEST_CATALOGS
-    const read = async ({ agent }: { agent: string }) =>
-      cats[agent] ?? { origin: 'unknown' as const }
+    const unk = { origin: 'unknown' as const }
+    const read = vi.fn(async ({ agent, sessionId }: { agent: string; sessionId?: string }) =>
+      sessionId === sid && agent !== rec()?.provider ? unk : (cats[agent] ?? unk)
+    )
+    const prepareSaved = vi.fn(read)
     const wiring = createBotProviderSwitchWiring({
       botOfRecord: (r) => (r.location.workspaceId === ws ? saved : null),
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: narrow bot store stub.
@@ -397,23 +381,19 @@ describe('bot launch settings apply on the next turn', () => {
       const d = baseReg.definition(id)!
       return { definition: { ...d, agent, capabilities: { ...d.capabilities, ...no } }, adapter }
     }
-    const rigAgents = new StructuredAgentRegistry([
-      bare('claude'),
-      bare('codex'),
-      bare('codex', 'gemini')
-    ])
+    const defs = [bare('claude'), bare('codex'), bare('codex', 'gemini')]
     const cur = await createQueuedMessageTestRig({
       agent: 'claude',
       sessionId: sid,
       restartable: true,
       probeOwner: async () => ({ outcome: 'pid-absent' }),
       location: { ...HOST_TEST_LOCATION, workspaceId: ws, workspaceKind: 'folder' },
-      attach: { options: { model: sonnet } },
+      attach: { options: sn },
       hostDeps: {
-        agents: rigAgents,
+        agents: new StructuredAgentRegistry(defs),
         now: () => (clock += 10),
         // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: narrow modelCatalog stub.
-        modelCatalog: { read, providerStarted: () => {} } as never,
+        modelCatalog: { read, prepareSaved, providerStarted: () => {} } as never,
         resolveSwitchAccountHome: homeOf,
         ...wiring
       }
@@ -423,200 +403,216 @@ describe('bot launch settings apply on the next turn', () => {
       dispatched.push(cur.store.getRecord(sessionId)?.provider ?? 'unknown')
       return { state: 'admitted' as const }
     })
-    const agents = ['claude', 'codex', 'gemini'] as const
-    const avail = {
-      agents: [...agents],
-      defaultAgent: 'claude' as const,
-      newChatAgents: agents.map((agent) => ({ agent })),
-      unavailable: {}
-    }
-    vi.spyOn(botAgentChoicesModule, 'hostBotAgentChoices').mockResolvedValue(avail)
+    const ags = ['claude', 'codex', 'gemini'] as const
+    const av = { agents: [...ags], defaultAgent: 'claude' as const, unavailable: {} }
+    const res = { ...av, newChatAgents: ags.map((agent) => ({ agent })) }
+    vi.spyOn(botAgentChoicesModule, 'hostBotAgentChoices').mockResolvedValue(res)
+    let holdHost: Promise<void> | null = null
     const runtime = {
       bots,
-      ensureStructuredAgentSessionHost: async () => undefined,
+      ensureStructuredAgentSessionHost: async () => void (await holdHost),
       structuredAgentModelCatalog: async () => ({ read }),
       requireStore: () => ({ getSettings: () => settings })
     }
-    const save = (
-      updates: Parameters<typeof updateBot>[0]['updates'],
-      caller: typeof LOCAL_CLI_RPC_CALLER | typeof DESKTOP_RPC_CALLER = LOCAL_CLI_RPC_CALLER
-    ) =>
+    type BotUpd = Parameters<typeof updateBot>[0]['updates']
+    const save = (u: BotUpd, c: typeof cli | typeof dsk = cli) =>
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: narrow RpcContext.
-      updateBot({ botId: saved.id, updates }, { caller, runtime } as unknown as RpcContext)
-    const envFor = (payload: Record<string, unknown>, method: string) => ({
-      ...cur.envelope(payload, method, hostTestOperationId()),
-      sessionId: sid,
-      expectedRuntimeFence: cur.store.getConversation(sid)!.currentFence
-    })
-    const statusRows = async (pres: string) => {
+      updateBot({ botId: saved.id, updates: u }, { caller: c, runtime } as unknown as RpcContext)
+    const f = () => cur.store.getConversation(sid)!.currentFence
+    const envFor = (p: Record<string, unknown>, m: string) => {
+      const e = cur.envelope(p, m, hostTestOperationId())
+      return { ...e, sessionId: sid, expectedRuntimeFence: f() }
+    }
+    const rows = async (pr: string) => {
       const p = await cur.host.history({ sessionId: sid, direction: 'tail' })
-      return p.ok
-        ? p.page.items.filter((i) => i.body.kind === 'status' && i.body.presentation === pres)
-        : []
+      const items = p.ok ? p.page.items : []
+      return items.filter((i) => i.body.kind === 'status' && i.body.presentation === pr)
     }
-    const stagePick = (targetSelection: { agent: (typeof agents)[number] } | null, desk = true) => {
-      const envelope = envFor({ targetSelection }, 'agentSession.setTargetSelection')
-      const run = () =>
-        cur.host.mutations.setTargetSelection(QUEUED_RIG_CALLER, { envelope, targetSelection })
-      return desk ? runWithActiveRpcCaller(DESKTOP_RPC_CALLER, run) : run()
+    const stagePick = (ts: { agent: (typeof ags)[number] } | null, desk = true) => {
+      const envelope = envFor({ targetSelection: ts }, 'agentSession.setTargetSelection')
+      const r = () =>
+        cur.host.mutations.setTargetSelection(QUEUED_RIG_CALLER, { envelope, targetSelection: ts })
+      return desk ? runWithActiveRpcCaller(dsk, r) : r()
     }
+    const eq = (a: unknown, b: unknown) => expect(a).toEqual(b)
+    const ok = async (...a: Parameters<typeof cur.send>) =>
+      eq((await cur.send(...a).result).ok, true)
+    const qOk = (t: string, o?: Parameters<typeof cur.send>[2]) => ok(t, 'queue-if-active', o)
     const turn = async (text: string, id: string) => {
       const n = cur.dispatch.mock.calls.length
-      expect((await cur.send(text, undefined, { internal: true }).result).ok).toBe(true)
+      await ok(text, undefined, { internal: true })
       await eventually(() => expect(cur.dispatch.mock.calls.length).toBeGreaterThan(n))
       await cur.settleAccepted(cur.dispatch.mock.calls[n]![0].clientMessageId, id)
     }
     const mail = (text: string, n: number) => {
       const party = { address: `orca_session_id:w-${n}`, terminalHandle: null, orcaSessionId: null }
-      const orch = { message: 'mail-notice' as const, mailbox: sid, dispatchId: null, messages: [] }
-      const from = {
-        kind: 'agent' as const,
-        senders: [{ name: `w-${n}`, party }],
-        orchestration: orch
-      }
+      const o = { message: 'mail-notice' as const, mailbox: sid, dispatchId: null, messages: [] }
+      const senders = [{ name: `w-${n}`, party }]
+      const from = { kind: 'agent' as const, senders, orchestration: o }
       return cur.send(text, 'queue-if-active', { internal: true, from }).result
     }
     const rec = () => cur.store.getRecord(sid)
     const pmc = () => rec()?.pendingModelChange
-    const msPres = AGENT_SESSION_MODEL_SWITCHED_PRESENTATION
-    const hsPres = AGENT_SESSION_HARNESS_SWITCHED_PRESENTATION
-    const eq = (a: unknown, b: unknown) => expect(a).toEqual(b)
-    const settleLast = (t: string) =>
-      cur.settleAccepted(cur.dispatch.mock.calls.at(-1)![0].clientMessageId, t)
+    const stg = () => rec()?.stagedTargetSelection
+    const stgBy = () => [stg()?.agent, stg()?.changedBy?.via]
+    const msPres = ps.AGENT_SESSION_MODEL_SWITCHED_PRESENTATION
+    const lastSw = async (pr: string = ps.AGENT_SESSION_HARNESS_SWITCHED_PRESENTATION) => {
+      const b = (await rows(pr)).at(-1)?.body
+      return b?.kind === 'status' ? b.harnessSwitch : undefined
+    }
+    const waitD = (a: string[]) => eventually(() => eq(dispatched, a))
+    const lastD = () => cur.dispatch.mock.calls.at(-1)![0]
+    const done = (t: string) => cur.settleAccepted(lastD().clientMessageId, t)
+    const pick = { targetSelection: { agent: 'codex' as const, options: { model: 'gpt-5.4' } } }
+    const pickS = { targetSelection: { agent: 'claude' as const, options: { model: sonnet } } }
     try {
       setStructuredAgentSessionHost(cur.host)
       await save({ launch: { model: opus } })
-      const p0 = pmc()
-      eq(
-        [p0?.fromModel, p0?.toModel, p0?.fromModelLabel, p0?.toModelLabel, p0?.changedBy.via],
-        [sonnet, opus, 'Sonnet 4.6', 'Opus 4.6', 'cli']
-      )
+      const p = pmc()
+      eq([p?.fromModel, p?.toModel, p?.changedBy.via], [sonnet, opus, 'cli'])
+      eq([p?.fromModelLabel, p?.toModelLabel], ['Sonnet 4.6', 'Opus 4.6'])
       await turn('first', 't-0')
-      eq([pmc(), (await statusRows(msPres)).length], [undefined, 0])
-      await save({ launch: { model: sonnet } })
-      await save({ launch: { model: haiku } })
-      eq([pmc()?.fromModel, pmc()?.toModel], [opus, haiku])
+      eq([pmc(), (await rows(msPres)).length], [undefined, 0])
+      let rel!: () => void
+      holdHost = new Promise<void>((r) => (rel = r))
+      const run = [save({ launch: sn }, dsk), save({ launch: { model: haiku } })]
+      await eventually(() => eq(saved.launch?.model, haiku))
+      rel()
+      await Promise.all(run)
+      eq([pmc()?.fromModel, pmc()?.toModel, pmc()?.changedBy.via], [opus, haiku, 'cli'])
       await save({ launch: { model: opus } })
-      expect(pmc()).toBeUndefined()
+      const m0 = pmc()
       await save({ launch: { model: sonnet } })
       const envelope = envFor({ key: 'model', value: opus }, 'agentSession.setOption')
       await cur.host.mutations.setOption(QUEUED_RIG_CALLER, { envelope, key: 'model', value: opus })
-      expect(pmc()).toBeUndefined()
+      eq([m0, pmc()], [undefined, undefined])
       const midId = await cur.workingSend()
       await save({ launch: { model: haiku } })
-      eq((await statusRows(msPres)).length, 0)
+      eq((await rows(msPres)).length, 0)
       await cur.settleAccepted(midId, 't-1')
       await turn('after', 't-2')
-      const msRows = await statusRows(msPres)
-      eq(msRows.length, 1)
-      const msBody = msRows[0]!.body
-      const hs0 = msBody.kind === 'status' ? msBody.harnessSwitch : undefined
-      eq(msBody.kind === 'status' ? msBody.text : '', 'Switched model from Opus 4.6 to Haiku 4.5')
-      eq(
-        [hs0?.fromAgent, hs0?.toAgent, hs0?.fromModel, hs0?.toModel],
-        ['claude', 'claude', opus, haiku]
-      )
-      eq(
-        [hs0?.fromModelLabel, hs0?.toModelLabel, hs0?.changedBy?.via],
-        ['Opus 4.6', 'Haiku 4.5', 'cli']
-      )
-      const blk = msBody.kind === 'status' ? structuredAgentSessionStatusBlock(msBody) : null
-      eq(blk?.harnessSwitch?.fromModelLabel, 'Opus 4.6')
+      const msRows = await rows(msPres)
+      const msB = msRows[0]!.body
+      const blk = msB.kind === 'status' ? structuredAgentSessionStatusBlock(msB) : null
+      const h = blk?.harnessSwitch
+      const txt = msB.kind === 'status' ? msB.text : ''
+      eq([msRows.length, txt], [1, 'Switched model from Opus 4.6 to Haiku 4.5'])
+      eq([h?.fromAgent, h?.toAgent, h?.fromModel, h?.toModel], ['claude', 'claude', opus, haiku])
+      eq([h?.fromModelLabel, h?.toModelLabel, h?.changedBy?.via], ['Opus 4.6', 'Haiku 4.5', 'cli'])
       const look = blk ? nativeChatNoticeLook(blk) : null
       eq(look?.kind === 'harness-switched' && look.sameAgent, true)
       await turn('no-dup', 't-3')
-      eq((await statusRows(msPres)).length, 1)
-
-      const stg = () => rec()?.stagedTargetSelection
-      const lastHs = async () => {
-        const b = (await statusRows(hsPres)).at(-1)?.body
-        return b?.kind === 'status' ? b.harnessSwitch : undefined
-      }
-      const expectDispatched = (a: string[]) => eventually(() => eq(dispatched, a))
-      const pick = { targetSelection: { agent: 'codex' as const, options: { model: 'gpt-5.4' } } }
-      const pickS = { targetSelection: { agent: 'claude' as const, options: { model: sonnet } } }
+      eq((await rows(msPres)).length, 1)
+      await save({ launch: sn })
+      const orig = cur.store.replaceSessionOptions
+      vi.spyOn(cur.store, 'replaceSessionOptions').mockImplementationOnce(async (a) => {
+        const changedBy = { at: clock + 5, via: 'cli' as const }
+        const pm = { fromModel: haiku, toModel: opus, changedBy }
+        const options = { model: opus, effort: 'high' }
+        const patch = { sessionId: sid, fence: f(), options, now: clock + 99 }
+        await orig({ ...patch, pendingModelChange: pm })
+        return orig(a)
+      })
+      await turn('race', 't-3b')
+      eq([rec()?.options, pmc()], [{ model: opus, effort: 'high' }, undefined])
+      eq([(await rows(msPres)).length, (await lastSw(msPres))?.toModel], [2, opus])
       dispatched.length = 0
       const activeId = await cur.workingSend()
       await save({ agent: 'codex', launch: { model: 'gpt-5.4' } })
-      eq([rec()?.provider, stg()?.agent, stg()?.changedBy?.via], ['claude', 'codex', 'cli'])
-      // Cross-agent refresh: queued send on CLI-staged Codex refreshes to newer Gemini.
-      eq((await cur.send('Queued', 'queue-if-active', pick).result).ok, true)
+      eq([rec()?.provider, ...stgBy()], ['claude', 'codex', 'cli'])
+      const lp = prepareSaved.mock.calls.at(-1)?.[0]
+      eq([stg()?.modelLabel, lp?.agent, lp?.sessionId], ['GPT-5.4 Saved', 'codex', undefined])
+      await qOk('Queued', pick)
       await save({ agent: 'gemini' })
       await cur.settleAccepted(activeId, 't-4')
-      await expectDispatched(['claude', 'gemini'])
+      await waitD(['claude', 'gemini'])
+      const hs = await lastSw()
       eq([saved.agent, saved.chatAgent, stg()], ['gemini', 'gemini', undefined])
-      const hs = await lastHs()
       eq([hs?.fromAgent, hs?.toAgent, hs?.changedBy?.via], ['claude', 'gemini', 'cli'])
-      // Audit P2-1 + Repro B (restart): queued claude/sonnet updated to opus survives restart.
       await save({ agent: 'claude', launch: { model: sonnet } })
-      eq((await cur.send('QueuedSonnet', 'queue-if-active', pickS).result).ok, true)
+      await qOk('QueuedSonnet', pickS)
       await save({ launch: { model: opus } })
       await cur.crashRestartHostFromDisk()
       setStructuredAgentSessionHost(cur.host)
       const rp = await cur.host.history({ sessionId: sid, direction: 'tail' })
-      const qId = rp.ok ? rp.page.queuedMessages![0]!.messageId : ''
-      eq((await cur.sendNow(qId)).ok, true)
-      await expectDispatched(['claude', 'gemini', 'claude'])
-      eq([rec()?.options, saved.launch, stg()], [{ model: opus }, { model: opus }, undefined])
-      eq(cur.dispatch.mock.calls.at(-1)![0].executionOptions, undefined)
-      eq([(await lastHs())?.toModel, (await lastHs())?.changedBy?.via], [opus, 'cli'])
-      // P1-1(b): Cancel after queueing must not pin Agents-settings defaults into bot.launch.
+      eq((await cur.sendNow(rp.ok ? rp.page.queuedMessages![0]!.messageId : '')).ok, true)
+      await waitD(['claude', 'gemini', 'claude'])
+      eq([rec()?.options, saved.launch, stg()], [op, op, undefined])
+      const hsC = await lastSw()
+      eq([lastD().executionOptions, hsC?.toModel, hsC?.changedBy?.via], [undefined, opus, 'cli'])
       settings = { agentLaunchChoices: { codex: { model: 'gpt-5.4' } } }
       await save({ agent: 'codex', launch: null })
-      eq((await cur.send('AfterCancel', 'queue-if-active', pick).result).ok, true)
+      await qOk('AfterCancel', pick)
       await stagePick(null)
-      await settleLast('t-5')
-      await expectDispatched(['claude', 'gemini', 'claude', 'codex'])
+      await done('t-5')
+      await waitD(['claude', 'gemini', 'claude', 'codex'])
       eq([rec()?.provider, saved.agent, saved.launch], ['codex', 'codex', undefined])
       settings = {}
-      await settleLast('t-5b')
-      // Audit P1-1 Repro A: stale Desktop send echoing sonnet after opus update commits opus.
-      await save({ agent: 'claude', launch: { model: sonnet } })
-      await save({ launch: { model: opus } })
-      const f = () => cur.store.getConversation(sid)!.currentFence
-      eq((await cur.send('StaleDesktop', undefined, { fence: f(), ...pickS }).result).ok, true)
-      await expectDispatched(['claude', 'gemini', 'claude', 'codex', 'claude'])
-      const hsA = await lastHs()
-      eq([rec()?.options, saved.launch], [{ model: opus }, { model: opus }])
-      eq([hsA?.toModel, hsA?.changedBy?.via], [opus, 'cli'])
-      await settleLast('t-5c')
+      await done('t-5b')
+      await save({ agent: 'claude', launch: sn })
+      await save({ launch: op })
+      await ok('StaleDesktop', undefined, { fence: f(), ...pickS })
+      await waitD(['claude', 'gemini', 'claude', 'codex', 'claude'])
+      const hsA = await lastSw()
+      eq([rec()?.options, saved.launch, hsA?.toModel, hsA?.changedBy?.via], [op, op, opus, 'cli'])
+      await done('t-5c')
       dispatched.length = 0
-      // P2-4 & P2-1: missing caller omits `via`; A -> B -> A revert keeps composer pick C.
       await stagePick({ agent: 'codex' }, false)
-      eq(stg()?.changedBy?.via, undefined)
-      await save({ agent: 'codex' })
+      const v0 = stg()?.changedBy?.via
       await stagePick({ agent: 'gemini' })
-      await save({ agent: 'claude' })
-      eq([stg()?.agent, stg()?.changedBy?.via], ['gemini', 'composer'])
-      await stagePick(null)
       await save({ agent: 'codex' })
-      await save({ agent: 'claude' })
-      eq(stg(), undefined)
-      // P1-2: Cancel survives unrelated bot.updatedAt bump (rename), cleared by setup edit.
-      await save({ agent: 'codex' }, DESKTOP_RPC_CALLER)
-      eq(stg()?.changedBy?.via, 'settings')
+      const s1 = stgBy()
+      await save({ agent: 'claude', launch: { model: opus } })
+      eq([v0, s1, stgBy()], [undefined, ['gemini', 'composer'], ['gemini', 'composer']])
       await stagePick(null)
-      const dismissedAt = rec()?.defaultSwitchDismissedAt
-      expect(dismissedAt).toBeDefined()
-      await save({ name: 'Renamed Bot' }, DESKTOP_RPC_CALLER)
-      expect(saved.updatedAt).toBeGreaterThan(dismissedAt!)
-      await mail('Stay', 1)
-      await expectDispatched(['claude'])
-      await mail('Prequeued', 2)
-      await save({ launch: { model: 'gpt-5.4' } }, DESKTOP_RPC_CALLER)
-      eq([rec()?.defaultSwitchDismissedAt, stg()?.changedBy?.via], [undefined, 'settings'])
-      await settleLast('t-6')
-      await expectDispatched(['claude', 'codex'])
-      // Cross-agent Repro A: stale codex send after gemini update commits gemini via default-follow.
-      await settleLast('t-6b')
-      await save({ agent: 'claude' })
-      await turn('Back', 't-7')
+      const aId = await cur.workingSend()
+      await save({ agent: 'codex' })
+      await qOk('Withdrawn', { fence: f(), ...pick })
+      await stagePick({ agent: 'gemini' })
+      await save({ agent: 'claude', launch: { model: opus } })
+      await cur.settleAccepted(aId, 't-6')
+      await waitD(['claude', 'claude'])
+      eq(stgBy(), ['gemini', 'composer'])
+      await done('t-6b')
+      await stagePick(null)
       await save({ agent: 'codex' })
       await save({ agent: 'gemini' })
-      const x = { fence: f(), targetSelection: { agent: 'codex' as const } }
-      eq((await cur.send('StaleX', undefined, x).result).ok, true)
-      await expectDispatched(['claude', 'codex', 'claude', 'gemini'])
-      const hsB = await lastHs()
+      const s2 = stgBy()
+      await save({ agent: 'claude', launch: { model: opus } })
+      eq([s2, stg()], [['gemini', 'cli'], undefined])
+      const eId = await cur.workingSend()
+      await qOk('Explicit', { fence: f(), ...pick })
+      await save({ agent: 'codex', launch: { model: 'gpt-5.4' } }, dsk)
+      await cur.settleAccepted(eId, 't-7')
+      await waitD(['claude', 'claude', 'claude', 'codex'])
+      const hsE = await lastSw()
+      eq([sw.mock.calls.at(-1)?.[3], hsE?.changedBy], [undefined, undefined])
+      eq([hsE?.fromModelLabel, hsE?.toModelLabel], ['Opus 4.6', 'GPT-5.4 Saved'])
+      await done('t-7b')
+      await save({ agent: 'claude' })
+      await turn('Back', 't-8')
+      await save({ agent: 'codex' }, dsk)
+      const v1 = stg()?.changedBy?.via
+      await stagePick(null)
+      const dAt = rec()?.defaultSwitchDismissedAt
+      await save({ name: 'Renamed Bot' }, dsk)
+      eq([v1, Boolean(dAt && saved.updatedAt > dAt)], ['settings', true])
+      dispatched.length = 0
+      await mail('Stay', 1)
+      await waitD(['claude'])
+      await mail('Prequeued', 2)
+      await save({ launch: { model: 'gpt-5.4' } }, dsk)
+      eq([rec()?.defaultSwitchDismissedAt, stg()?.changedBy?.via], [undefined, 'settings'])
+      await done('t-9')
+      await waitD(['claude', 'codex'])
+      await done('t-9b')
+      await save({ agent: 'claude' })
+      await turn('Back2', 't-10')
+      await save({ agent: 'codex' })
+      await save({ agent: 'gemini' })
+      await ok('StaleX', undefined, { fence: f(), targetSelection: { agent: 'codex' } })
+      await waitD(['claude', 'codex', 'claude', 'gemini'])
+      const hsB = await lastSw()
       eq([rec()?.provider, saved.agent, hsB?.toAgent], ['gemini', 'gemini', 'gemini'])
       eq([sw.mock.calls.at(-1)?.[3], hsB?.changedBy?.via], ['default-follow', 'cli'])
     } finally {

@@ -13,7 +13,6 @@ import type { AgentSessionModelOption } from '../../../../shared/agent-session/o
 export type LaunchOptionsStageTarget = {
   sessionId: string
   targetSelection: StructuredAgentSessionTargetSelection | null
-  clearOnlyIfNonComposer?: boolean
 }
 
 export function replaceAgentSessionRecordOptions(
@@ -25,6 +24,13 @@ export function replaceAgentSessionRecordOptions(
   const atRest = lease.claimStatus === 'released' && lease.ownerProcess === null
   if (lease.runtimeFence !== replacement.fence || (lease.claimStatus !== 'live' && !atRest)) {
     throw agentSessionRefusalError('agent_session_ownership_unknown', { reason: 'leaseMoved' })
+  }
+  const { expectedUpdatedAt: at, expectedOptions: exp } = replacement
+  const stale =
+    (at !== undefined && record.updatedAt !== at) ||
+    (exp !== undefined && !shallowOptionsEqual(record.options ?? {}, exp))
+  if (stale) {
+    return record
   }
   if ('options' in replacement) {
     const { pendingModelChange: existingPending, ...rest } = record
@@ -167,17 +173,14 @@ export async function buildLaunchOptionsPatch(
       lbl(toModel)
     ])
     const same = fromModel === toModel || (fromModelLabel && fromModelLabel === toModelLabel)
-    pmc = same
-      ? prev
-        ? null
-        : undefined
-      : {
-          ...(fromModel && { fromModel }),
-          ...(toModel && { toModel }),
-          ...(fromModelLabel && { fromModelLabel }),
-          ...(toModelLabel && { toModelLabel }),
-          changedBy: meta.by
-        }
+    const nextPmc = {
+      ...(fromModel && { fromModel }),
+      ...(toModel && { toModel }),
+      ...(fromModelLabel && { fromModelLabel }),
+      ...(toModelLabel && { toModelLabel }),
+      changedBy: meta.by
+    }
+    pmc = same ? (prev ? null : undefined) : nextPmc
   }
   const pending = pmc !== undefined ? { pendingModelChange: pmc } : {}
   return { sessionId: r.sessionId, fence: r.lease.runtimeFence, options, ...pending, now: meta.now }
