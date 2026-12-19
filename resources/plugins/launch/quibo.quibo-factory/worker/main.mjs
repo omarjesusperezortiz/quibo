@@ -1,4 +1,5 @@
 import { watchNeedsOmar } from './alerts.mjs'
+import { watchBudgets } from './budget.mjs'
 import { createPhaseMapper, COLUMN_IDS } from './phase-columns.mjs'
 import { registerCompose } from './compose.mjs'
 import { registerDetail } from './detail.mjs'
@@ -14,6 +15,7 @@ import { startHealthStatus } from './health-status.mjs'
 import { createStatusRules, toTicketCard } from './ticket-card.mjs'
 import { registerWorkerHandlers } from './workers.mjs'
 import { watchUnread } from './unread.mjs'
+import { createUsage, registerUsage } from './usage.mjs'
 import { registerWorktree } from './worktree.mjs'
 
 const TICKET_LIMIT = 500
@@ -29,6 +31,9 @@ export default async function activate(orca) {
   registerDetail(orca)
   registerSampleMode(orca)
   registerPanels(orca, projects.session)
+  const usage = createUsage(orca)
+  registerUsage(orca, usage)
+  watchBudgets(orca, usage)
   registerWorktree(orca)
   const monitor = startHealthStatus(orca, projects.health)
   const ticketFeed = createPgFeed({ channel: 'tickets' })
