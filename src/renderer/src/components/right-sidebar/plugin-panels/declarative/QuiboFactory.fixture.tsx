@@ -8,6 +8,7 @@ import {
 import { useFactoryDefaultLanding } from '@/components/factory-page/use-factory-default-landing'
 import { Button } from '@/components/ui/button'
 import { PluginDeclarativeView } from '@/components/plugins/declarative/PluginDeclarativeView'
+import { answer } from './quibo-factory-answers-mocks'
 import { defineFixture } from '@/component-fixtures/component-fixture'
 import { usePluginPanelsStore } from '@/store/plugins/catalog/plugin-contribution-catalog'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
@@ -22,149 +23,6 @@ import type { OrcaPanelModule } from '../../../../../../shared/plugins/declarati
 const panels = import.meta.glob<OrcaPanelModule>(
   '../../../../../../../resources/plugins/launch/quibo.quibo-factory/src/factory-{,glance-}panel.tsx'
 )
-
-// Invented tickets: column, id, workflow, title, worker, pull request number, usage.
-type Row = [string, string, string, string, string, number | null, string]
-const ROWS: Row[] = [
-  ['queued', 'DEMO-101', 'feature', 'Add dark mode to the settings page', '', null, ''],
-  ['queued', 'DEMO-102', 'bugfix', 'Fix date filter off by one day', '', null, ''],
-  ['queued', 'DEMO-103', 'chore', 'Update the build image', '', null, ''],
-  ['spec', 'DEMO-104', 'feature', 'Export reports as CSV', 'spec-1', null, '12k tokens'],
-  ['spec', 'DEMO-105', 'feature', 'Remember the last opened project', 'spec-2', null, ''],
-  ['spec', 'DEMO-106', 'research', 'Compare two queue libraries', 'spec-1', null, '30k tokens'],
-  ['in-progress', 'DEMO-107', 'feature', 'Bulk archive old notes', 'builder-1', null, '84k tokens'],
-  ['in-progress', 'DEMO-108', 'bugfix', 'Keep scroll position after refresh', 'builder-2', 41, ''],
-  [
-    'in-progress',
-    'DEMO-109',
-    'feature',
-    'Keyboard shortcuts for the list view',
-    'builder-3',
-    null,
-    ''
-  ],
-  ['review', 'DEMO-110', 'bugfix', 'Stop duplicate email reminders', 'review-1', 38, '51k tokens'],
-  ['review', 'DEMO-111', 'feature', 'Show sync status in the header', 'review-2', 39, ''],
-  ['review', 'DEMO-112', 'chore', 'Remove the unused legacy parser', 'review-1', 40, ''],
-  ['done', 'DEMO-113', 'feature', 'Search by tag', 'builder-1', 35, '96k tokens'],
-  ['done', 'DEMO-114', 'bugfix', 'Handle empty CSV uploads', 'builder-2', 36, ''],
-  ['done', 'DEMO-115', 'chore', 'Rotate the log files weekly', 'builder-3', 37, '']
-]
-
-const columns = Object.fromEntries(
-  ['queued', 'spec', 'in-progress', 'review', 'done'].map((column) => [
-    column,
-    ROWS.filter(([phase]) => phase === column).map(
-      ([phase, id, workflow, title, worker, pr, usage], index) => ({
-        id,
-        phase,
-        workflow,
-        title,
-        worker,
-        usage,
-        autoClose: phase === 'done' ? null : index !== 1,
-        pr: pr ? { label: `PR #${pr}`, href: `https://example.com/pull/${pr}` } : null,
-        morePrs: id === 'DEMO-113' ? 1 : 0,
-        reason: '',
-        needsHuman: id === 'DEMO-110',
-        canary: false
-      })
-    )
-  ])
-)
-
-// Claimed or pinned cards; the rest are unclaimed, or claimed by a worker on this machine.
-const MACHINES = {
-  here: 'MacBook',
-  labels: {
-    'DEMO-101': 'mini',
-    'DEMO-102': 'cloud',
-    'DEMO-104': 'mini',
-    'DEMO-105': 'cloud',
-    'DEMO-110': 'mini',
-    'DEMO-113': 'cloud'
-  }
-}
-
-const TICKET = {
-  id: 'DEMO-104',
-  title: 'Export reports as CSV',
-  phase: 'spec',
-  workflow: 'feature',
-  worker: 'spec-1',
-  spec: 'Add an **Export CSV** button to the reports page.\n\n- Columns match the table\n- Dates use ISO 8601',
-  prs: [],
-  events: [
-    { id: 1, at: 1_767_000_000_000, kind: 'claimed', cmd: '', by: 'spec-1', text: '' },
-    {
-      id: 2,
-      at: 1_767_000_600_000,
-      kind: 'comment',
-      cmd: '',
-      by: 'spec-1',
-      text: 'Spec ready for review.'
-    }
-  ],
-  truncated: false
-}
-
-async function answer(name: string): Promise<unknown> {
-  if (name === 'machine-labels') {
-    return MACHINES
-  }
-  if (name === 'tickets') {
-    const statusLabels = { needsHuman: 'Needs human', canary: null }
-    return { columns, unmapped: [], error: null, statusLabels }
-  }
-  if (name === 'organisations') {
-    return { names: ['Acme', 'Demo Labs'], active: 'Acme', sample: false }
-  }
-  if (name === 'needs-omar') {
-    const items = [
-      {
-        key: 'a',
-        reason: 'approval',
-        title: 'Approve the merge for DEMO-110',
-        detail: 'Review passed; waiting for you.',
-        ticket: 'DEMO-110'
-      },
-      {
-        key: 'b',
-        reason: 'spec',
-        title: 'Read the spec for DEMO-104',
-        detail: 'Export reports as CSV.',
-        ticket: 'DEMO-104'
-      },
-      {
-        key: 'c',
-        reason: 'merge',
-        title: 'DEMO-111 · Show sync status in the header',
-        detail: 'PR #39 is waiting for you to review and merge',
-        ticket: 'DEMO-111'
-      },
-      {
-        key: 'd',
-        reason: 'goal',
-        title: 'Goal off track: Ship reporting',
-        detail: 'Behind the target date.',
-        ticket: ''
-      }
-    ]
-    return { items, total: items.length, warnings: [] }
-  }
-  if (name === 'ticket') {
-    return { ticket: TICKET, error: null, sample: true }
-  }
-  if (name === 'engine-actions') {
-    const idle = { launch: false, approvalId: null, approvalBlocked: false, allowOnce: [] }
-    const tickets = {
-      'DEMO-101': { ...idle, launch: true },
-      'DEMO-104': { ...idle, approvalId: 'approval-1' }
-    }
-    return { organisation: 'Acme', online: true, tickets, error: null }
-  }
-  return name === 'outage' ? { offline: [] } : 0
-}
 
 function QuiboFactory({ file = 'factory-panel' }: { file?: string }) {
   const [shown, setShown] = useState<{
@@ -326,6 +184,43 @@ export const glance = defineFixture({
   ),
   interact: async (frame) => {
     await until(() => Boolean(frame.textContent?.includes('Needs you (4)')))
+  }
+})
+
+const press = (element: HTMLElement | null | undefined) =>
+  element?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }))
+
+const byText = (frame: HTMLElement, selector: string, text: string) =>
+  [...frame.querySelectorAll<HTMLElement>(selector)].find(
+    (element) => element.textContent === text
+  ) ?? null
+
+export const panelsList = defineFixture({
+  width: 1280,
+  render: () => <FactoryScreen />,
+  interact: async (frame) => {
+    await until(() => Boolean(frame.textContent?.includes('DEMO-115')))
+    const panelsTab = (): HTMLElement | null => byText(frame, '[role="tab"]', 'Panels')
+    // A press sent against a stale plugin render is dropped; pressing a landed tab reloads it.
+    while (!panelsTab()) {
+      press(byText(frame, '[role="tab"]', 'More'))
+      await new Promise((resolve) => setTimeout(resolve, 500))
+    }
+    while (panelsTab()?.getAttribute('aria-selected') !== 'true') {
+      press(panelsTab())
+      await new Promise((resolve) => setTimeout(resolve, 500))
+    }
+    await until(() => Boolean(frame.textContent?.includes('Last run')))
+  }
+})
+
+export const pullRequest = defineFixture({
+  width: 1280,
+  render: () => <FactoryScreen />,
+  interact: async (frame) => {
+    await until(() => Boolean(byText(frame, 'span, p, div', 'DEMO-110')))
+    byText(frame, 'span, p, div', 'DEMO-110')?.click()
+    await until(() => Boolean(frame.textContent?.includes('CI failed')))
   }
 })
 
