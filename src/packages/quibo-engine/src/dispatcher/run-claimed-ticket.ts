@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto'
 import {
   CLAIM_HEARTBEAT_MS,
   EngineError,
@@ -14,9 +13,11 @@ import {
 import { stripControls } from '../tickets/access'
 import { cloudBudgetRefusal } from '../budget'
 import { countPersonReopens, setTicketStatusWhileClaimed } from './ticket-status'
+import { usageLimitPause } from './usage-limit'
 import { throughOutage, type Outage } from './through-outage'
-import { keepUnsent } from './unsent'
+import { keepUnsent, postNotes } from './unsent'
 import { resumePoint } from './resume-point'
+import { recordCost, stepRecordId } from './step-records'
 
 export type ClaimedRun = {
   actor: Actor
@@ -216,25 +217,34 @@ export async function runClaimedTicket(context: EngineContext, run: ClaimedRun):
       stepRunning = false
       // An unknown agent may still be alive: keep the claim so nothing starts a second one.
       keepClaim = outcome.kind === 'unknown'
-      const failed =
+      let failed: { status: 'needs-owner' | 'waiting'; reason: string } | null =
         outcome.kind === 'done'
           ? null
-          : { status: 'needs-owner' as const, reason: budgetStop ?? outcome.reason }
+          : { status: 'needs-owner', reason: budgetStop ?? outcome.reason }
+      if (outcome.kind === 'usage-limit' && actor.machineId) {
+        const pause = usageLimitPause(outcome.resetsAt, context.clock.now())
+        await context.machines.seen(actor, actor.machineId, { blockedReason: pause })
+        // The ticket runs again after the reset, so the stalled agent must not stay around.
+        await context.runner.stop(session)
+        failed = budgetStop ? failed : { status: 'waiting', reason: pause }
+      }
       const summary = outcome.kind === 'done' ? stripControls(outcome.summary) : ''
-      const comment = summary.trim() ? { id: randomUUID(), body: summary } : undefined
+      const comment = summary.trim()
+        ? { id: stepRecordId(run, index, 'comment'), body: summary }
+        : undefined
       const last = index === run.steps.length - 1
       if (!claimLost) {
         const status = failed ?? (last ? { status: 'done' as const, reason: '' } : undefined)
         sent = keepUnsent(context, { kind: 'result', actor, claim, status, comment, keepClaim })
       }
-      await recordCost(context, run, outcome.cost)
+      await recordCost(context, run, stepRecordId(run, index, 'spend'), outcome.cost)
       if (failed) {
         await finish(failed.status, failed.reason)
         sent()
         return
       }
-      if (comment && !claimLost) {
-        await held(() => context.tickets.comment(actor, ticket.id, comment.body, comment.id))
+      if (comment) {
+        await postNotes(context, actor, ticket.id, comment, held, () => claimLost)
       }
       if (!last) {
         sent()
@@ -313,24 +323,5 @@ async function awaitApproval(
     return approval.decision
   } finally {
     run.setAwaitingApproval(false)
-  }
-}
-
-async function recordCost(context: EngineContext, run: ClaimedRun, amount: number): Promise<void> {
-  // Outlasts a lost claim: the money is already spent.
-  const online = throughOutage(run.pollMs, run.isStopping)
-  const spend = {
-    ticketId: run.ticket.id,
-    machineId: run.claim.machineId,
-    amount,
-    uid: randomUUID()
-  }
-  const sent = keepUnsent(context, { kind: 'spend', actor: run.actor, spend })
-  try {
-    await online(() => context.budget.record(run.actor, spend))
-    sent()
-  } catch (error) {
-    // The ticket's result matters more than its bookkeeping.
-    console.error(`[dispatcher] could not record spend for ticket ${run.ticket.number}`, error)
   }
 }
