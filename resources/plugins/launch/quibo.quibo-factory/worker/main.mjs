@@ -16,6 +16,7 @@ import { startHealthStatus } from './health-status.mjs'
 import { createStatusRules, toTicketCard } from './ticket-card.mjs'
 import { registerWorkerHandlers } from './workers.mjs'
 import { watchUnread } from './unread.mjs'
+import { registerInsights } from './insights.mjs'
 import { createUsage, registerUsage } from './usage.mjs'
 import { registerWorktree } from './worktree.mjs'
 import { createEngineSource, isEngineError } from './engine.mjs'
@@ -30,6 +31,7 @@ import { registerMachines } from './engine-machines.mjs'
 import { registerEngineSession } from './engine-session.mjs'
 import { registerOrgDefinitions } from './engine-definitions.mjs'
 import { registerWorkflows } from './engine-workflows.mjs'
+import { registerLibrary } from './library.mjs'
 import { registerOrganisationSwitcher } from './organisation-switcher.mjs'
 import { migrateOrganisations } from './organisations.mjs'
 
@@ -53,12 +55,14 @@ export default async function activate(orca) {
   const usage = createUsage(orca)
   registerUsage(orca, usage)
   watchBudgets(orca, usage)
+  registerInsights(orca)
   registerWorktree(orca)
   registerAgents(orca, projects.session)
   const monitor = startHealthStatus(orca, projects.health)
   const ticketFeed = createPgFeed({ channel: 'tickets' })
   orca.panels.handle('organisation', () => engine.organisation())
   registerOrganisationSwitcher(orca, engine)
+  registerLibrary(orca)
   registerMachineLabels(orca, engine)
   registerMachines(orca, engine)
   registerGoals(orca, engine)
