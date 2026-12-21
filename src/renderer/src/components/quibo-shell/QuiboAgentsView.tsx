@@ -1,11 +1,13 @@
 import type React from 'react'
-import { Plus } from 'lucide-react'
+import { useState } from 'react'
+import { GitBranch, Plus } from 'lucide-react'
 import type {
   QuiboAgentClaim,
   QuiboOrgSnapshot,
   QuiboOrgSummary
 } from '../../../../shared/quibo/control-room-types'
-import type { QuiboComputerOption, QuiboSectionId } from './quibo-shell-types'
+import { QuiboFleetTree } from './QuiboFleetTree'
+import type { QuiboComputerOption, QuiboMachineOverview, QuiboSectionId } from './quibo-shell-types'
 
 export type QuiboSessionTab = {
   id: string
@@ -19,7 +21,10 @@ type QuiboAgentsViewProps = {
   activeComputer: QuiboComputerOption
   activeOrg: QuiboOrgSummary | null
   snapshot: QuiboOrgSnapshot | null
+  fleet?: readonly QuiboMachineOverview[]
   sessionTabs: readonly QuiboSessionTab[]
+  onSelectComputer?: (hostId: string) => void
+  onSelectOrg?: (orgName: string) => void
   onSelectSession: (id: string) => void
   onNewSession: () => void
   onNavigate: (section: QuiboSectionId) => void
@@ -27,6 +32,7 @@ type QuiboAgentsViewProps = {
 }
 
 const PIPELINE_STAGES = ['Spec', 'Implement', 'Review', 'Merge'] as const
+const EMPTY_FLEET: readonly QuiboMachineOverview[] = []
 
 function stageIndexFor(status: string | undefined): number {
   if (status === 'done') {
@@ -45,12 +51,16 @@ export function QuiboAgentsView({
   activeComputer,
   activeOrg,
   snapshot,
+  fleet = EMPTY_FLEET,
   sessionTabs,
+  onSelectComputer,
+  onSelectOrg,
   onSelectSession,
   onNewSession,
   onNavigate,
   terminalSlot
 }: QuiboAgentsViewProps): React.JSX.Element {
+  const [treeOpen, setTreeOpen] = useState(true)
   const activeTab = sessionTabs.find((t) => t.active) ?? sessionTabs[0] ?? null
   const claims: readonly QuiboAgentClaim[] = snapshot?.claims ?? []
   const matchedClaim =
@@ -75,10 +85,37 @@ export function QuiboAgentsView({
       data-testid="quibo-agents-view"
       className="flex min-h-0 flex-1 overflow-hidden bg-[#0b0b0c] text-[#ececef]"
     >
+      {treeOpen && fleet.length > 0 ? (
+        <QuiboFleetTree
+          fleet={fleet}
+          activeHostId={activeComputer.id}
+          activeOrgName={activeOrg?.name ?? null}
+          sessionTabs={sessionTabs}
+          onSelectComputer={(id) => onSelectComputer?.(id)}
+          onSelectOrg={(name) => onSelectOrg?.(name)}
+          onSelectSession={onSelectSession}
+        />
+      ) : null}
+
       {/* Center: session tabs + real terminal */}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-[#141416]">
         <div className="flex h-[38px] shrink-0 items-center justify-between gap-2 border-b border-[#232327] bg-[#101012] px-2.5">
           <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+            {fleet.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => setTreeOpen((prev) => !prev)}
+                title={treeOpen ? 'Hide fleet tree' : 'Show fleet tree'}
+                className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-[11.5px] transition-colors ${
+                  treeOpen
+                    ? 'border-[#2f2f36] bg-[#1c1c20] text-[#ececef]'
+                    : 'border-transparent text-[#6e6e77] hover:bg-[#1c1c20]/60 hover:text-[#ececef]'
+                }`}
+              >
+                <GitBranch className="size-3" />
+                Tree
+              </button>
+            ) : null}
             {sessionTabs.map((tab) => (
               <button
                 key={tab.id}

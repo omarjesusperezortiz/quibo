@@ -9,6 +9,12 @@ import type {
 } from '../../../../shared/quibo/control-room-types'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import {
+  computerConnectionSignature,
+  computerSubtitle,
+  computerTransport,
+  parseComputerConnectionSignature
+} from './quibo-computer-connection'
+import {
   decideQuiboApprovalRpc,
   getQuiboClaudeLimitsRpc,
   getQuiboMachineHealthRpc,
@@ -23,6 +29,7 @@ import type {
   QuiboComputerOption,
   QuiboSectionId
 } from './quibo-shell-types'
+import { buildAllMachinesOption, mergeFleetOrgs, useQuiboFleet } from './use-quibo-fleet'
 
 const POLL_MS = 10_000
 const LOCAL_ID = 'local'
@@ -44,6 +51,11 @@ function pickDefaultOrg(orgs: readonly QuiboOrgSummary[], current: string | null
 
 export function useQuiboShellState() {
   const runtimeEnvironments = useAppStoreKey('runtimeEnvironments')
+  // Why: select a primitive signature so unrelated host-status churn does not re-render the shell.
+  const connectionSignature = useAppStoreKey(
+    'runtimeStatusByEnvironmentId',
+    computerConnectionSignature
+  )
   const [selectedHostId, setSelectedHostId] = useState<string>(LOCAL_ID)
   const [selectedOrgName, setSelectedOrgName] = useState<string | null>(null)
   const [section, setSection] = useState<QuiboSectionId>('home')
@@ -59,7 +71,7 @@ export function useQuiboShellState() {
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null)
   const autoSwitchedRemoteRef = useRef(false)
 
-  const computers = useMemo<QuiboComputerOption[]>(() => {
+  const physicalComputers = useMemo<QuiboComputerOption[]>(() => {
     const list: QuiboComputerOption[] = [
       {
         id: LOCAL_ID,
@@ -67,34 +79,61 @@ export function useQuiboShellState() {
         subtitle: 'Local',
         target: { kind: 'local' },
         online: true,
+        connection: 'connected',
+        transport: 'local',
         isLocal: true,
         address: null
       }
     ]
+    const connectionById = parseComputerConnectionSignature(connectionSignature)
     for (const env of runtimeEnvironments ?? []) {
       if (!env?.id) {
         continue
       }
-      const addr = (env as { endpoint?: string; address?: string }).address ?? null
-      const label = env.name || env.id
+      const { transport, address } = computerTransport(env)
+      const connection = connectionById.get(env.id) ?? 'connecting'
+      const online = connection === 'connected'
       list.push({
         id: env.id,
-        label,
-        subtitle: 'connected via Tailscale',
+        label: env.name || env.id,
+        subtitle: computerSubtitle(connection, transport),
         target: { kind: 'environment', environmentId: env.id },
-        online: true,
+        online,
+        connection,
+        transport,
         isLocal: false,
-        address: addr
+        address
       })
     }
     return list
-  }, [runtimeEnvironments])
+  }, [runtimeEnvironments, connectionSignature])
+
+  const computers = useMemo<QuiboComputerOption[]>(
+    () => [buildAllMachinesOption(physicalComputers), ...physicalComputers],
+    [physicalComputers]
+  )
+
+  const { fleet, refreshFleet } = useQuiboFleet(physicalComputers, selectedOrgName)
 
   const activeComputer = useMemo(
     () => computers.find((c) => c.id === selectedHostId) ?? computers[0],
     [computers, selectedHostId]
   )
-  const target: RuntimeClientTarget = activeComputer.target
+  // Why: status polls rebuild `computers`; keying on id keeps refreshAll (and the snapshot) stable across them.
+  const targetKind = activeComputer.target.kind
+  const targetEnvId =
+    activeComputer.target.kind === 'environment' ? activeComputer.target.environmentId : null
+  const target = useMemo<RuntimeClientTarget>(
+    () =>
+      targetKind === 'environment' && targetEnvId
+        ? { kind: 'environment', environmentId: targetEnvId }
+        : { kind: 'local' },
+    [targetKind, targetEnvId]
+  )
+  const computersRef = useRef(computers)
+  useEffect(() => {
+    computersRef.current = computers
+  }, [computers])
 
   const refreshAll = useCallback(async () => {
     try {
@@ -126,15 +165,13 @@ export function useQuiboShellState() {
       setLastSyncedAt(Date.now())
 
       // If local Mac has no orgs configured but a paired remote host exists, auto-select it once.
-      if (
-        nextOrgs.length === 0 &&
-        selectedHostId === LOCAL_ID &&
-        !autoSwitchedRemoteRef.current &&
-        computers.length > 1
-      ) {
-        autoSwitchedRemoteRef.current = true
-        setSelectedHostId(computers[1].id)
-        return
+      if (nextOrgs.length === 0 && selectedHostId === LOCAL_ID && !autoSwitchedRemoteRef.current) {
+        const onlineRemote = computersRef.current.find((c) => !c.isLocal && c.online)
+        if (onlineRemote) {
+          autoSwitchedRemoteRef.current = true
+          setSelectedHostId(onlineRemote.id)
+          return
+        }
       }
 
       const chosenOrg = pickDefaultOrg(nextOrgs, selectedOrgName)
@@ -155,7 +192,7 @@ export function useQuiboShellState() {
         'Could not reach the selected computer. Make sure Quibo is running there and try again.'
       )
     }
-  }, [target, selectedHostId, selectedOrgName, computers])
+  }, [target, selectedHostId, selectedOrgName])
 
   useEffect(() => {
     setOrgsLoading(true)
@@ -240,9 +277,14 @@ export function useQuiboShellState() {
     [target, selectedOrgName, refreshAll]
   )
 
+  const effectiveOrgs = useMemo<QuiboOrgSummary[]>(
+    () => (activeComputer.isAllMachines ? mergeFleetOrgs(orgs, fleet) : orgs),
+    [activeComputer.isAllMachines, orgs, fleet]
+  )
+
   const activeOrg = useMemo(
-    () => orgs.find((o) => o.name === selectedOrgName) ?? orgs[0] ?? null,
-    [orgs, selectedOrgName]
+    () => effectiveOrgs.find((o) => o.name === selectedOrgName) ?? effectiveOrgs[0] ?? null,
+    [effectiveOrgs, selectedOrgName]
   )
 
   return {
@@ -250,7 +292,7 @@ export function useQuiboShellState() {
     activeComputer,
     target,
     selectComputer,
-    orgs,
+    orgs: effectiveOrgs,
     orgsLoading,
     orgsError,
     activeOrg,
@@ -259,12 +301,15 @@ export function useQuiboShellState() {
     setSection,
     snapshot,
     health,
+    fleet,
     automations,
     claudeLimits,
     busyActionId,
     actionNotice,
     lastSyncedAt,
-    refreshAll,
+    refreshAll: async () => {
+      await Promise.all([refreshAll(), refreshFleet()])
+    },
     decideApproval,
     launchTicket
   }

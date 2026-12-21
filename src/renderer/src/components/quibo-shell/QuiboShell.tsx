@@ -111,6 +111,9 @@ export function QuiboShell({
   // Build projects & session tabs from the selected computer's repos/worktrees + engine snapshot.
   const hostRepos = useMemo(() => {
     const all = repos ?? []
+    if (state.activeComputer.isAllMachines) {
+      return all
+    }
     if (state.activeComputer.isLocal) {
       return all.filter((r) => !r.connectionId)
     }
@@ -298,7 +301,7 @@ export function QuiboShell({
           settingsActive={state.section === 'settings'}
         />
 
-        {!sidebarCollapsed ? (
+        {!sidebarCollapsed && state.section !== 'settings' ? (
           <QuiboSidebar
             activeOrg={state.activeOrg}
             snapshot={state.snapshot}
@@ -338,6 +341,8 @@ export function QuiboShell({
               snapshot={state.snapshot}
               sprintCounts={lhSprintCounts}
               health={state.health}
+              fleet={state.fleet}
+              onSelectComputer={state.selectComputer}
               automations={state.automations}
               claudeLimits={state.claudeLimits}
               runningSessions={runningSessionsForHome}
@@ -378,7 +383,10 @@ export function QuiboShell({
               activeComputer={state.activeComputer}
               activeOrg={state.activeOrg}
               snapshot={state.snapshot}
+              fleet={state.fleet}
               sessionTabs={sessionTabs}
+              onSelectComputer={state.selectComputer}
+              onSelectOrg={state.selectOrg}
               onSelectSession={handleSelectSession}
               onNewSession={handleNewSession}
               onNavigate={state.setSection}

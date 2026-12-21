@@ -43,10 +43,14 @@ export function QuiboTopBar({
   onToggleSidebar,
   health
 }: QuiboTopBarProps): React.JSX.Element {
-  const displayLabel = formatComputerName(health?.hostname || activeComputer.label)
-  const secondaryLabel = !activeComputer.isLocal
-    ? [activeComputer.address, activeComputer.subtitle].filter(Boolean).join(' · ')
-    : activeComputer.subtitle
+  const displayLabel = activeComputer.isAllMachines
+    ? activeComputer.label
+    : formatComputerName(health?.hostname || activeComputer.label)
+  const secondaryLabel = activeComputer.isAllMachines
+    ? activeComputer.subtitle
+    : !activeComputer.isLocal
+      ? [activeComputer.address, activeComputer.subtitle].filter(Boolean).join(' · ')
+      : activeComputer.subtitle
   return (
     <header
       data-quibo-topbar=""
