@@ -3,6 +3,7 @@ import type React from 'react'
 import { cn } from '@/lib/class-names'
 import { appStoreActions } from '@/store/actions'
 import { AppStatusDots } from './AppStatusDots'
+import { OrgSwitcher, type OrgSwitcherProps } from './OrgSwitcher'
 import {
   AUTOMATION_GROUPS,
   CONTEXT_SIDEBAR_WIDTH,
@@ -131,11 +132,13 @@ const TITLES: Record<ContextSidebarKind, string> = {
 export function ContextSidebar({
   kind,
   activeMoreId,
-  statuses
+  statuses,
+  organisations
 }: {
   kind: ContextSidebarKind
   activeMoreId?: MoreEntryId
   statuses?: ConnectedAppStatuses
+  organisations?: OrgSwitcherProps
 }): React.JSX.Element {
   return (
     <nav
@@ -145,6 +148,11 @@ export function ContextSidebar({
       style={{ width: CONTEXT_SIDEBAR_WIDTH }}
       className="flex h-full min-h-0 shrink-0 flex-col bg-worktree-sidebar text-worktree-sidebar-foreground"
     >
+      {organisations ? (
+        <div className="shrink-0 border-b border-border px-1 py-1">
+          <OrgSwitcher {...organisations} />
+        </div>
+      ) : null}
       <div className="min-h-0 flex-1 overflow-y-auto worktree-sidebar-scrollbar">
         {kind === 'factory' ? <Groups groups={FACTORY_GROUPS} /> : null}
         {kind === 'tasks' ? <TaskSources /> : null}
