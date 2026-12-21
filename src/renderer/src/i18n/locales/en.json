@@ -23101,7 +23101,6 @@
         "topBarCpuMemory": "CPU {{value0}}% · {{value1}} GB free",
         "thisComputer": "This computer",
         "local": "Local",
-        "connectedViaTailscale": "connected via Tailscale",
         "couldNotReachSelectedComputer": "Could not reach the selected computer. Make sure Quibo is running there and try again.",
         "selectOrgFirst": "Select an organisation first.",
         "approvedNotice": "Approved.",
