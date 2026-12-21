@@ -502,6 +502,7 @@ describe.skipIf(!process.env[TEST_DSN_ENV])('dispatcher', () => {
     }
     let settled = false
     const launch = dispatcher.launch(owner, ticket.id).finally(() => (settled = true))
+    // ast-grep-ignore: test-no-real-time-wait -- proves the launch is still waiting; a negative cannot be polled
     await new Promise((resolve) => setTimeout(resolve, 400))
     expect([settled, started]).toEqual([false, 0])
 
