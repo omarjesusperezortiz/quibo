@@ -1,26 +1,33 @@
-# Cloud-relay spike: Orca Bots & orcad over Tailscale
+# Decision: Zero Orca Cloud (connector-cloud)
 
-**Date:** 2026-12-21  
-**Status:** Verified in code (read-only inspection of `omarjesusperezortiz/quibo` HEAD)
+**Date:** 2026-12-22  
+**Decision:** **Quibo will NOT use Orca Cloud (`connector-cloud`, operated by Stably) at all.**  
+**Reason:** Orca is the base and Quibo is the outer wrapper, so every external ingress must go through `quibo-engine` under our own RBAC and infrastructure.
 
-## Question
+## Hard rules
 
-Orca Bots relay external requests through Orca's cloud. Can we run Orca Bots, automations, and `orcad` per organization over Tailscale **without** depending on Orca's cloud relay?
+1. **Orca stays signed out of Orca Cloud** on every profile (`lh-prod`, `qb-personal`). The adapter enforces a `no-orca-cloud` guard that refuses any profile signed in to Orca Cloud or with any cloud connector enabled.
+2. **All external ingress goes through `quibo-engine`:**
+   - **Slack:** Slack Socket Mode directly from `quibo-engine` on the Mac mini (outbound WebSocket, zero public ports, deny-by-default RBAC). See [SLACK-SOCKET-MODE.md](./SLACK-SOCKET-MODE.md).
+   - **GitHub events & PR watching:** handled by `quibo-engine` via our own GitHub App / webhooks or `gh` polling (never Orca's cloud GitHub connector).
+   - **Webhooks:** handled by `quibo-engine`'s own webhook endpoint over Tailscale (never Orca's cloud webhooks).
+3. **Mobile off-Tailscale cloud relay stays out:** phone and MacBook connect directly over Tailscale to `quibo-engine` and `orcad`.
 
-## Verified findings
+## Corrected connector table
 
-| Subsystem | Needs Orca cloud? | Evidence in repo |
-|---|---|---|
-| `orcad` headless WebSocket RPC | **No** | `src/main/orcad/host-runtime/orcad-runtime-rpc.ts` binds directly to `pinnedBindHost` (e.g. Tailscale IP `100.110.82.11`) with `enableWebSocket: true`. |
-| Orca Bots core (`SOUL.md`, `MEMORY.md`, `bots.groups.*`, background runs, self-scheduling) | **No** | `src/main/bots/bot-controller.ts`, `bot-preamble.ts`, `bot-background-run.ts` run locally on the host. |
-| Automations (cron, catch-up, local webhooks) | **No** | `src/main/automations/` and `src/main/webhooks/` run locally. |
-| Local chat connectors (Telegram, Lark, iMessage) | **No** | `src/main/local-connectors/admission.ts` handles admission and delivery directly on the host. |
-| Orca's built-in Slack & GitHub PR-watch bot connectors | **Yes** | `src/main/bots/bot-access-host.ts`, `bot-item-slack-drain.ts`, `bot-pr-watch-triggers.ts` drain via `src/main/connector-cloud/bots-cloud-client.ts`. |
-| Mobile cloud relay (`orcad-relay.ts`) | **Only off-Tailscale** | `src/main/orcad/orcad-relay.ts` is a fallback when a phone has no direct path; over Tailscale clients connect directly to `orcad`'s WS. |
+*Correction from earlier draft (per `stablyai/orca` `docs/site/content/docs/bots/connectors.mdx`): Orca's webhooks ALSO route through Orca Cloud, not locally.*
 
-## Recommendation for Quibo
-
-1. **All core orchestration, Bots, automations, and MacBook ↔ Mac mini traffic:** run **100% over Tailscale** with zero Orca cloud relay.
-2. **Slack for Learning Heroes (`#lh-factory-alerts` and Needs you):** choose between:
-   - **Option A (recommended — zero Orca cloud + strict RBAC):** connect a dedicated Slack App using **Slack Socket Mode** (outbound WebSocket from `quibo-engine`, no public ports, no Orca cloud). `quibo-engine` checks least-privilege RBAC before forwarding any Slack message to `orcad`'s LH Lead Bot.
-   - **Option B (fastest — uses Orca cloud):** enable Orca's built-in Slack connector in `lh-prod` via `connector-cloud`, accepting the cloud relay and restricting the Slack allowlist to Omar only.
+| Connector / Subsystem | Routes through Orca Cloud? | Requires Orca sign-in? | Quibo policy |
+|---|---|---|---|
+| **Slack** | **Yes** | Yes | **Disabled in Orca.** Replaced by `quibo-engine` Slack Socket Mode. |
+| **Discord** | **Yes** | Yes | **Disabled in Orca.** |
+| **GitHub (PR watch / triggers)** | **Yes** | Yes | **Disabled in Orca.** Handled by `quibo-engine` (GitHub App / `gh`). |
+| **Linear** | **Yes** | Yes | **Disabled in Orca.** (LH uses Notion.) |
+| **Webhooks** | **Yes** | Yes | **Disabled in Orca.** Handled by `quibo-engine` over Tailscale. |
+| **Mobile cloud relay (`orcad-relay.ts`)** | **Yes (off-Tailscale)** | Yes | **Disabled.** Mobile uses Tailscale direct. |
+| **Telegram** | No (direct) | No | Allowed if needed (local connector). |
+| **Feishu / Lark** | No (direct) | No | Allowed if needed (local connector). |
+| **iMessage** | No (direct) | No | Allowed if needed (local connector). |
+| **Google** | No (direct) | No | Allowed if needed (direct). |
+| **`orcad` WebSocket RPC (Tailscale)** | No (local / Tailscale) | No | **Used** by `quibo-engine` adapter. |
+| **Orca Bots (`SOUL.md`/`MEMORY.md`), local cron automations, worktrees, terminals, browser, AI Vault** | No (local) | No | **Used** per org profile (`lh-prod`, `qb-personal`). |

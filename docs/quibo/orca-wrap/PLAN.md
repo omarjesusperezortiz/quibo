@@ -34,7 +34,7 @@ flowchart LR
 |---|---|---|---|---|---|
 | Q-407 | Configure isolated Orca profiles `lh-prod` (LH Lead Bot + LH Claude) and `qb-personal` | `src/main/orca-profiles/`, `src/packages/quibo-engine/src/org-config/` | LH and QB bots, automations, memory and Claude accounts stay strictly isolated | 1 d | Q-406 |
 | Q-408 | Layer per-org usage limits & Postgres ticket budgets on top of Orca's quota auto-switch | `src/packages/quibo-engine/src/budget/`, `orca-adapter/accounts.ts` | Chores pause at 85% weekly quota; Omar notified at 90%; per-ticket caps enforced | 1 d | Q-407 |
-| Q-409 | Wire Notion task trigger (30 s) and GitHub PR/CI webhook into `lh-prod` automations | `src/packages/quibo/src/tickets/notion-sync.ts`, `src/main/automations/` | Green CI starts tester/review in < 5 s; Notion status written back | 1 d | Q-407 |
+| Q-409 | Wire Notion task trigger (30 s) and GitHub PR/CI ingress in `quibo-engine` (GitHub App / `gh` + Tailscale webhook endpoint — no Orca Cloud) | `src/packages/quibo/src/tickets/notion-sync.ts`, `src/packages/quibo-engine/src/reconciler/` | Green CI starts tester/review in < 5 s; Notion status written back; Orca stays signed out of Orca Cloud | 1.5 d | Q-407 |
 | Q-410 | Enable `orcad` agent browser for LH testers and expose `ai-vault-search` next to the KB | `src/main/orcad/browser-providers/`, `src/main/ai-vault-search/` | Tester runs headless E2E in worktree and queries past recipes in < 2 s | 1 d | Q-407 |
 
 ## Phase 3: Quibo UI as Orca plugin + Needs-you Slack routing + E2E (shrunk)
@@ -44,7 +44,7 @@ flowchart LR
 | ID (proposed) | Goal | Paths | Acceptance check | Estimate | Depends on |
 |---|---|---|---|---|---|
 | Q-411 | Package Home (Command Deck), Needs you, Tasks, Fleet Tree and Accounts as a bundled Orca plugin | `src/packages/quibo/src/panels/`, `src/main/plugins/` | `Quibo.app` loads Quibo UI from the plugin with 0 Orca core edits; org rail always visible | 2.5 d | Q-408 |
-| Q-412 | Route Needs-you human gates to Slack `#lh-factory-alerts` (Socket Mode or `connector-cloud` per Omar's choice) with RBAC check | `src/packages/quibo-engine/src/approvals/`, `orca-adapter/` | New gate reaches Slack in < 5 s; approving requires Omar's signed RBAC check | 1 d | Q-411 |
+| Q-412 | Implement `quibo-engine` Slack Socket Mode ingress (see `SLACK-SOCKET-MODE.md`) mirroring Needs-you gates to `#lh-factory-alerts` with deny-by-default RBAC | `src/packages/quibo-engine/src/slack/`, `src/packages/quibo-engine/src/approvals/` | New gate reaches Slack in < 5 s over Socket Mode (zero Orca Cloud); approving requires Omar's signed RBAC check | 1.5 d | Q-411 |
 | Q-413 | Full E2E flow test with 3 LH canaries (`feature`, `bugfix`, `chore`) via LH Lead Bot in `lh-prod` | `docs/quibo/VALIDATION-E2E.md` | All 3 types reach merge gate unaided; mini <= 5 workers, free RAM > 30% | 1 d | Q-412 |
 
 ## Phase 4: Multi-machine and mobile
@@ -52,7 +52,7 @@ flowchart LR
 | ID (proposed) | Goal | Paths | Acceptance check | Estimate | Depends on |
 |---|---|---|---|---|---|
 | Q-414 | Pair the MacBook as a second Tailscale host with a 2-worker cap | `src/main/managed-server/`, `src/packages/quibo-engine/src/machines/` | All Machines shows Mac mini + MacBook and opens remote sessions over Tailscale | 1.5 d | Q-413 |
-| Q-415 | Enable mobile direct Tailscale WS (or relay) + push to approve Needs you from the phone | `mobile/`, `src/main/runtime/push/` | Push arrives when a spec or merge gate opens | 2 d | Q-413 |
+| Q-415 | Enable mobile direct Tailscale WS (no off-Tailscale Orca Cloud relay) to approve Needs you from the phone | `mobile/` | Phone connects over Tailscale directly to `quibo-engine` / `orcad` and approves a gate | 2 d | Q-413 |
 
 ## Phase 5: Goal-based agents (later — not for building now)
 

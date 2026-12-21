@@ -19,7 +19,7 @@ flowchart LR
     subgraph Orca["Inner core: Orca (unmodified, per-org profiles)"]
       P_LH["Profile: lh-prod (orcad WS)<br/>LH Lead Bot (SOUL.md/MEMORY.md), LH automations, LH Claude account"]
       P_QB["Profile: qb-personal (orcad WS)<br/>Quibo Bots, QB automations, Omar personal Claude account"]
-      CORE["daemon + worktrees + rate-limits auto-switch + agent-hooks + browser + ai-vault"]
+      CORE["daemon + worktrees + local cron + rate-limits auto-switch + agent-hooks + browser + ai-vault"]
       P_LH --> CORE
       P_QB --> CORE
     end
@@ -39,7 +39,7 @@ flowchart LR
   APP --> P_LH
   QE --> NO
   QE --> SL
-  CORE --> GH
+  QE --> GH
 ```
 
 ## 2. Wrapping Orca Bots (LH Lead Agent = an Orca Bot)
@@ -66,7 +66,7 @@ sequenceDiagram
   E->>A: 3. dispatchStep(org: lh, ticket, role)
   A->>O: 4. RPC worktree.create + agent.launch / bots.groups.send
   O->>G: 5. Worker opens PR, CI runs
-  G->>O: 6. CI green webhook (instant)
+  G->>E: 6. CI green webhook / gh poll (quibo-engine)
   O-->>E: 7. agent-hooks: tester PASS, review OK
   E->>Y: 8. Open merge gate + Needs-you Slack route
   M->>Y: 9. Approve (RBAC-signed)
@@ -135,7 +135,11 @@ All Quibo ↔ Orca traffic goes through `src/packages/quibo-engine/src/orca-adap
 | `member` / `bot-worker` | Read + `worktree.create`, `agent.launch`, `bots.groups.send` inside own org only | Cross-org access, deleting bots/automations, human gates |
 | `owner` (Omar) | All org operations + signed human gates (`spec`, `merge`, `deploy`) | Cross-org access unless explicitly switching org |
 
-## 8. Upstream sync strategy
+## 8. Zero Orca Cloud rule (decided 2026-12-22)
+
+Orca stays **signed out of Orca Cloud** (`connector-cloud`) on every profile. Slack (Socket Mode), GitHub events/PR watching (our GitHub App or `gh`), and webhooks (our own endpoint over Tailscale) are all handled by `quibo-engine`. The adapter enforces a `no-orca-cloud` guard. See [CLOUD-RELAY-SPIKE.md](./CLOUD-RELAY-SPIKE.md) and [SLACK-SOCKET-MODE.md](./SLACK-SOCKET-MODE.md).
+
+## 9. Upstream sync strategy
 
 - Orca core stays untouched (`upstream/main` merges cleanly).
 - Adapter contract tests (`src/packages/quibo-engine/src/orca-adapter/contract.test.ts`) validate RPC method names, per-org profile isolation, and least-privilege RBAC after every upstream merge.
