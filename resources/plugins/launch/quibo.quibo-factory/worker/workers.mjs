@@ -9,23 +9,25 @@ import {
   createContextReader,
   createFixtureContextReader,
   createIdleTracker,
+  createRemoteReader,
   engineTicketSlug,
   HostError,
   isListedWorker,
-  MAX_WORKERS
+  MAX_WORKERS,
+  orgTicketIds
 } from './quibo-herdr.mjs'
 import { isFixtureMode } from './quibo-core.mjs'
 
 /**
- * The active org's scope (its Engine tickets and project folders) and its cap.
+ * What the active org's Engine knows, and its cap; `org` is null when none is configured.
  * @param {Pick<ReturnType<typeof import('./engine.mjs').createEngineSource>, 'active' | 'client'>} [engine]
  */
-async function engineScope(engine) {
+async function readOrg(engine) {
   const org = engine ? await engine.active() : null
   if (!org) {
-    return { scope: { engineTickets: new Set(), projectFolders: [] }, max: MAX_WORKERS, capSet: false }
+    return { org: null, max: MAX_WORKERS, capSet: false }
   }
-  // An unreachable engine leaves its agents unattributed rather than failing the list.
+  // An unreachable engine leaves workers unassigned rather than failing the list.
   const client = await engine.client().catch(() => null)
   const [tickets, projects] = client
     ? await Promise.all([
@@ -34,12 +36,24 @@ async function engineScope(engine) {
       ])
     : [[], []]
   return {
-    scope: {
-      engineTickets: new Set(tickets.map(engineTicketSlug)),
-      projectFolders: projects.map((project) => project.folder).filter(Boolean)
-    },
+    org: { tickets, projects },
     max: org.maxConcurrent ?? MAX_WORKERS,
     capSet: org.maxConcurrent !== undefined
+  }
+}
+
+/** The list scope: without an org every seat-named worker is listed, as there is no org cap. */
+async function listScope(org, remotes, host, agents) {
+  if (!org) {
+    return {}
+  }
+  const [projects, agentRemotes] = await Promise.all([
+    remotes.projects(org.projects),
+    remotes.agents(agents, host.repoRemotes)
+  ])
+  return {
+    engineTickets: new Set(org.tickets.map(engineTicketSlug)),
+    org: { ticketIds: orgTicketIds(org.tickets), projects, remotes: agentRemotes }
   }
 }
 
@@ -51,15 +65,18 @@ export function registerWorkerHandlers(orca, selectedProject, engine) {
   const contextMeter = createContextMeter(read)
   const idleTracker = createIdleTracker({ activityAt: read.activityAt })
 
+  const remotes = createRemoteReader()
   const actions = createWorkerActions(orca)
   const reaper = createOrphanReaper(orca, selectedProject)
 
   orca.panels.handle('workers', async () => {
     const inbox = await architectInbox()
     const audit = await actions.recent()
-    const { scope, max, capSet } = fixtures ? await engineScope() : await engineScope(engine)
+    const { org, max, capSet } = await readOrg(fixtures ? undefined : engine)
     try {
-      const agents = await (await factoryHost(orca)).agents()
+      const host = await factoryHost(orca)
+      const agents = await host.agents()
+      const scope = await listScope(org, remotes, host, agents)
       const found = findArchitect(agents)
       const architect = { agent: found && { name: found.name, status: found.status }, ...inbox }
       const list = buildWorkerList(agents, { max, ...scope })

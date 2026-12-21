@@ -67,6 +67,8 @@ export type Workers = {
     /** Idle or done agents, outside the cap. */
     idle: number
     hidden: number
+    /** Workers whose organisation cannot be told; in no other count. */
+    unassigned: Worker[]
   } | null
   /** The active org's `maxConcurrent`, or the default when `capSet` is false. */
   max: number
