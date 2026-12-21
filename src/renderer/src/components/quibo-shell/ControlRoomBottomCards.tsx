@@ -20,6 +20,7 @@ export function ControlRoomBottomCards({
   notionConnected,
   automations,
   health,
+  healthChecking,
   claudeLimits,
   activeComputer,
   fleet,
@@ -31,6 +32,7 @@ export function ControlRoomBottomCards({
   notionConnected: boolean
   automations: readonly QuiboAutomationSummary[]
   health: QuiboMachineHealth | null
+  healthChecking: boolean
   claudeLimits: QuiboClaudeLimits
   activeComputer: QuiboComputerOption
   fleet?: readonly QuiboMachineOverview[]
@@ -172,6 +174,7 @@ export function ControlRoomBottomCards({
           <MachineHealthCard
             computer={activeComputer}
             health={health}
+            healthChecking={healthChecking}
             claudeLimits={claudeLimits}
           />
         ) : null}

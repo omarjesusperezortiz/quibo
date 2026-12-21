@@ -18,11 +18,18 @@ const EMPTY_CLAUDE_LIMITS: QuiboClaudeLimits = {
 /** Machine-level data that can be slow, so each part fills in as its own RPC resolves. */
 export function useQuiboMachineDetails(target: RuntimeClientTarget) {
   const [health, setHealth] = useState<QuiboMachineHealth | null>(null)
+  const [healthChecking, setHealthChecking] = useState(true)
   const [automations, setAutomations] = useState<QuiboAutomationSummary[]>([])
   const [claudeLimits, setClaudeLimits] = useState<QuiboClaudeLimits>(EMPTY_CLAUDE_LIMITS)
   const targetRef = useRef(target)
   useEffect(() => {
     targetRef.current = target
+  }, [target])
+
+  const settleHealthCheck = useCallback(() => {
+    if (targetRef.current === target) {
+      setHealthChecking(false)
+    }
   }, [target])
 
   const refreshMachineDetails = useCallback(
@@ -38,6 +45,7 @@ export function useQuiboMachineDetails(target: RuntimeClientTarget) {
       void getQuiboMachineHealthRpc(healthTarget)
         .then(ifCurrent(setHealth))
         .catch(() => {})
+        .then(settleHealthCheck)
       void listQuiboAutomationsRpc(target)
         .catch(() => [])
         .then(ifCurrent(setAutomations))
@@ -45,14 +53,23 @@ export function useQuiboMachineDetails(target: RuntimeClientTarget) {
         .catch(() => EMPTY_CLAUDE_LIMITS)
         .then(ifCurrent(setClaudeLimits))
     },
-    [target]
+    [target, settleHealthCheck]
   )
 
   const resetMachineDetails = useCallback(() => {
     setHealth(null)
+    setHealthChecking(true)
     setAutomations([])
     setClaudeLimits(EMPTY_CLAUDE_LIMITS)
   }, [])
 
-  return { health, automations, claudeLimits, refreshMachineDetails, resetMachineDetails }
+  return {
+    health,
+    healthChecking,
+    automations,
+    claudeLimits,
+    refreshMachineDetails,
+    settleHealthCheck,
+    resetMachineDetails
+  }
 }

@@ -37392,5 +37392,13 @@
   "repoBaseRefPicker": {
     "wslDistroStopped": "Дистрибутив WSL «{{distro}}» не запущен.",
     "startAndRetry": "Запустить и повторить"
+  },
+  "quibo": {
+    "engineStatus": {
+      "checking": "Проверка…",
+      "online": "Движок в сети",
+      "offline": "Движок не в сети",
+      "label": "Движок"
+    }
   }
 }

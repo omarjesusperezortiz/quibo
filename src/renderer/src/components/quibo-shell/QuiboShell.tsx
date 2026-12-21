@@ -351,6 +351,7 @@ export function QuiboShell({
               snapshot={state.snapshot}
               sprintCounts={lhSprintCounts}
               health={state.health}
+              healthChecking={state.healthChecking}
               fleet={state.fleet}
               onSelectComputer={state.selectComputer}
               automations={state.automations}
@@ -409,6 +410,7 @@ export function QuiboShell({
       <QuiboStatusBar
         activeComputer={state.activeComputer}
         health={state.health}
+        healthChecking={state.healthChecking}
         claudeLimits={state.claudeLimits}
         runningAgentsCount={runningAgentsCount}
         onNavigate={state.setSection}

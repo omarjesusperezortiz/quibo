@@ -139,7 +139,7 @@ export function useQuiboShellState() {
   useEffect(() => {
     computersRef.current = computers
   }, [computers])
-  const { health, automations, claudeLimits, refreshMachineDetails, resetMachineDetails } =
+  const { refreshMachineDetails, settleHealthCheck, resetMachineDetails, ...machineDetails } =
     useQuiboMachineDetails(target)
 
   const refreshAll = useCallback(async () => {
@@ -155,6 +155,7 @@ export function useQuiboShellState() {
         const onlineRemote = computersRef.current.find((c) => !c.isLocal && c.online)
         if (onlineRemote) {
           autoSwitchedRemoteRef.current = true
+          resetMachineDetails()
           setSelectedHostId(onlineRemote.id)
           return
         }
@@ -176,12 +177,20 @@ export function useQuiboShellState() {
         setSnapshot(null)
       }
     } catch {
+      settleHealthCheck()
       setOrgsLoading(false)
       setOrgsError(
         'Could not reach the selected computer. Make sure Quibo is running there and try again.'
       )
     }
-  }, [target, selectedHostId, selectedOrgName, refreshMachineDetails])
+  }, [
+    target,
+    selectedHostId,
+    selectedOrgName,
+    refreshMachineDetails,
+    settleHealthCheck,
+    resetMachineDetails
+  ])
 
   useEffect(() => {
     setOrgsLoading(true)
@@ -295,10 +304,8 @@ export function useQuiboShellState() {
     section,
     setSection,
     snapshot,
-    health,
+    ...machineDetails,
     fleet,
-    automations,
-    claudeLimits,
     busyActionId,
     actionNotice,
     lastSyncedAt,

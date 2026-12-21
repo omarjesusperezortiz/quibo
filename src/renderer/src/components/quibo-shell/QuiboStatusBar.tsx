@@ -1,4 +1,5 @@
 import type React from 'react'
+import { useTranslate } from '@/i18n/use-translate'
 import type { QuiboMachineHealth } from '../../../../shared/quibo/control-room-types'
 import { formatComputerName } from './QuiboTopBar'
 import type { QuiboClaudeLimits, QuiboComputerOption, QuiboSectionId } from './quibo-shell-types'
@@ -6,6 +7,7 @@ import type { QuiboClaudeLimits, QuiboComputerOption, QuiboSectionId } from './q
 type QuiboStatusBarProps = {
   activeComputer: QuiboComputerOption
   health: QuiboMachineHealth | null
+  healthChecking: boolean
   claudeLimits: QuiboClaudeLimits
   runningAgentsCount: number
   onNavigate: (section: QuiboSectionId) => void
@@ -16,12 +18,14 @@ type QuiboStatusBarProps = {
 export function QuiboStatusBar({
   activeComputer,
   health,
+  healthChecking,
   claudeLimits,
   runningAgentsCount,
   onNavigate,
   onOpenAccounts,
   onRefresh
 }: QuiboStatusBarProps): React.JSX.Element {
+  const t = useTranslate()
   const hostName = formatComputerName(health?.hostname || activeComputer.label)
   const hostAddr = health?.address || activeComputer.address
   const hostText = hostAddr && hostAddr !== hostName ? `${hostName} · ${hostAddr}` : hostName
@@ -85,7 +89,11 @@ export function QuiboStatusBar({
           <span
             className={`size-1.5 rounded-full ${health?.engineOnline ? 'bg-[#34d399]' : 'bg-[#6e6e77]'}`}
           />
-          {health?.engineOnline ? 'Engine' : 'Engine offline'}
+          {healthChecking
+            ? t('quibo.engineStatus.checking', 'Checking…')
+            : health?.engineOnline
+              ? t('quibo.engineStatus.label', 'Engine')
+              : t('quibo.engineStatus.offline', 'Engine offline')}
         </button>
         <span className="text-[#232327]">|</span>
         <button

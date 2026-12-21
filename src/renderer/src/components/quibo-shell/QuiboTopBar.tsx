@@ -9,13 +9,8 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import type { QuiboMachineHealth } from '../../../../shared/quibo/control-room-types'
-import type { QuiboComputerConnection, QuiboComputerOption } from './quibo-shell-types'
-
-const CONNECTION_DOT: Record<QuiboComputerConnection, string> = {
-  connected: 'bg-[#34d399]',
-  connecting: 'bg-[#f59e0b]',
-  offline: 'bg-[#71717a]'
-}
+import { COMPUTER_CONNECTION_DOT } from './quibo-computer-connection'
+import type { QuiboComputerOption } from './quibo-shell-types'
 
 type QuiboTopBarProps = {
   computers: readonly QuiboComputerOption[]
@@ -85,7 +80,7 @@ export function QuiboTopBar({
               className="inline-flex items-center gap-1.5 rounded-md border border-[#232327] bg-[#1c1c20] px-2.5 py-1 text-[12px] text-[#ececef] transition-colors hover:border-[#2f2f36] hover:bg-[#222226]"
             >
               <span
-                className={`size-[7px] shrink-0 rounded-full ${CONNECTION_DOT[activeComputer.connection]}`}
+                className={`size-[7px] shrink-0 rounded-full ${COMPUTER_CONNECTION_DOT[activeComputer.connection]}`}
               />
               <span className="font-medium">{displayLabel}</span>
               <ChevronDown className="size-3 text-[#6e6e77]" />
@@ -97,7 +92,7 @@ export function QuiboTopBar({
             {computers.map((computer) => (
               <DropdownMenuItem key={computer.id} onSelect={() => onSelectComputer(computer.id)}>
                 <span
-                  className={`mr-2 size-2 rounded-full ${CONNECTION_DOT[computer.connection]}`}
+                  className={`mr-2 size-2 rounded-full ${COMPUTER_CONNECTION_DOT[computer.connection]}`}
                 />
                 <div className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-[12.5px] font-medium">{computer.label}</span>

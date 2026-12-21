@@ -58,6 +58,12 @@ export function computerConnection(
   return overall === 'connected' ? 'connected' : overall === 'connecting' ? 'connecting' : 'offline'
 }
 
+export const COMPUTER_CONNECTION_DOT: Record<QuiboComputerConnection, string> = {
+  connected: 'bg-[#34d399]',
+  connecting: 'bg-[#f59e0b]',
+  offline: 'bg-[#71717a]'
+}
+
 /** `id=connection` pairs, stable across status updates that do not change any host's verdict. */
 export function computerConnectionSignature(
   statuses: ReadonlyMap<string, RuntimeEnvironmentStatus> | undefined

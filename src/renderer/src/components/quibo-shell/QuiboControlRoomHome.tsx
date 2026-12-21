@@ -30,6 +30,7 @@ type QuiboControlRoomHomeProps = {
   snapshot: QuiboOrgSnapshot | null
   sprintCounts?: QuiboSprintCounts | null
   health: QuiboMachineHealth | null
+  healthChecking?: boolean
   fleet?: readonly QuiboMachineOverview[]
   onSelectComputer?: (hostId: string) => void
   automations: readonly QuiboAutomationSummary[]
@@ -64,6 +65,7 @@ export function QuiboControlRoomHome({
   snapshot,
   sprintCounts,
   health,
+  healthChecking = false,
   fleet,
   onSelectComputer,
   automations,
@@ -315,6 +317,7 @@ export function QuiboControlRoomHome({
         notionConnected={Boolean(snapshot?.notionConnected)}
         automations={automations}
         health={health}
+        healthChecking={healthChecking}
         claudeLimits={claudeLimits}
         activeComputer={activeComputer}
         fleet={fleet}

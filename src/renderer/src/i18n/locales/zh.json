@@ -36066,5 +36066,13 @@
   "repoBaseRefPicker": {
     "wslDistroStopped": "WSL 发行版“{{distro}}”未运行。",
     "startAndRetry": "启动并重试"
+  },
+  "quibo": {
+    "engineStatus": {
+      "checking": "正在检查…",
+      "online": "引擎在线",
+      "offline": "引擎离线",
+      "label": "引擎"
+    }
   }
 }

@@ -36729,5 +36729,13 @@
   "repoBaseRefPicker": {
     "wslDistroStopped": "La distribution WSL « {{distro}} » n’est pas en cours d’exécution.",
     "startAndRetry": "Démarrer et réessayer"
+  },
+  "quibo": {
+    "engineStatus": {
+      "checking": "Vérification…",
+      "online": "Moteur en ligne",
+      "offline": "Moteur hors ligne",
+      "label": "Moteur"
+    }
   }
 }

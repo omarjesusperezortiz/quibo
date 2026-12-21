@@ -36066,5 +36066,13 @@
   "repoBaseRefPicker": {
     "wslDistroStopped": "WSL dağıtımı '{{distro}}' çalışmıyor.",
     "startAndRetry": "Başlat ve yeniden dene"
+  },
+  "quibo": {
+    "engineStatus": {
+      "checking": "Kontrol ediliyor…",
+      "online": "Motor çevrimiçi",
+      "offline": "Motor çevrimdışı",
+      "label": "Motor"
+    }
   }
 }

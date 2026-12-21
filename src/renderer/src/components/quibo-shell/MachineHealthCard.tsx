@@ -1,5 +1,7 @@
 import type React from 'react'
+import { useTranslate } from '@/i18n/use-translate'
 import type { QuiboMachineHealth } from '../../../../shared/quibo/control-room-types'
+import { COMPUTER_CONNECTION_DOT } from './quibo-computer-connection'
 import type { QuiboClaudeLimits, QuiboComputerOption } from './quibo-shell-types'
 import { formatComputerName } from './QuiboTopBar'
 
@@ -44,6 +46,7 @@ function formatUptime(seconds: number): string {
 export type MachineHealthCardProps = {
   computer: QuiboComputerOption
   health: QuiboMachineHealth | null
+  healthChecking?: boolean
   claudeLimits?: QuiboClaudeLimits
   onSelectMachine?: () => void
 }
@@ -51,9 +54,11 @@ export type MachineHealthCardProps = {
 export function MachineHealthCard({
   computer,
   health,
+  healthChecking = false,
   claudeLimits,
   onSelectMachine
 }: MachineHealthCardProps): React.JSX.Element {
+  const t = useTranslate()
   const cpuPct = health?.cpuPercent ?? 0
   const memPct = health
     ? Math.round((health.memoryUsedGb / Math.max(1, health.memoryTotalGb)) * 100)
@@ -69,11 +74,7 @@ export function MachineHealthCard({
       <div className="mb-3.5 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <span
-            className={
-              health?.engineOnline || computer.online
-                ? 'size-2 shrink-0 rounded-full bg-[#34d399]'
-                : 'size-2 shrink-0 rounded-full bg-[#71717a]'
-            }
+            className={`size-2 shrink-0 rounded-full ${COMPUTER_CONNECTION_DOT[computer.connection]}`}
           />
           {onSelectMachine ? (
             <button
@@ -183,7 +184,13 @@ export function MachineHealthCard({
         <span>
           Workers: {health?.workerSlotsActive ?? 0} / {health?.workerSlotsMax ?? 5} slots
         </span>
-        <span>{health?.engineOnline ? 'Engine online' : 'Engine offline'}</span>
+        <span>
+          {healthChecking
+            ? t('quibo.engineStatus.checking', 'Checking…')
+            : health?.engineOnline
+              ? t('quibo.engineStatus.online', 'Engine online')
+              : t('quibo.engineStatus.offline', 'Engine offline')}
+        </span>
       </div>
     </section>
   )

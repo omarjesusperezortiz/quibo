@@ -36348,6 +36348,12 @@
         "factoryLayout": "factory layout",
         "threePanel": "three panel layout"
       }
+    },
+    "engineStatus": {
+      "checking": "Checking…",
+      "online": "Engine online",
+      "offline": "Engine offline",
+      "label": "Engine"
     }
   }
 }

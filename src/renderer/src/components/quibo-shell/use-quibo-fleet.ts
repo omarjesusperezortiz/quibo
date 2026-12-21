@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import {
   getQuiboClaudeLimitsRpc,
@@ -70,7 +70,17 @@ export function useQuiboFleet(
     return () => uninstall()
   }, [refreshFleet])
 
-  return { fleet, refreshFleet }
+  // Why: an overview can take seconds to refetch; its connection dot must not wait for that.
+  const liveFleet = useMemo(
+    () =>
+      fleet.map((entry) => ({
+        ...entry,
+        computer: physicalComputers.find((c) => c.id === entry.computer.id) ?? entry.computer
+      })),
+    [fleet, physicalComputers]
+  )
+
+  return { fleet: liveFleet, refreshFleet }
 }
 
 export function buildAllMachinesOption(

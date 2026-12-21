@@ -36063,5 +36063,13 @@
   "repoBaseRefPicker": {
     "wslDistroStopped": "WSL-Distribution '{{distro}}' läuft nicht.",
     "startAndRetry": "Starten und erneut versuchen"
+  },
+  "quibo": {
+    "engineStatus": {
+      "checking": "Wird geprüft…",
+      "online": "Engine online",
+      "offline": "Engine offline",
+      "label": "Engine"
+    }
   }
 }
