@@ -3,9 +3,12 @@
 // console error, or on a screen that does not become selected.
 // Usage: node config/scripts/quibo-cdp-smoke.mjs [--port 9229] [--out-dir <dir>] [--settle-ms 800]
 //   [--theme dark|light|both]
+// --out-dir needs the app started with QUIBO_SMOKE_DISPLAY=1, so screenshots show a fixed machine.
 // Seeded data: node config/scripts/quibo-cdp-smoke-engine.mjs --profile <dir>, then start the dev
-// build with ORCA_DEV_USER_DATA_PATH=<dir> ORCA_BACKGROUND_LAUNCH=1 (pnpm dev:background).
+// build with ORCA_DEV_USER_DATA_PATH=<dir> QUIBO_SMOKE_DISPLAY=1 (pnpm dev:background).
+import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
+import { homedir, hostname } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
@@ -35,12 +38,26 @@ export const LAYOUT_B_SECTIONS = [
   { id: 'automations', name: 'Automations' }
 ]
 
+export const SETTINGS_STEPS = [
+  { name: 'Settings General', kind: 'settings', id: 'general', text: 'Workspace folder' },
+  { name: 'Settings Accounts', kind: 'settings', id: 'accounts', text: 'AI Accounts' },
+  {
+    name: 'Settings Remote servers',
+    kind: 'settings',
+    id: 'remote-hosts',
+    text: 'Remote Quibo servers'
+  }
+]
+
 export const LAYOUT_B_STEPS = [
   { name: 'Org rail', kind: 'org' },
-  ...LAYOUT_B_SECTIONS.map(({ id, name }) => ({ name, kind: 'nav', id }))
+  ...LAYOUT_B_SECTIONS.map(({ id, name }) => ({ name, kind: 'nav', id })),
+  ...SETTINGS_STEPS
 ]
 
 export const DETECT_LAYOUT_EXPRESSION = `document.querySelector('[data-quibo-shell]') ? 'b' : 'factory'`
+
+export const SMOKE_DISPLAY_EXPRESSION = `Boolean(window.api?.e2e?.getConfig().smokeDisplay)`
 
 export const SMOKE_VIEWPORT = { width: 1400, height: 900 }
 const THEMES = ['dark', 'light']
@@ -137,18 +154,76 @@ export function createErrorLog() {
   }
 }
 
+const VISIBLE_TEXT_EXPRESSION = `[
+  document.body.innerText,
+  ...[...document.querySelectorAll('input, textarea')].flatMap((node) => [node.value, node.placeholder]),
+  ...[...document.querySelectorAll('[title], [aria-label]')].flatMap((node) => [
+    node.title,
+    node.getAttribute('aria-label')
+  ])
+].filter(Boolean).join('\\n')`
+
+export function realMachineStrings() {
+  const names = [homedir(), hostname(), hostname().replace(/\.local$/i, '')]
+  if (process.platform === 'darwin') {
+    try {
+      names.push(
+        execFileSync('/usr/sbin/scutil', ['--get', 'ComputerName'], { encoding: 'utf8' }).trim()
+      )
+    } catch {
+      // No friendly name set: the hostname still applies.
+    }
+  }
+  return [...new Set(names)].filter(Boolean)
+}
+
+/** Kinds of real machine data in the page text; never the values, since the log may be shared. */
+export function findMachineDataLeaks(text, machineStrings) {
+  const haystack = text.toLowerCase()
+  const leaks = machineStrings.some((value) => haystack.includes(value.toLowerCase()))
+    ? ['this computer’s name or home path']
+    : []
+  const emails = text.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) ?? []
+  if (emails.some((email) => !email.toLowerCase().endsWith('@example.com'))) {
+    leaks.push('an email address')
+  }
+  return leaks
+}
+
 function layoutBTargetSelector(step) {
   return step.kind === 'org'
     ? '[data-testid^="quibo-org-tile-"]'
     : `[data-testid="quibo-nav-${step.id}"]`
 }
 
+// A cold start can take most of a minute to list the orgs.
+const FIRST_SYNC_TIMEOUT_MS = 60_000
+
+const waitForExpression = (condition, timeoutMs = 10_000) => `(async () => {
+    const until = Date.now() + ${timeoutMs}
+    while (!(${condition})) {
+      if (Date.now() > until) return false
+      await new Promise((resolve) => setTimeout(resolve, 100))
+    }
+    return true
+  })()`
+
 export function buildClickExpression(step) {
+  if (step.kind === 'settings') {
+    const row = `document.querySelector('[data-testid="settings-page-${step.id}"]')`
+    return `(async () => {
+      if (!${row}) document.querySelector('button[aria-label="Settings"]')?.click()
+      if (!(await ${waitForExpression(row)})) return false
+      ${row}.click()
+      return true
+    })()`
+  }
   if (step.kind === 'org' || step.kind === 'nav') {
-    return `(() => {
-      const hit = document.querySelector(${JSON.stringify(layoutBTargetSelector(step))})
-      if (!hit) return false
-      hit.click()
+    const target = `document.querySelector(${JSON.stringify(layoutBTargetSelector(step))})`
+    const timeoutMs = step.kind === 'org' ? FIRST_SYNC_TIMEOUT_MS : 0
+    return `(async () => {
+      if (!(await ${waitForExpression(target, timeoutMs)})) return false
+      ${target}.click()
       return true
     })()`
   }
@@ -173,6 +248,12 @@ export function buildClickExpression(step) {
 }
 
 export function buildSelectedExpression(step) {
+  if (step.kind === 'settings') {
+    return waitForExpression(
+      `document.querySelector('[data-testid="settings-page-${step.id}"]')?.getAttribute('aria-current') === 'page' &&
+      document.body.innerText.includes(${JSON.stringify(step.text)})`
+    )
+  }
   if (step.kind === 'org' || step.kind === 'nav') {
     const want = step.kind === 'org' ? 'true' : 'page'
     return `document.querySelector(${JSON.stringify(layoutBTargetSelector(step))})?.getAttribute('aria-current') === ${JSON.stringify(want)}`
@@ -275,7 +356,8 @@ export async function runSmoke({
   theme,
   log = console.log,
   fetchImpl = fetch,
-  connect = openCdpSession
+  connect = openCdpSession,
+  machineStrings = realMachineStrings()
 }) {
   const target = pickPageTarget(await listTargets(port, fetchImpl), port)
   const session = connect(target.webSocketDebuggerUrl)
@@ -289,9 +371,6 @@ export async function runSmoke({
   })
 
   const steps = []
-  if (outDir) {
-    mkdirSync(outDir, { recursive: true })
-  }
   try {
     await session.opened
     await session.send('Runtime.enable')
@@ -301,6 +380,15 @@ export async function runSmoke({
       deviceScaleFactor: 1,
       mobile: false
     })
+    const synthetic = (await evaluate(session, SMOKE_DISPLAY_EXPRESSION)) === true
+    if (outDir) {
+      if (!synthetic) {
+        throw new Error(
+          'screenshots would show this computer’s real name and paths; start Quibo with QUIBO_SMOKE_DISPLAY=1'
+        )
+      }
+      mkdirSync(outDir, { recursive: true })
+    }
     const layout = await evaluate(session, DETECT_LAYOUT_EXPRESSION)
     const smokeSteps = layout === 'b' ? LAYOUT_B_STEPS : SMOKE_STEPS
     log(`Layout: ${layout === 'b' ? 'Layout B' : 'Factory'}`)
@@ -322,7 +410,13 @@ export async function runSmoke({
         steps.push({ name: currentStep, ok: selected })
         const reason = !clicked ? ' (not found)' : selected ? '' : ' (did not become selected)'
         log(`${selected ? 'PASS' : 'FAIL'} ${currentStep}${reason}`)
-        if (outDir) {
+        const leaks = synthetic
+          ? findMachineDataLeaks(await evaluate(session, VISIBLE_TEXT_EXPRESSION), machineStrings)
+          : []
+        for (const leak of leaks) {
+          errorLog.add(`real machine data on screen: ${leak}`, currentStep)
+        }
+        if (outDir && leaks.length === 0) {
           const { data } = await session.send('Page.captureScreenshot', { format: 'png' })
           const prefix = pass ? `${pass}-` : ''
           const file = join(outDir, `${prefix}${step.name.toLowerCase().replace(/\s+/g, '-')}.png`)

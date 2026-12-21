@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { displayMachineHealth } from '@/lib/smoke-display'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type {
@@ -147,7 +148,7 @@ export function useQuiboShellState() {
       setOrgsError(null)
       setOrgsLoading(false)
       if (nextHealth) {
-        setHealth(nextHealth)
+        setHealth(displayMachineHealth(nextHealth))
       }
       setAutomations(nextAutomations)
       setClaudeLimits(nextLimits)
