@@ -1,5 +1,6 @@
 import type React from 'react'
 import { Plus } from 'lucide-react'
+import { useTranslate } from '@/i18n/use-translate'
 import type {
   QuiboAgentClaim,
   QuiboOrgSnapshot,
@@ -51,7 +52,8 @@ export function QuiboAgentsView({
   onNavigate,
   terminalSlot
 }: QuiboAgentsViewProps): React.JSX.Element {
-  const activeTab = sessionTabs.find((t) => t.active) ?? sessionTabs[0] ?? null
+  const t = useTranslate()
+  const activeTab = sessionTabs.find((tab) => tab.active) ?? sessionTabs[0] ?? null
   const claims: readonly QuiboAgentClaim[] = snapshot?.claims ?? []
   const matchedClaim =
     claims.find(
@@ -64,9 +66,9 @@ export function QuiboAgentsView({
     null
   const activeStatusSet = new Set(['running', 'stopping', 'needs-approval', 'needs-owner'])
   const matchedTicket = matchedClaim
-    ? (snapshot?.tickets.find((t) => t.id === matchedClaim.ticketId) ?? null)
+    ? (snapshot?.tickets.find((ticket) => ticket.id === matchedClaim.ticketId) ?? null)
     : sessionTabs.length > 0
-      ? (snapshot?.tickets.find((t) => activeStatusSet.has(t.status)) ?? null)
+      ? (snapshot?.tickets.find((ticket) => activeStatusSet.has(ticket.status)) ?? null)
       : null
   const stageIdx = stageIndexFor(matchedTicket?.status)
 
@@ -101,7 +103,7 @@ export function QuiboAgentsView({
               className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[12px] text-[#6e6e77] transition-colors hover:bg-[#1c1c20] hover:text-[#ececef]"
             >
               <Plus className="size-3.5" />
-              New session
+              {t('auto.components.QuiboShell.agentsNewSession', 'New session')}
             </button>
           </div>
         </div>
@@ -110,18 +112,26 @@ export function QuiboAgentsView({
           {sessionTabs.length === 0 ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
               <div className="text-[14px] font-medium text-[#ececef]">
-                No active agent sessions on {activeComputer.label}
+                {t(
+                  'auto.components.QuiboShell.agentsNoActiveSessionsOn',
+                  'No active agent sessions on {{value0}}',
+                  {
+                    value0: activeComputer.label
+                  }
+                )}
               </div>
               <div className="max-w-sm text-[12.5px] text-[#6e6e77]">
-                Start a new workspace session or pick a project in the sidebar to open a live Claude
-                terminal.
+                {t(
+                  'auto.components.QuiboShell.agentsEmptyHint',
+                  'Start a new workspace session or pick a project in the sidebar to open a live Claude terminal.'
+                )}
               </div>
               <button
                 type="button"
                 onClick={onNewSession}
                 className="rounded-md bg-[#ececef] px-3.5 py-1.5 text-[12.5px] font-semibold text-[#0b0b0c] hover:opacity-90"
               >
-                Start Claude session
+                {t('auto.components.QuiboShell.agentsStartClaudeSession', 'Start Claude session')}
               </button>
             </div>
           ) : null}
@@ -139,7 +149,7 @@ export function QuiboAgentsView({
       <aside className="hidden w-[320px] shrink-0 flex-col border-l border-[#232327] bg-[#111113] xl:flex">
         <div className="flex items-center justify-between border-b border-[#1c1c20] px-4 py-3">
           <div className="flex items-center gap-2 text-[12.5px] font-semibold text-[#ececef]">
-            <span>Ticket context</span>
+            <span>{t('auto.components.QuiboShell.agentsTicketContext', 'Ticket context')}</span>
             {matchedTicket ? (
               <span className="font-mono text-[11.5px] font-normal text-[#6e6e77]">
                 {matchedTicket.cardId}
@@ -151,7 +161,7 @@ export function QuiboAgentsView({
             onClick={() => onNavigate('tasks')}
             className="rounded border border-[#232327] bg-[#1c1c20] px-2 py-0.5 text-[11px] text-[#a1a1aa] hover:text-[#ececef]"
           >
-            Tasks ↗
+            {t('auto.components.QuiboShell.agentsTasksLink', 'Tasks ↗')}
           </button>
         </div>
 
@@ -164,7 +174,7 @@ export function QuiboAgentsView({
 
               <div>
                 <div className="mb-2 text-[10.5px] font-semibold tracking-[0.06em] text-[#6e6e77] uppercase">
-                  Pipeline stage
+                  {t('auto.components.QuiboShell.agentsPipelineStage', 'Pipeline stage')}
                 </div>
                 <div className="flex items-center gap-1 text-[11px]">
                   {PIPELINE_STAGES.map((stage, idx) => (
@@ -190,15 +200,23 @@ export function QuiboAgentsView({
               </div>
 
               <div className="grid grid-cols-[84px_1fr] gap-y-2 border-t border-[#1c1c20] pt-3 text-[12px]">
-                <span className="text-[#6e6e77]">Status</span>
+                <span className="text-[#6e6e77]">
+                  {t('auto.components.QuiboShell.agentsStatus', 'Status')}
+                </span>
                 <span className="font-medium text-[#ececef]">{matchedTicket.status}</span>
-                <span className="text-[#6e6e77]">Organisation</span>
+                <span className="text-[#6e6e77]">
+                  {t('auto.components.QuiboShell.agentsOrganisation', 'Organisation')}
+                </span>
                 <span className="text-[#ececef]">{activeOrg?.name ?? '—'}</span>
-                <span className="text-[#6e6e77]">Host</span>
+                <span className="text-[#6e6e77]">
+                  {t('auto.components.QuiboShell.agentsHost', 'Host')}
+                </span>
                 <span className="text-[#ececef]">{activeComputer.label}</span>
                 {matchedTicket.workflowName ? (
                   <>
-                    <span className="text-[#6e6e77]">Workflow</span>
+                    <span className="text-[#6e6e77]">
+                      {t('auto.components.QuiboShell.agentsWorkflow', 'Workflow')}
+                    </span>
                     <span className="font-mono text-[11.5px] text-[#a1a1aa]">
                       {matchedTicket.workflowName}
                     </span>
@@ -209,19 +227,29 @@ export function QuiboAgentsView({
           ) : (
             <div className="rounded-lg border border-[#1c1c20] bg-[#131316] p-3.5 text-[12px] text-[#6e6e77]">
               {activeTab
-                ? `Active session: ${activeTab.label} (${activeTab.subtitle})`
-                : 'Select a session tab or launch a ticket from Tasks to see its context here.'}
+                ? t(
+                    'auto.components.QuiboShell.agentsActiveSession',
+                    'Active session: {{value0}} ({{value1}})',
+                    {
+                      value0: activeTab.label,
+                      value1: activeTab.subtitle
+                    }
+                  )
+                : t(
+                    'auto.components.QuiboShell.agentsSelectSessionHint',
+                    'Select a session tab or launch a ticket from Tasks to see its context here.'
+                  )}
             </div>
           )}
 
           {sessionTabs.length > 1 ? (
             <div className="border-t border-[#1c1c20] pt-3">
               <div className="mb-2 text-[10.5px] font-semibold tracking-[0.06em] text-[#6e6e77] uppercase">
-                Other sessions
+                {t('auto.components.QuiboShell.agentsOtherSessions', 'Other sessions')}
               </div>
               <div className="flex flex-col gap-1.5">
                 {sessionTabs
-                  .filter((t) => t.id !== activeTab?.id)
+                  .filter((tab) => tab.id !== activeTab?.id)
                   .slice(0, 4)
                   .map((tab) => (
                     <button
@@ -252,14 +280,14 @@ export function QuiboAgentsView({
             onClick={() => onNavigate('needs-you')}
             className="flex-1 rounded-md bg-[#ececef] px-3 py-1.5 text-[12px] font-semibold text-[#0b0b0c] hover:opacity-90"
           >
-            Open Needs you
+            {t('auto.components.QuiboShell.agentsOpenNeedsYou', 'Open Needs you')}
           </button>
           <button
             type="button"
             onClick={() => onNavigate('home')}
             className="rounded-md border border-[#2f2f36] bg-[#1c1c20] px-3 py-1.5 text-[12px] font-medium text-[#ececef] hover:bg-[#222226]"
           >
-            Home
+            {t('auto.components.QuiboShell.agentsHome', 'Home')}
           </button>
         </div>
       </aside>

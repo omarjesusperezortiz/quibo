@@ -1,6 +1,5 @@
-import { execFile } from 'node:child_process'
 import { cpus, freemem, hostname, loadavg, totalmem, uptime } from 'node:os'
-import { promisify } from 'node:util'
+import { runProcess } from '@orca/process-host'
 import type {
   QuiboMachineHealth,
   QuiboOrgSummary,
@@ -8,7 +7,18 @@ import type {
 } from '../../shared/quibo/control-room-types'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 
-const execFileAsync = promisify(execFile)
+// Rejects on a nonzero exit or timeout, like execFile, so callers keep their fallbacks.
+async function execFileAsync(
+  program: string,
+  args: string[],
+  options: { timeout: number }
+): Promise<{ stdout: string }> {
+  const result = await runProcess({ program, args, timeoutMs: options.timeout })
+  if (result.timedOut || result.code !== 0) {
+    throw new Error(`${program} exited with ${result.code ?? result.signal ?? 'timeout'}`)
+  }
+  return { stdout: result.stdout }
+}
 
 const DARWIN_AVAILABLE_KEYS = [
   'Pages free',

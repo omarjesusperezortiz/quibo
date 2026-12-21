@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslate } from '@/i18n/use-translate'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type {
@@ -42,7 +43,37 @@ function pickDefaultOrg(orgs: readonly QuiboOrgSummary[], current: string | null
   return lh?.name ?? orgs[0]?.name ?? null
 }
 
+// Lists orgs on the target, falling back to this computer when a remote host has no control room.
+async function listOrgsWithLocalFallback(
+  target: RuntimeClientTarget
+): Promise<{ controlTarget: RuntimeClientTarget; orgs: QuiboOrgSummary[] }> {
+  try {
+    return { controlTarget: target, orgs: await listQuiboOrgsRpc(target) }
+  } catch (err) {
+    if (target.kind !== 'environment') {
+      throw err
+    }
+    const controlTarget: RuntimeClientTarget = { kind: 'local' }
+    return { controlTarget, orgs: await listQuiboOrgsRpc(controlTarget) }
+  }
+}
+
+// Module-level because React Compiler cannot compile try/finally inside a hook.
+async function withBusyAction<T>(
+  setBusyActionId: (id: string | null) => void,
+  id: string,
+  run: () => Promise<T>
+): Promise<T> {
+  setBusyActionId(id)
+  try {
+    return await run()
+  } finally {
+    setBusyActionId(null)
+  }
+}
+
 export function useQuiboShellState() {
+  const t = useTranslate()
   const runtimeEnvironments = useAppStoreKey('runtimeEnvironments')
   const [selectedHostId, setSelectedHostId] = useState<string>(LOCAL_ID)
   const [selectedOrgName, setSelectedOrgName] = useState<string | null>(null)
@@ -63,8 +94,8 @@ export function useQuiboShellState() {
     const list: QuiboComputerOption[] = [
       {
         id: LOCAL_ID,
-        label: 'This computer',
-        subtitle: 'Local',
+        label: t('auto.components.QuiboShell.thisComputer', 'This computer'),
+        subtitle: t('auto.components.QuiboShell.local', 'Local'),
         target: { kind: 'local' },
         online: true,
         isLocal: true,
@@ -80,7 +111,7 @@ export function useQuiboShellState() {
       list.push({
         id: env.id,
         label,
-        subtitle: 'connected via Tailscale',
+        subtitle: t('auto.components.QuiboShell.connectedViaTailscale', 'connected via Tailscale'),
         target: { kind: 'environment', environmentId: env.id },
         online: true,
         isLocal: false,
@@ -88,7 +119,7 @@ export function useQuiboShellState() {
       })
     }
     return list
-  }, [runtimeEnvironments])
+  }, [runtimeEnvironments, t])
 
   const activeComputer = useMemo(
     () => computers.find((c) => c.id === selectedHostId) ?? computers[0],
@@ -98,18 +129,7 @@ export function useQuiboShellState() {
 
   const refreshAll = useCallback(async () => {
     try {
-      let controlTarget: RuntimeClientTarget = target
-      let nextOrgs: QuiboOrgSummary[]
-      try {
-        nextOrgs = await listQuiboOrgsRpc(target)
-      } catch (err) {
-        if (target.kind === 'environment') {
-          controlTarget = { kind: 'local' }
-          nextOrgs = await listQuiboOrgsRpc(controlTarget)
-        } else {
-          throw err
-        }
-      }
+      const { controlTarget, orgs: nextOrgs } = await listOrgsWithLocalFallback(target)
       const [nextHealth, nextAutomations, nextLimits] = await Promise.all([
         getQuiboMachineHealthRpc(controlTarget).catch(() => null),
         listQuiboAutomationsRpc(target).catch(() => []),
@@ -152,10 +172,13 @@ export function useQuiboShellState() {
     } catch {
       setOrgsLoading(false)
       setOrgsError(
-        'Could not reach the selected computer. Make sure Quibo is running there and try again.'
+        t(
+          'auto.components.QuiboShell.couldNotReachSelectedComputer',
+          'Could not reach the selected computer. Make sure Quibo is running there and try again.'
+        )
       )
     }
-  }, [target, selectedHostId, selectedOrgName, computers])
+  }, [target, selectedHostId, selectedOrgName, computers, t])
 
   useEffect(() => {
     setOrgsLoading(true)
@@ -190,54 +213,58 @@ export function useQuiboShellState() {
   const decideApproval = useCallback(
     async (approvalId: string, decision: 'approved' | 'rejected'): Promise<QuiboActionResult> => {
       if (!selectedOrgName) {
-        return { ok: false, error: 'Select an organisation first.' }
+        return {
+          ok: false,
+          error: t('auto.components.QuiboShell.selectOrgFirst', 'Select an organisation first.')
+        }
       }
-      setBusyActionId(approvalId)
       setActionNotice(null)
-      try {
+      return withBusyAction(setBusyActionId, approvalId, async () => {
         const result = await decideQuiboApprovalRpc(target, {
           orgName: selectedOrgName,
           approvalId,
           decision
         })
         if (result.ok) {
-          setActionNotice(decision === 'approved' ? 'Approved.' : 'Rejected.')
+          setActionNotice(
+            decision === 'approved'
+              ? t('auto.components.QuiboShell.approvedNotice', 'Approved.')
+              : t('auto.components.QuiboShell.rejectedNotice', 'Rejected.')
+          )
           await refreshAll()
         } else if (result.error) {
           setActionNotice(result.error)
         }
         return result
-      } finally {
-        setBusyActionId(null)
-      }
+      })
     },
-    [target, selectedOrgName, refreshAll]
+    [target, selectedOrgName, refreshAll, t]
   )
 
   const launchTicket = useCallback(
     async (ticketId: string): Promise<QuiboActionResult> => {
       if (!selectedOrgName) {
-        return { ok: false, error: 'Select an organisation first.' }
+        return {
+          ok: false,
+          error: t('auto.components.QuiboShell.selectOrgFirst', 'Select an organisation first.')
+        }
       }
-      setBusyActionId(ticketId)
       setActionNotice(null)
-      try {
+      return withBusyAction(setBusyActionId, ticketId, async () => {
         const result = await launchQuiboTicketRpc(target, {
           orgName: selectedOrgName,
           ticketId
         })
         if (result.ok) {
-          setActionNotice('Launched ticket.')
+          setActionNotice(t('auto.components.QuiboShell.launchedTicketNotice', 'Launched ticket.'))
           await refreshAll()
         } else if (result.error) {
           setActionNotice(result.error)
         }
         return result
-      } finally {
-        setBusyActionId(null)
-      }
+      })
     },
-    [target, selectedOrgName, refreshAll]
+    [target, selectedOrgName, refreshAll, t]
   )
 
   const activeOrg = useMemo(

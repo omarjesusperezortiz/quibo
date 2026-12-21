@@ -1,5 +1,7 @@
 import type React from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslate } from '@/i18n/use-translate'
+import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { QuiboProjectSummary } from '../../../../shared/quibo/control-room-types'
@@ -48,6 +50,7 @@ export function QuiboShell({
   automationsSlot,
   settingsSlot
 }: QuiboShellProps): React.JSX.Element {
+  const t = useTranslate()
   const state = useQuiboShellState()
   const { setSection } = state
   const repos = useAppStoreKey('repos')
@@ -62,16 +65,15 @@ export function QuiboShell({
     }
   })
   const toggleSidebar = useCallback(() => {
-    setSidebarCollapsed((prev) => {
-      const next = !prev
-      try {
-        window.localStorage?.setItem('quibo.sidebarCollapsed', next ? '1' : '0')
-      } catch {
-        /* ignore */
-      }
-      return next
-    })
+    setSidebarCollapsed((prev) => !prev)
   }, [])
+  useEffect(() => {
+    try {
+      window.localStorage?.setItem('quibo.sidebarCollapsed', sidebarCollapsed ? '1' : '0')
+    } catch {
+      /* ignore */
+    }
+  }, [sidebarCollapsed])
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent): void => {
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b') {
@@ -162,14 +164,7 @@ export function QuiboShell({
   }, [hostRepos, worktreesByRepo, state.snapshot?.projects])
 
   const handleOpenExternal = useCallback((url: string) => {
-    if (!url) {
-      return
-    }
-    if (window.api?.shell?.openUrl) {
-      void window.api.shell.openUrl(url)
-    } else {
-      window.open(url, '_blank', 'noopener,noreferrer')
-    }
+    openAppHttpLink(url, { destination: 'system' })
   }, [])
 
   const handleSelectSession = useCallback(
@@ -235,7 +230,7 @@ export function QuiboShell({
       return
     }
     const first = sessionTabs[0]
-    if (first && !sessionTabs.some((t) => t.id === activeWorktreeId)) {
+    if (first && !sessionTabs.some((tab) => tab.id === activeWorktreeId)) {
       appStoreActions.setActiveWorktree(first.id)
     }
   }, [agentsVisible, state.section, sessionTabs, activeWorktreeId])
@@ -320,7 +315,9 @@ export function QuiboShell({
           {state.orgsError ? (
             <div className="m-6 rounded-[10px] border border-[#232327] bg-[#131316] p-6">
               <div className="text-[14px] font-semibold text-[#ececef]">
-                Could not reach {state.activeComputer.label}
+                {t('auto.components.QuiboShell.couldNotReach', 'Could not reach {{value0}}', {
+                  value0: state.activeComputer.label
+                })}
               </div>
               <p className="mt-1.5 text-[12.5px] text-[#a1a1aa]">{state.orgsError}</p>
               <button
@@ -328,7 +325,7 @@ export function QuiboShell({
                 onClick={() => void state.refreshAll()}
                 className="mt-4 rounded-md bg-[#ececef] px-3 py-1.5 text-[12px] font-semibold text-[#0b0b0c]"
               >
-                Retry
+                {t('auto.components.QuiboShell.retry', 'Retry')}
               </button>
             </div>
           ) : state.section === 'home' ? (

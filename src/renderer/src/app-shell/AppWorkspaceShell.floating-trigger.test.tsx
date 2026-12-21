@@ -64,6 +64,8 @@ vi.mock('./chrome/AppShellLeftColumn', () => ({ AppShellLeftColumn: () => null }
 vi.mock('./chrome/use-rail-page-focus-recovery', () => ({ useRailPageFocusRecovery: () => {} }))
 vi.mock('./chrome/RightSidebarToggle', () => ({ RightSidebarToggle: () => null }))
 vi.mock('./chrome/TitlebarMainStrip', () => ({ TitlebarMainStrip: () => null }))
+// These cases cover the legacy shell's layout; the Quibo shell is the default otherwise.
+vi.mock('../components/quibo-shell/quibo-shell-mode', () => ({ shouldUseQuiboShell: () => false }))
 
 import { AppWorkspaceShell } from './AppWorkspaceShell'
 

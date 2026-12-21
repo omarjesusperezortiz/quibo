@@ -58,7 +58,7 @@ describe('QuiboControlRoomHome', () => {
               status: 'needs-approval',
               reason: 'PR ready for review',
               workflowName: 'build-review',
-              updatedAt: new Date().toISOString()
+              updatedAt: '2026-01-15T10:00:00.000Z'
             }
           ],
           approvals: [
@@ -69,7 +69,7 @@ describe('QuiboControlRoomHome', () => {
               ticketTitle: 'Reuse transcripts-service words/1',
               kind: 'approval',
               summary: 'PR ready for review',
-              createdAt: new Date().toISOString(),
+              createdAt: '2026-01-15T10:00:00.000Z',
               status: 'pending',
               canDecide: true
             }
@@ -77,7 +77,7 @@ describe('QuiboControlRoomHome', () => {
           claims: [],
           machines: [],
           projects: [],
-          syncedAt: new Date().toISOString()
+          syncedAt: '2026-01-15T10:00:00.000Z'
         }}
         health={{
           hostname: 'Mac mini',

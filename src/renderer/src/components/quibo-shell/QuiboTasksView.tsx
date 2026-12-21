@@ -1,5 +1,6 @@
 import type React from 'react'
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslate } from '@/i18n/use-translate'
 import type {
   QuiboEngineTicket,
   QuiboOrgSnapshot,
@@ -74,6 +75,7 @@ export function QuiboTasksView({
   onOpenExternal,
   onRefreshEngine
 }: QuiboTasksViewProps): React.JSX.Element {
+  const t = useTranslate()
   const [query, setQuery] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
@@ -167,7 +169,10 @@ export function QuiboTasksView({
         return {
           state: 'error',
           task: selectedItem,
-          error: 'Could not load this ticket preview right now. Try refreshing.'
+          error: t(
+            'auto.components.QuiboShell.tasksPreviewLoadFailed',
+            'Could not load this ticket preview right now. Try refreshing.'
+          )
         }
       }
       return {
@@ -178,7 +183,7 @@ export function QuiboTasksView({
       }
     }
     const rawId = selectedItem.id.replace(/^engine:/, '')
-    const ticket = snapshot?.tickets.find((t) => t.id === rawId)
+    const ticket = snapshot?.tickets.find((candidate) => candidate.id === rawId)
     const sections: string[] = []
     if (ticket?.reason) {
       sections.push(`**Status note:** ${ticket.reason}`)
@@ -191,7 +196,7 @@ export function QuiboTasksView({
       task: selectedItem,
       markdown: sections.join('\n\n') || '_No description written for this ticket yet._'
     }
-  }, [selectedItem, useNotionSource, notionDetail.result, snapshot?.tickets])
+  }, [selectedItem, useNotionSource, notionDetail.result, snapshot?.tickets, t])
 
   const sourceLabel = useNotionSource
     ? notionList.dataSourceName || `Notion · ${activeOrg?.name ?? 'Tasks'}`
@@ -206,7 +211,7 @@ export function QuiboTasksView({
       className="dark flex min-h-0 flex-1 flex-col overflow-hidden bg-[#0b0b0c] text-[#ececef]"
     >
       <TaskSplitList
-        title="Tasks"
+        title={t('auto.components.QuiboShell.tasksTitle', 'Tasks')}
         sourceLabel={sourceLabel}
         items={items}
         loading={useNotionSource ? notionList.loading : !snapshot}
