@@ -164,7 +164,7 @@ export function createDispatcher(context: EngineContext): Dispatcher {
     host: Machine | undefined,
     machines: Machine[]
   ): Promise<'offline' | 'held' | void> => {
-    let result: 'held' | void
+    let result: 'held' | void = undefined
     try {
       result = await dispatch(ticket, host, machines)
     } catch (error) {
