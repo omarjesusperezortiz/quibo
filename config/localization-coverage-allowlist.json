@@ -727,5 +727,47 @@
     "text": "Hosts",
     "dynamic": false,
     "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/quibo-tickets/TicketPage.tsx",
+    "kind": "object-property:label",
+    "text": "Overview",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/quibo-tickets/TicketPage.tsx",
+    "kind": "object-property:label",
+    "text": "Timeline",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/quibo-tickets/TicketPage.tsx",
+    "kind": "object-property:label",
+    "text": "Trace",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/quibo-tickets/TicketPage.tsx",
+    "kind": "jsx-text",
+    "text": "Sessions",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/quibo-tickets/TicketPage.tsx",
+    "kind": "jsx-text",
+    "text": "No activity yet.",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/quibo-tickets/TicketPage.tsx",
+    "kind": "jsx-text",
+    "text": "No traces for this ticket yet.",
+    "dynamic": false,
+    "count": 1
   }
 ]
