@@ -178,7 +178,7 @@ export function QuiboFleetTree({
                                 <span className="text-[#34d399]">○</span>
                                 <span className="text-[#7db4fb]">◆</span>
                                 <span className="truncate">
-                                  {claim.cardId} · {claim.workerName}
+                                  {claim.cardId} · {claim.role ?? claim.machineName}
                                 </span>
                               </div>
                             ))}

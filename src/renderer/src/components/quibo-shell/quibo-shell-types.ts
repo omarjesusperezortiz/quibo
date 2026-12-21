@@ -9,12 +9,24 @@ export const ALL_MACHINES_ID = 'all'
 
 export type QuiboSectionId = 'home' | 'needs-you' | 'tasks' | 'agents' | 'automations' | 'settings'
 
+export type QuiboComputerConnection = 'connected' | 'connecting' | 'offline'
+export type QuiboComputerTransport =
+  | 'local'
+  | 'ssh'
+  | 'tailnet'
+  | 'wsl'
+  | 'relay'
+  | 'lan'
+  | 'network'
+
 export type QuiboComputerOption = {
   id: string
   label: string
   subtitle: string
   target: RuntimeClientTarget
   online: boolean
+  connection: QuiboComputerConnection
+  transport: QuiboComputerTransport
   isLocal: boolean
   isAllMachines?: boolean
   address: string | null

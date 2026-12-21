@@ -17,6 +17,8 @@ describe('QuiboControlRoomHome', () => {
           subtitle: 'connected via Tailscale',
           target: { kind: 'environment', environmentId: 'mini' },
           online: true,
+          connection: 'connected',
+          transport: 'tailnet',
           isLocal: false,
           address: '100.110.82.11'
         }}
@@ -125,6 +127,8 @@ describe('QuiboControlRoomHome', () => {
           subtitle: '2 computers',
           target: { kind: 'local' },
           online: true,
+          connection: 'connected',
+          transport: 'network',
           isLocal: false,
           isAllMachines: true,
           address: null
@@ -140,6 +144,8 @@ describe('QuiboControlRoomHome', () => {
               subtitle: 'Local',
               target: { kind: 'local' },
               online: true,
+              connection: 'connected',
+              transport: 'local',
               isLocal: true,
               address: null
             },
@@ -172,6 +178,8 @@ describe('QuiboControlRoomHome', () => {
               subtitle: 'connected via Tailscale',
               target: { kind: 'environment', environmentId: 'mini' },
               online: true,
+              connection: 'connected',
+              transport: 'tailnet',
               isLocal: false,
               address: '100.110.82.11'
             },

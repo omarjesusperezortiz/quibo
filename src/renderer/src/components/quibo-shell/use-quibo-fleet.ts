@@ -6,10 +6,12 @@ import {
   getQuiboOrgSnapshotRpc,
   listQuiboOrgsRpc
 } from './quibo-runtime-client'
-import type {
-  QuiboClaudeLimits,
-  QuiboComputerOption,
-  QuiboMachineOverview
+import type { QuiboOrgSummary } from '../../../../shared/quibo/control-room-types'
+import {
+  ALL_MACHINES_ID,
+  type QuiboClaudeLimits,
+  type QuiboComputerOption,
+  type QuiboMachineOverview
 } from './quibo-shell-types'
 
 const FLEET_POLL_MS = 12_000
@@ -69,4 +71,42 @@ export function useQuiboFleet(
   }, [refreshFleet])
 
   return { fleet, refreshFleet }
+}
+
+export function buildAllMachinesOption(
+  physicalComputers: readonly QuiboComputerOption[]
+): QuiboComputerOption {
+  const primary = physicalComputers.length > 1 ? physicalComputers[1] : physicalComputers[0]
+  const anyOnline = physicalComputers.some((c) => c.online)
+  const count = physicalComputers.length
+  return {
+    id: ALL_MACHINES_ID,
+    label: 'All Machines',
+    subtitle: `${count} ${count === 1 ? 'computer' : 'computers'}`,
+    target: primary.target,
+    online: anyOnline,
+    connection: anyOnline ? 'connected' : 'offline',
+    transport: 'network',
+    isLocal: false,
+    isAllMachines: true,
+    address: null
+  }
+}
+
+export function mergeFleetOrgs(
+  orgs: readonly QuiboOrgSummary[],
+  fleet: readonly QuiboMachineOverview[]
+): QuiboOrgSummary[] {
+  const byName = new Map<string, QuiboOrgSummary>()
+  for (const org of orgs) {
+    byName.set(org.name, org)
+  }
+  for (const entry of fleet) {
+    for (const org of entry.orgs) {
+      if (!byName.has(org.name)) {
+        byName.set(org.name, org)
+      }
+    }
+  }
+  return Array.from(byName.values())
 }

@@ -26,6 +26,8 @@ describe('QuiboFleetTree', () => {
           subtitle: 'Local',
           target: { kind: 'local' },
           online: true,
+          connection: 'connected',
+          transport: 'local',
           isLocal: true,
           address: null
         },
@@ -41,6 +43,8 @@ describe('QuiboFleetTree', () => {
           subtitle: 'connected via Tailscale',
           target: { kind: 'environment', environmentId: 'mini' },
           online: true,
+          connection: 'connected',
+          transport: 'tailnet',
           isLocal: false,
           address: '100.110.82.11'
         },
@@ -117,9 +121,12 @@ describe('QuiboFleetTree', () => {
               ticketId: 't1',
               cardId: 'ET-2192',
               ticketTitle: 'Checkout UI',
-              workerName: 'ORCHESTRATOR',
-              state: 'running',
-              startedAt: new Date().toISOString()
+              machineId: 'mini',
+              machineName: 'Mac mini',
+              role: 'ORCHESTRATOR',
+              claimedAt: new Date().toISOString(),
+              expiresAt: new Date().toISOString(),
+              status: 'running'
             }
           ],
           machines: [],
