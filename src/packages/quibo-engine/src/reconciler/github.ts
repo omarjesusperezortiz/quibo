@@ -19,7 +19,10 @@ const FIELDS = 'number,state,closedAt,headRefName,isCrossRepository,comments'
 export function supersededBy(comments: string[]): number | null {
   const pattern =
     /^\s*superseded by:?\s+(?:#|https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/)(\d+)\b/im
-  const match = comments.map((body) => pattern.exec(body)).findLast((found) => found !== null)
+  let match: RegExpExecArray | null = null
+  for (const body of comments) {
+    match = pattern.exec(body) ?? match
+  }
   return match ? Number(match[1]) : null
 }
 

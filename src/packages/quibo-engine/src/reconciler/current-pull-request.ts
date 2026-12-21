@@ -4,7 +4,7 @@ export const TRACKED = 'pull-request.tracked'
 
 /** An open pull request outranks a merged one, which outranks a closed one; then the newest. */
 export function currentPullRequest(found: PullRequest[]): PullRequest | undefined {
-  const newest = found.toSorted((a, b) => b.number - a.number)
+  const newest = [...found].sort((a, b) => b.number - a.number)
   return (
     newest.find((entry) => entry.state === 'open') ??
     newest.find((entry) => entry.state === 'merged') ??
@@ -13,8 +13,13 @@ export function currentPullRequest(found: PullRequest[]): PullRequest | undefine
 }
 
 export function trackedPullRequest(history: TicketEvent[]): number | null {
-  const number = history.findLast((event) => event.type === TRACKED)?.data.number
-  return typeof number === 'number' ? number : null
+  for (let index = history.length - 1; index >= 0; index -= 1) {
+    if (history[index].type === TRACKED) {
+      const number = history[index].data.number
+      return typeof number === 'number' ? number : null
+    }
+  }
+  return null
 }
 
 /** The pull request that replaced this closed one, or null when it was the ticket's last. */
