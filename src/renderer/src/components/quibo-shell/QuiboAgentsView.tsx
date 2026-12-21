@@ -1,11 +1,8 @@
 import type React from 'react'
 import { Plus } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
-import type {
-  QuiboAgentClaim,
-  QuiboOrgSnapshot,
-  QuiboOrgSummary
-} from '../../../../shared/quibo/control-room-types'
+import type { QuiboOrgSnapshot, QuiboOrgSummary } from '../../../../shared/quibo/control-room-types'
+import { ticketForSession } from './quibo-session-ticket'
 import type { QuiboComputerOption, QuiboSectionId } from './quibo-shell-types'
 
 export type QuiboSessionTab = {
@@ -14,6 +11,8 @@ export type QuiboSessionTab = {
   subtitle: string
   active: boolean
   live: boolean
+  /** Engine ticket slug (`ticket-<n>-<id>`) of the session's workspace, when it runs one. */
+  ticketSlug: string | null
 }
 
 type QuiboAgentsViewProps = {
@@ -53,23 +52,8 @@ export function QuiboAgentsView({
   terminalSlot
 }: QuiboAgentsViewProps): React.JSX.Element {
   const t = useTranslate()
-  const activeTab = sessionTabs.find((tab) => tab.active) ?? sessionTabs[0] ?? null
-  const claims: readonly QuiboAgentClaim[] = snapshot?.claims ?? []
-  const matchedClaim =
-    claims.find(
-      (c) =>
-        activeTab &&
-        (activeTab.label.toLowerCase().includes(c.cardId.toLowerCase()) ||
-          activeTab.id === c.ticketId)
-    ) ??
-    claims[0] ??
-    null
-  const activeStatusSet = new Set(['running', 'stopping', 'needs-approval', 'needs-owner'])
-  const matchedTicket = matchedClaim
-    ? (snapshot?.tickets.find((ticket) => ticket.id === matchedClaim.ticketId) ?? null)
-    : sessionTabs.length > 0
-      ? (snapshot?.tickets.find((ticket) => activeStatusSet.has(ticket.status)) ?? null)
-      : null
+  const activeTab = sessionTabs.find((t) => t.active) ?? null
+  const matchedTicket = ticketForSession(activeTab, snapshot?.tickets ?? [])
   const stageIdx = stageIndexFor(matchedTicket?.status)
 
   return (
@@ -228,12 +212,9 @@ export function QuiboAgentsView({
             <div className="rounded-lg border border-[#1c1c20] bg-[#131316] p-3.5 text-[12px] text-[#6e6e77]">
               {activeTab
                 ? t(
-                    'auto.components.QuiboShell.agentsActiveSession',
-                    'Active session: {{value0}} ({{value1}})',
-                    {
-                      value0: activeTab.label,
-                      value1: activeTab.subtitle
-                    }
+                    'auto.components.QuiboShell.agentsSessionNoTicket',
+                    '{{value0}} ({{value1}}) is not working on a ticket.',
+                    { value0: activeTab.label, value1: activeTab.subtitle }
                   )
                 : t(
                     'auto.components.QuiboShell.agentsSelectSessionHint',

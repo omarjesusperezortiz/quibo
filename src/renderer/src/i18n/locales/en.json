@@ -23013,7 +23013,7 @@
         "agentsOrganisation": "Organisation",
         "agentsHost": "Host",
         "agentsWorkflow": "Workflow",
-        "agentsActiveSession": "Active session: {{value0}} ({{value1}})",
+        "agentsSessionNoTicket": "{{value0}} ({{value1}}) is not working on a ticket.",
         "agentsSelectSessionHint": "Select a session tab or launch a ticket from Tasks to see its context here.",
         "agentsOtherSessions": "Other sessions",
         "agentsOpenNeedsYou": "Open Needs you",

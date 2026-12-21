@@ -10,6 +10,7 @@ import { QuiboAgentsView, type QuiboSessionTab } from './QuiboAgentsView'
 import { QuiboControlRoomHome } from './QuiboControlRoomHome'
 import { QuiboNeedsYouView } from './QuiboNeedsYouView'
 import { QuiboOrgRail } from './QuiboOrgRail'
+import { sessionTicketSlug } from './quibo-session-ticket'
 import { QuiboSidebar } from './QuiboSidebar'
 import { QuiboStatusBar } from './QuiboStatusBar'
 import { useLhSprintCounts } from './use-lh-sprint-counts'
@@ -134,7 +135,8 @@ export function QuiboShell({
           label: wt.displayName || repo.displayName,
           subtitle: isHomeFolderRepo(repo.displayName) ? 'Home' : repo.displayName,
           active: wt.id === activeWorktreeId,
-          live: true
+          live: true,
+          ticketSlug: sessionTicketSlug(wt)
         })
       }
     }

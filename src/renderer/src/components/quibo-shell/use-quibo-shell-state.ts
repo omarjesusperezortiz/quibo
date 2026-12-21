@@ -10,14 +10,20 @@ import type {
 } from '../../../../shared/quibo/control-room-types'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import {
+  computerConnectionSignature,
+  computerSubtitle,
+  computerTransport,
+  parseComputerConnectionSignature
+} from './quibo-computer-connection'
+import {
   decideQuiboApprovalRpc,
   getQuiboClaudeLimitsRpc,
   getQuiboMachineHealthRpc,
   getQuiboOrgSnapshotRpc,
   launchQuiboTicketRpc,
-  listQuiboAutomationsRpc,
-  listQuiboOrgsRpc
+  listQuiboAutomationsRpc
 } from './quibo-runtime-client'
+import { listOrgsWithLocalFallback } from './quibo-org-list'
 import type {
   QuiboAutomationSummary,
   QuiboClaudeLimits,
@@ -43,21 +49,6 @@ function pickDefaultOrg(orgs: readonly QuiboOrgSummary[], current: string | null
   return lh?.name ?? orgs[0]?.name ?? null
 }
 
-// Lists orgs on the target, falling back to this computer when a remote host has no control room.
-async function listOrgsWithLocalFallback(
-  target: RuntimeClientTarget
-): Promise<{ controlTarget: RuntimeClientTarget; orgs: QuiboOrgSummary[] }> {
-  try {
-    return { controlTarget: target, orgs: await listQuiboOrgsRpc(target) }
-  } catch (err) {
-    if (target.kind !== 'environment') {
-      throw err
-    }
-    const controlTarget: RuntimeClientTarget = { kind: 'local' }
-    return { controlTarget, orgs: await listQuiboOrgsRpc(controlTarget) }
-  }
-}
-
 // Module-level because React Compiler cannot compile try/finally inside a hook.
 async function withBusyAction<T>(
   setBusyActionId: (id: string | null) => void,
@@ -75,6 +66,11 @@ async function withBusyAction<T>(
 export function useQuiboShellState() {
   const t = useTranslate()
   const runtimeEnvironments = useAppStoreKey('runtimeEnvironments')
+  // Why: select a primitive signature so unrelated host-status churn does not re-render the shell.
+  const connectionSignature = useAppStoreKey(
+    'runtimeStatusByEnvironmentId',
+    computerConnectionSignature
+  )
   const [selectedHostId, setSelectedHostId] = useState<string>(LOCAL_ID)
   const [selectedOrgName, setSelectedOrgName] = useState<string | null>(null)
   const [section, setSection] = useState<QuiboSectionId>('home')
@@ -98,34 +94,51 @@ export function useQuiboShellState() {
         subtitle: t('auto.components.QuiboShell.local', 'Local'),
         target: { kind: 'local' },
         online: true,
+        connection: 'connected',
+        transport: 'local',
         isLocal: true,
         address: null
       }
     ]
+    const connectionById = parseComputerConnectionSignature(connectionSignature)
     for (const env of runtimeEnvironments ?? []) {
       if (!env?.id) {
         continue
       }
-      const addr = (env as { endpoint?: string; address?: string }).address ?? null
-      const label = env.name || env.id
+      const { transport, address } = computerTransport(env)
+      const connection = connectionById.get(env.id) ?? 'connecting'
+      const online = connection === 'connected'
       list.push({
         id: env.id,
-        label,
-        subtitle: t('auto.components.QuiboShell.connectedViaTailscale', 'connected via Tailscale'),
+        label: env.name || env.id,
+        subtitle: computerSubtitle(connection, transport),
         target: { kind: 'environment', environmentId: env.id },
-        online: true,
+        online,
+        connection,
+        transport,
         isLocal: false,
-        address: addr
+        address
       })
     }
     return list
-  }, [runtimeEnvironments, t])
+  }, [runtimeEnvironments, connectionSignature, t])
 
   const activeComputer = useMemo(
     () => computers.find((c) => c.id === selectedHostId) ?? computers[0],
     [computers, selectedHostId]
   )
-  const target: RuntimeClientTarget = activeComputer.target
+  // Why: status polls rebuild `computers`; keying on id keeps refreshAll (and the snapshot) stable across them.
+  const activeComputerId = activeComputer.id
+  const activeIsLocal = activeComputer.isLocal
+  const target = useMemo<RuntimeClientTarget>(
+    () =>
+      activeIsLocal ? { kind: 'local' } : { kind: 'environment', environmentId: activeComputerId },
+    [activeComputerId, activeIsLocal]
+  )
+  const computersRef = useRef(computers)
+  useEffect(() => {
+    computersRef.current = computers
+  }, [computers])
 
   const refreshAll = useCallback(async () => {
     try {
@@ -146,15 +159,13 @@ export function useQuiboShellState() {
       setLastSyncedAt(Date.now())
 
       // If local Mac has no orgs configured but a paired remote host exists, auto-select it once.
-      if (
-        nextOrgs.length === 0 &&
-        selectedHostId === LOCAL_ID &&
-        !autoSwitchedRemoteRef.current &&
-        computers.length > 1
-      ) {
-        autoSwitchedRemoteRef.current = true
-        setSelectedHostId(computers[1].id)
-        return
+      if (nextOrgs.length === 0 && selectedHostId === LOCAL_ID && !autoSwitchedRemoteRef.current) {
+        const onlineRemote = computersRef.current.find((c) => !c.isLocal && c.online)
+        if (onlineRemote) {
+          autoSwitchedRemoteRef.current = true
+          setSelectedHostId(onlineRemote.id)
+          return
+        }
       }
 
       const chosenOrg = pickDefaultOrg(nextOrgs, selectedOrgName)
@@ -178,7 +189,7 @@ export function useQuiboShellState() {
         )
       )
     }
-  }, [target, selectedHostId, selectedOrgName, computers, t])
+  }, [target, selectedHostId, selectedOrgName, t])
 
   useEffect(() => {
     setOrgsLoading(true)
