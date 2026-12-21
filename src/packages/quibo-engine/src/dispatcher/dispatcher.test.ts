@@ -161,6 +161,15 @@ describe.skipIf(!process.env[TEST_DSN_ENV])('dispatcher', () => {
     expect(started).toBe(1)
   })
 
+  it('reports its own maxConcurrent on the host machine, and a change to it', async () => {
+    hostOptions.maxConcurrent = 3
+    await dispatcher.start()
+    const cap = async () => (await context.machines.get(owner, 'host')).maxConcurrent
+    await expect.poll(cap, { timeout: 5_000 }).toBe(3)
+    hostOptions.maxConcurrent = 5
+    await expect.poll(cap, { timeout: 5_000 }).toBe(5)
+  })
+
   it('pauses the machine at a usage limit and resumes once it resets', async () => {
     let now = NOW
     context.clock.now = () => now
@@ -183,6 +192,58 @@ describe.skipIf(!process.env[TEST_DSN_ENV])('dispatcher', () => {
     now = new Date('2026-01-01T13:00:01.000Z')
     await reaches(first.id, 'done')
     await reaches(second.id, 'done')
+  })
+
+  it('posts the question of a run that needs input, and its first line as the reason', async () => {
+    context.config.options.fakeRunner = {
+      default: { outcome: 'blocked', message: 'Which region?\n- eu\n- us' }
+    }
+    context.runner = createFakeRunner(context)
+    const ticket = await createTicket()
+    await dispatcher.start()
+    await reaches(ticket.id, 'needs-owner')
+    expect((await context.tickets.get(owner, ticket.id)).reason).toBe('Which region?')
+    const comments = await context.tickets.comments(owner, ticket.id)
+    expect(comments.map(({ body }) => body)).toEqual([
+      'The agent needs input:\n\nWhich region?\n- eu\n- us'
+    ])
+  })
+
+  it('posts the last message and last 20 lines of a failed run, without secrets', async () => {
+    const lines = Array.from({ length: 25 }, (_, index) => `line ${index + 1}`)
+    context.runner.tail = async () =>
+      [...lines, 'REGION=eu-secret-place', `\u001b[31mghp_${'a'.repeat(36)}\u001b[0m`, ''].join(
+        '\n'
+      )
+    finishRun({
+      kind: 'crash',
+      cost: 0,
+      reason: 'exited early\nstack',
+      message: 'Trying password=hunter2 now'
+    })
+    const ticket = await createTicket()
+    await dispatcher.start()
+    await reaches(ticket.id, 'needs-owner')
+    expect((await context.tickets.get(owner, ticket.id)).reason).toBe('exited early')
+    const comments = await context.tickets.comments(owner, ticket.id)
+    expect(comments).toHaveLength(1)
+    const [{ body }] = comments
+    expect(body).toContain('Last agent message:\n\nTrying password=[redacted] now')
+    expect(body).not.toContain('line 7\n')
+    expect(body).toContain('Last output:\n\n    line 8\n')
+    expect(body.endsWith('    line 25\n    REGION=[redacted]\n    [redacted]')).toBe(true)
+  })
+
+  it('explains a run that could not start', async () => {
+    context.runner.start = async () => {
+      throw new Error('no worktree\nfatal: detail')
+    }
+    const ticket = await createTicket()
+    await dispatcher.start()
+    await reaches(ticket.id, 'needs-owner')
+    expect((await context.tickets.get(owner, ticket.id)).reason).toBe('The run failed: no worktree')
+    const [comment] = await context.tickets.comments(owner, ticket.id)
+    expect(comment.body).toBe('The run stopped: no worktree\nfatal: detail')
   })
 
   it('stops an agent whose claim was lost while it was launching', async () => {
@@ -394,6 +455,80 @@ describe.skipIf(!process.env[TEST_DSN_ENV])('dispatcher', () => {
     finishRun({ kind: 'done', cost: 0, summary: '' })
     await reaches(ticket.id, 'done')
     expect(started).toBe(1)
+  })
+
+  it('reopens a done ticket and starts it in the same launch', async () => {
+    const ticket = await createTicket()
+    finishRun({ kind: 'done', cost: 0, summary: '' })
+    await dispatcher.launch(owner, ticket.id)
+    await reaches(ticket.id, 'done')
+
+    await expect(dispatcher.launch(owner, ticket.id)).rejects.toThrow('--reopen')
+    const viewer: Actor = { ...owner, role: 'viewer' }
+    const again = { reopen: true, reason: 'Missed a case' }
+    await expect(dispatcher.launch(viewer, ticket.id, again)).rejects.toMatchObject({
+      code: 'forbidden'
+    })
+    expect((await context.tickets.get(owner, ticket.id)).status).toBe('done')
+
+    // The first run may still be closing here: the launch has to outlast it.
+    expect(await dispatcher.launch(owner, ticket.id, again)).toBeNull()
+    await expect.poll(() => started).toBe(2)
+    const history = await context.tickets.history(owner, ticket.id)
+    expect(history.map((event) => event.data.changes)).toContainEqual({
+      status: 'open',
+      reason: 'Missed a case'
+    })
+  })
+
+  const holdElsewhere = async (ticketId: string) => {
+    await temp.db.query(
+      `INSERT INTO machines (id, owner_id, name, kind, run_agents, last_seen_at)
+       VALUES ('other', 'owner', 'Other', 'computer', true, $1)`,
+      [NOW]
+    )
+    const claim = await context.claims.claim(owner, ticketId, 'other')
+    return claim!
+  }
+
+  it.each([
+    ['this launch', false],
+    ['a tick', true]
+  ])('waits for an old claim, then %s starts the ticket once', async (_case, ticking) => {
+    const ticket = await createTicket()
+    const claim = await holdElsewhere(ticket.id)
+    if (ticking) {
+      await dispatcher.start()
+    }
+    let settled = false
+    const launch = dispatcher.launch(owner, ticket.id).finally(() => (settled = true))
+    // ast-grep-ignore: test-no-real-time-wait -- proves the launch is still waiting; a negative cannot be polled
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    expect([settled, started]).toEqual([false, 0])
+
+    await context.claims.release(owner, claim)
+    expect(await launch).toBeNull()
+    await reaches(ticket.id, 'running')
+    await expect.poll(() => started).toBe(1)
+  })
+
+  it('says a reopened ticket is queued when the old claim outlasts the wait', async () => {
+    hostOptions.launchWaitMs = 0
+    const ticket = await createTicket()
+    const claim = await holdElsewhere(ticket.id)
+    await context.tickets.update(owner, ticket.id, ticket.version, { status: 'done' })
+    const again = { reopen: true, reason: 'Again' }
+
+    // An agent may not write over a ticket another machine holds, here as in a move.
+    const agent: Actor = { kind: 'agent', memberId: 'owner', machineId: 'host', role: 'owner' }
+    expect(await dispatcher.launch(agent, ticket.id, again)).toContain('Nothing new started')
+    expect((await context.tickets.get(owner, ticket.id)).status).toBe('done')
+
+    expect(await dispatcher.launch(owner, ticket.id, again)).toContain('Queued: run 1 on Other')
+    expect((await context.tickets.get(owner, ticket.id)).status).toBe('open')
+    await context.claims.release(owner, claim)
+    await dispatcher.start()
+    await reaches(ticket.id, 'running')
   })
 
   it('does not park a ticket another engine claimed after it was read', async () => {

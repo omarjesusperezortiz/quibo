@@ -9,14 +9,16 @@ import {
 } from '../../contracts'
 import { cleanupSession } from './cleanup-session'
 import { writeDefinitions } from './definition-files'
-import { deliverRun } from './deliver-branch'
+import { deliverRun, unconfirmedRun } from './deliver-branch'
 import { existingTicketBranch, onTicketBranch } from './git-workspace'
 import { createOrcaCli, defaultOrcaCli, defaultQuiboUserDataPath, type Exec } from './orca-cli'
 import { orcaRunnerOptions } from './runner-options'
 import { createSessionRecords, type SessionRecord } from './session-records'
 import { inspect, probeTerminal, readTail } from './session-inspection'
-import { promptFor, stateOf, ticketBranch, ticketSlug, toSession } from './session-view'
+import { stateOf, ticketBranch, ticketSlug, toSession } from './session-view'
+import { crashedRun, interruptedRun, waitingRun } from './agent-question'
 import { usageLimitOutcome } from './usage-limit-message'
+import { preparedPrompt, type RunWorkspace } from './workspace-dependencies'
 
 export function createOrcaRunnerWith(
   context: Pick<EngineContext, 'config'> & {
@@ -94,13 +96,9 @@ export function createOrcaRunnerWith(
     const kind = project.repo ? 'repo' : 'folder'
     const earlier = await releaseEarlier(ticket.id)
     await cli.addRepo(location, project.repo ? 'git' : 'folder')
-    const prompt = promptFor(request)
 
-    async function launchIn(workspace: {
-      selector: string
-      path: string
-      branch: string | null
-    }): Promise<SessionRecord> {
+    async function launchIn(workspace: RunWorkspace): Promise<SessionRecord> {
+      const prompt = await preparedPrompt(exec, request, workspace)
       await writeDefinitions(workspace.path, await context.definitions.enabled())
       const launched = await cli.launchAgent(workspace.selector, options.agent, prompt)
       const { outcome, worktreeId } = launched
@@ -157,7 +155,12 @@ export function createOrcaRunnerWith(
       throw new EngineError('invalid', 'the new worktree could not be read')
     }
     const madeBranch = await onTicketBranch(exec, made, branch, earlierWork)
-    return launchIn({ selector: `id:${made.id}`, path: made.path, branch: madeBranch })
+    return launchIn({
+      selector: `id:${made.id}`,
+      path: made.path,
+      branch: madeBranch,
+      setupMayRun: options.setup !== 'skip'
+    })
   }
 
   /** An agent left without its prompt would idle as `live` for ever. */
@@ -178,7 +181,7 @@ export function createOrcaRunnerWith(
       return { kind: 'done', cost: 0, summary }
     }
     if (!request || !(await request.holdsClaim())) {
-      return { kind: 'unknown', cost: 0, reason: 'finished but not pushed: claim not confirmed' }
+      return unconfirmedRun(summary, 0)
     }
     return deliverRun(exec, {
       workspacePath: record.workspacePath,
@@ -216,15 +219,13 @@ export function createOrcaRunnerWith(
     }
     if (agent?.state === 'done' && (agent.prompt || agent.lastAssistantMessage)) {
       return agent.interrupted
-        ? { kind: 'blocked', cost: 0, reason: 'the agent was interrupted' }
+        ? interruptedRun(agent)
         : finish(record, agent.lastAssistantMessage ?? '')
     }
     if (agent?.state === 'blocked' || agent?.state === 'waiting') {
-      return { kind: 'blocked', cost: 0, reason: agent.lastAssistantMessage ?? 'needs input' }
+      return waitingRun(agent)
     }
-    return state === 'dead'
-      ? { kind: 'crash', cost: 0, reason: 'the agent terminal exited before finishing' }
-      : null
+    return state === 'dead' ? crashedRun(agent) : null
   }
 
   /** Concurrent callers share one settle so the branch is pushed once. */

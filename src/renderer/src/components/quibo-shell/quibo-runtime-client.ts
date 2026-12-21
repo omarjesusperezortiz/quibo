@@ -5,6 +5,7 @@ import type {
   QuiboOrgSnapshot,
   QuiboOrgSummary
 } from '../../../../shared/quibo/control-room-types'
+import { displayMachineHealth } from '@/lib/smoke-display'
 import { callRuntimeRpc } from '../../runtime/rpc/calls/runtime-rpc-call'
 import type { QuiboAutomationSummary, QuiboClaudeLimits } from './quibo-shell-types'
 
@@ -36,12 +37,16 @@ export function launchQuiboTicketRpc(
   return callRuntimeRpc<QuiboActionResult>(target, 'quibo.launchTicket', args, WRITE_TIMEOUT)
 }
 
-export function getQuiboMachineHealthRpc(target: RuntimeClientTarget): Promise<QuiboMachineHealth> {
-  return callRuntimeRpc<QuiboMachineHealth>(
-    target,
-    'quibo.getMachineHealth',
-    undefined,
-    READ_TIMEOUT
+export async function getQuiboMachineHealthRpc(
+  target: RuntimeClientTarget
+): Promise<QuiboMachineHealth> {
+  return displayMachineHealth(
+    await callRuntimeRpc<QuiboMachineHealth>(
+      target,
+      'quibo.getMachineHealth',
+      undefined,
+      READ_TIMEOUT
+    )
   )
 }
 

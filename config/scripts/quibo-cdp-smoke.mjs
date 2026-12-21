@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Walks the Layout B shell (or the legacy Factory tabs) over CDP and fails on any uncaught page or
-// console error, or on a screen that does not become selected.
+// console error, or on a screen that does not become selected. Each Layout B step waits for its data
+// (up to --ready-timeout-ms); --settle-ms is only extra time to catch late errors.
 // Usage: node config/scripts/quibo-cdp-smoke.mjs [--port 9229] [--out-dir <dir>] [--settle-ms 800]
-//   [--theme dark|light|both]
+//   [--ready-timeout-ms 30000] [--theme dark|light|both]
 // --out-dir needs the app started with QUIBO_SMOKE_DISPLAY=1, so screenshots show a fixed machine.
-// Seeded data: node config/scripts/quibo-cdp-smoke-engine.mjs --profile <dir>, then start the dev
-// build with ORCA_DEV_USER_DATA_PATH=<dir> QUIBO_SMOKE_DISPLAY=1 (pnpm dev:background).
+// Seeded data: node config/scripts/quibo-cdp-smoke-engine.mjs --profile <dir>, then run the launch
+// command it prints (hidden window, disposable HOME, mock keychain and QUIBO_SMOKE_DISPLAY=1).
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { homedir, hostname } from 'node:os'
@@ -31,11 +32,11 @@ export const SMOKE_STEPS = [
 ]
 
 export const LAYOUT_B_SECTIONS = [
-  { id: 'home', name: 'Home' },
-  { id: 'needs-you', name: 'Needs you' },
-  { id: 'tasks', name: 'Tasks' },
-  { id: 'agents', name: 'Agents' },
-  { id: 'automations', name: 'Automations' }
+  { id: 'home', name: 'Home', view: '[data-testid="quibo-control-room-home"]' },
+  { id: 'needs-you', name: 'Needs you', view: '[data-testid="quibo-needs-you-view"]' },
+  { id: 'tasks', name: 'Tasks', view: '[data-testid="quibo-tasks-view"]' },
+  { id: 'agents', name: 'Agents', view: '[data-testid="quibo-agents-view"]' },
+  { id: 'automations', name: 'Automations', view: '[data-rail-page]' }
 ]
 
 export const SETTINGS_STEPS = [
@@ -51,16 +52,23 @@ export const SETTINGS_STEPS = [
 
 export const LAYOUT_B_STEPS = [
   { name: 'Org rail', kind: 'org' },
-  ...LAYOUT_B_SECTIONS.map(({ id, name }) => ({ name, kind: 'nav', id })),
+  ...LAYOUT_B_SECTIONS.map((section) => ({ ...section, kind: 'nav' })),
   ...SETTINGS_STEPS
 ]
 
-export const DETECT_LAYOUT_EXPRESSION = `document.querySelector('[data-quibo-shell]') ? 'b' : 'factory'`
+// Null until either shell has mounted, so a cold start is not mistaken for the legacy layout.
+export const DETECT_LAYOUT_EXPRESSION = `(() => {
+  if (document.querySelector('[data-quibo-shell]')) return 'b'
+  const label = (node) => (node.getAttribute('aria-label') || node.textContent || '').trim()
+  const buttons = [...document.querySelectorAll('button, [role="button"]')]
+  return buttons.some((node) => label(node) === 'Factory') ? 'factory' : null
+})()`
 
 export const SMOKE_DISPLAY_EXPRESSION = `Boolean(window.api?.e2e?.getConfig().smokeDisplay)`
 
 export const SMOKE_VIEWPORT = { width: 1400, height: 900 }
 const THEMES = ['dark', 'light']
+const POLL_MS = 100
 
 export function themesFor(theme) {
   if (theme === 'both') {
@@ -76,6 +84,7 @@ export function parseSmokeArgs(argv) {
       port: { type: 'string', default: '9229' },
       'out-dir': { type: 'string' },
       'settle-ms': { type: 'string', default: '800' },
+      'ready-timeout-ms': { type: 'string', default: '30000' },
       theme: { type: 'string' }
     }
   })
@@ -87,10 +96,16 @@ export function parseSmokeArgs(argv) {
   if (!Number.isInteger(settleMs) || settleMs < 0) {
     throw new Error(`--settle-ms must be a non-negative integer, got "${values['settle-ms']}"`)
   }
+  const readyTimeoutMs = Number(values['ready-timeout-ms'])
+  if (!Number.isInteger(readyTimeoutMs) || readyTimeoutMs < 1) {
+    throw new Error(
+      `--ready-timeout-ms must be a positive integer, got "${values['ready-timeout-ms']}"`
+    )
+  }
   if (values.theme !== undefined && ![...THEMES, 'both'].includes(values.theme)) {
     throw new Error(`--theme must be dark, light or both, got "${values.theme}"`)
   }
-  return { port, outDir: values['out-dir'], settleMs, theme: values.theme }
+  return { port, outDir: values['out-dir'], settleMs, readyTimeoutMs, theme: values.theme }
 }
 
 export async function listTargets(port, fetchImpl = fetch) {
@@ -196,34 +211,67 @@ function layoutBTargetSelector(step) {
     : `[data-testid="quibo-nav-${step.id}"]`
 }
 
-// A cold start can take most of a minute to list the orgs.
-const FIRST_SYNC_TIMEOUT_MS = 60_000
+const settingsRow = (step) => `document.querySelector('[data-testid="settings-page-${step.id}"]')`
 
-const waitForExpression = (condition, timeoutMs = 10_000) => `(async () => {
-    const until = Date.now() + ${timeoutMs}
-    while (!(${condition})) {
-      if (Date.now() > until) return false
-      await new Promise((resolve) => setTimeout(resolve, 100))
-    }
-    return true
+// Evaluates to null once the step can be clicked, otherwise to what it is still waiting for.
+export function buildTargetPendingExpression(step) {
+  if (step.kind === 'settings') {
+    return `${settingsRow(step)} || document.querySelector('button[aria-label="Settings"]')
+      ? null
+      : 'Settings button not found'`
+  }
+  return `(() => {
+    const failed = document.querySelector('[data-quibo-orgs-error]')
+    if (failed) return 'orgs failed to load: ' + failed.textContent.trim()
+    if (document.querySelector('[data-quibo-org-rail][aria-busy="true"]')) return 'orgs still loading'
+    return document.querySelector(${JSON.stringify(layoutBTargetSelector(step))})
+      ? null
+      : ${JSON.stringify(step.kind === 'org' ? 'no org tile rendered' : `${step.name} nav item not found`)}
   })()`
+}
+
+// Evaluates to null once the step is selected with its data loaded, otherwise to what is pending.
+export function buildScreenPendingExpression(step) {
+  if (step.kind === 'settings') {
+    return `(() => {
+      if (!(${buildSelectedExpression(step)})) return 'did not become selected'
+      return document.body.innerText.includes(${JSON.stringify(step.text)}) ? null : 'page not rendered'
+    })()`
+  }
+  return `(() => {
+    if (!(${buildSelectedExpression(step)})) return 'did not become selected'
+    const main = document.querySelector('[data-quibo-shell] main')
+    if (!main) return 'shell content not rendered'
+    const failed = main.querySelector('[data-quibo-orgs-error]')
+    if (failed) return 'orgs failed to load: ' + failed.textContent.trim()
+    if (main.getAttribute('aria-busy') === 'true') return 'org data still loading'
+    const viewSelector = ${JSON.stringify(step.view ?? null)}
+    const shown = (node) => node.checkVisibility()
+    if (viewSelector && ![...main.querySelectorAll(viewSelector)].some(shown)) return 'view not rendered'
+    const busy = [...main.querySelectorAll('[aria-busy="true"]')].find(shown)
+    if (!busy) return null
+    return 'still loading: ' + (busy.getAttribute('aria-label') || busy.dataset.testid || busy.tagName.toLowerCase())
+  })()`
+}
 
 export function buildClickExpression(step) {
   if (step.kind === 'settings') {
-    const row = `document.querySelector('[data-testid="settings-page-${step.id}"]')`
     return `(async () => {
-      if (!${row}) document.querySelector('button[aria-label="Settings"]')?.click()
-      if (!(await ${waitForExpression(row)})) return false
-      ${row}.click()
+      if (!${settingsRow(step)}) document.querySelector('button[aria-label="Settings"]')?.click()
+      const until = Date.now() + 10_000
+      while (!${settingsRow(step)}) {
+        if (Date.now() > until) return false
+        await new Promise((resolve) => setTimeout(resolve, ${POLL_MS}))
+      }
+      ${settingsRow(step)}.click()
       return true
     })()`
   }
   if (step.kind === 'org' || step.kind === 'nav') {
-    const target = `document.querySelector(${JSON.stringify(layoutBTargetSelector(step))})`
-    const timeoutMs = step.kind === 'org' ? FIRST_SYNC_TIMEOUT_MS : 0
-    return `(async () => {
-      if (!(await ${waitForExpression(target, timeoutMs)})) return false
-      ${target}.click()
+    return `(() => {
+      const hit = document.querySelector(${JSON.stringify(layoutBTargetSelector(step))})
+      if (!hit) return false
+      hit.click()
       return true
     })()`
   }
@@ -249,10 +297,7 @@ export function buildClickExpression(step) {
 
 export function buildSelectedExpression(step) {
   if (step.kind === 'settings') {
-    return waitForExpression(
-      `document.querySelector('[data-testid="settings-page-${step.id}"]')?.getAttribute('aria-current') === 'page' &&
-      document.body.innerText.includes(${JSON.stringify(step.text)})`
-    )
+    return `${settingsRow(step)}?.getAttribute('aria-current') === 'page'`
   }
   if (step.kind === 'org' || step.kind === 'nav') {
     const want = step.kind === 'org' ? 'true' : 'page'
@@ -349,10 +394,59 @@ async function evaluate(session, expression) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
+// Resolves to null when `check` stops reporting something pending, or to a timeout message.
+export async function waitUntilReady(check, timeoutMs) {
+  const deadline = Date.now() + timeoutMs
+  let pending = 'no answer from the page'
+  while (Date.now() < deadline) {
+    let timer
+    const expired = new Promise((resolve) => {
+      timer = setTimeout(() => resolve(pending), deadline - Date.now())
+    })
+    try {
+      pending = await Promise.race([check(), expired])
+    } catch (error) {
+      // A reload during a cold start destroys the page context mid-check.
+      pending = error.message
+    } finally {
+      clearTimeout(timer)
+    }
+    if (pending === null) {
+      return null
+    }
+    await sleep(POLL_MS)
+  }
+  return `not ready after ${timeoutMs} ms: ${pending}`
+}
+
+async function runLayoutBStep(session, step, readyTimeoutMs) {
+  const blocked = await waitUntilReady(
+    () => evaluate(session, buildTargetPendingExpression(step)),
+    readyTimeoutMs
+  )
+  if (blocked) {
+    return blocked
+  }
+  if ((await evaluate(session, buildClickExpression(step))) !== true) {
+    return 'not found'
+  }
+  return waitUntilReady(() => evaluate(session, buildScreenPendingExpression(step)), readyTimeoutMs)
+}
+
+async function runFactoryStep(session, step, settleMs) {
+  if ((await evaluate(session, buildClickExpression(step))) !== true) {
+    return 'not found'
+  }
+  await sleep(settleMs)
+  const selected = (await evaluate(session, buildSelectedExpression(step))) === true
+  return selected ? null : 'did not become selected'
+}
+
 export async function runSmoke({
   port,
   outDir,
   settleMs,
+  readyTimeoutMs,
   theme,
   log = console.log,
   fetchImpl = fetch,
@@ -380,6 +474,14 @@ export async function runSmoke({
       deviceScaleFactor: 1,
       mobile: false
     })
+    let layout = null
+    const shellPending = await waitUntilReady(async () => {
+      layout = await evaluate(session, DETECT_LAYOUT_EXPRESSION)
+      return layout ? null : 'app shell not rendered'
+    }, readyTimeoutMs)
+    if (shellPending) {
+      throw new Error(shellPending)
+    }
     const synthetic = (await evaluate(session, SMOKE_DISPLAY_EXPRESSION)) === true
     if (outDir) {
       if (!synthetic) {
@@ -389,7 +491,6 @@ export async function runSmoke({
       }
       mkdirSync(outDir, { recursive: true })
     }
-    const layout = await evaluate(session, DETECT_LAYOUT_EXPRESSION)
     const smokeSteps = layout === 'b' ? LAYOUT_B_STEPS : SMOKE_STEPS
     log(`Layout: ${layout === 'b' ? 'Layout B' : 'Factory'}`)
     for (const pass of themesFor(theme)) {
@@ -403,13 +504,15 @@ export async function runSmoke({
       }
       for (const step of smokeSteps) {
         currentStep = pass ? `${pass} ${step.name}` : step.name
-        const clicked = (await evaluate(session, buildClickExpression(step))) === true
-        await sleep(settleMs)
-        const selected =
-          clicked && (await evaluate(session, buildSelectedExpression(step))) === true
-        steps.push({ name: currentStep, ok: selected })
-        const reason = !clicked ? ' (not found)' : selected ? '' : ' (did not become selected)'
-        log(`${selected ? 'PASS' : 'FAIL'} ${currentStep}${reason}`)
+        let failure
+        if (layout === 'b') {
+          failure = await runLayoutBStep(session, step, readyTimeoutMs)
+          await sleep(settleMs)
+        } else {
+          failure = await runFactoryStep(session, step, settleMs)
+        }
+        steps.push({ name: currentStep, ok: !failure })
+        log(`${failure ? 'FAIL' : 'PASS'} ${currentStep}${failure ? ` (${failure})` : ''}`)
         const leaks = synthetic
           ? findMachineDataLeaks(await evaluate(session, VISIBLE_TEXT_EXPRESSION), machineStrings)
           : []
