@@ -92,7 +92,7 @@ const DATA = {
     ]
   },
   max: 10,
-  capSet: true,
+  capSource: { kind: 'engine', machine: 'mini' },
   architect: {
     paneId: 'arch',
     agent: { name: 'architect', status: 'running' },

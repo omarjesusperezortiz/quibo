@@ -19,26 +19,46 @@ import {
 import { isFixtureMode } from './quibo-core.mjs'
 
 /**
- * What the active org's Engine knows, and its cap; `org` is null when none is configured.
+ * The dispatcher cap an engine machine reported: this computer's, else the only machine running
+ * agents that reported one. Older engines report none.
+ * @param {{ id: string, name: string, runAgents: boolean, maxConcurrent?: number | null }[]} machines
+ * @param {string | null} selfId
+ */
+export function reportedCap(machines, selfId) {
+  const capped = machines.filter((machine) => machine.runAgents && machine.maxConcurrent)
+  const self = capped.find((machine) => machine.id === selfId)
+  const chosen = self ?? (capped.length === 1 ? capped[0] : null)
+  return chosen ? { max: chosen.maxConcurrent, machine: chosen.name } : null
+}
+
+/**
+ * What the active org's Engine knows, and its cap, with where the cap came from: an engine
+ * machine's dispatcher, the org's `maxConcurrent` setting, or the default.
  * @param {Pick<ReturnType<typeof import('./engine.mjs').createEngineSource>, 'active' | 'client'>} [engine]
  */
 async function readOrg(engine) {
   const org = engine ? await engine.active() : null
   if (!org) {
-    return { org: null, max: MAX_WORKERS, capSet: false }
+    return { org: null, max: MAX_WORKERS, capSource: { kind: 'default' } }
   }
   // An unreachable engine leaves workers unassigned rather than failing the list.
   const client = await engine.client().catch(() => null)
-  const [tickets, projects] = client
+  const [tickets, projects, machines, actor] = client
     ? await Promise.all([
         client.tickets.list().catch(() => []),
-        client.members.projects().catch(() => [])
+        client.members.projects().catch(() => []),
+        client.machines.list().catch(() => []),
+        client.actor().catch(() => null)
       ])
-    : [[], []]
+    : [[], [], [], null]
+  const reported = reportedCap(machines, actor?.machineId ?? null)
+  const fromOrg = org.maxConcurrent !== undefined
   return {
     org: { tickets, projects },
-    max: org.maxConcurrent ?? MAX_WORKERS,
-    capSet: org.maxConcurrent !== undefined
+    max: reported?.max ?? org.maxConcurrent ?? MAX_WORKERS,
+    capSource: reported
+      ? { kind: 'engine', machine: reported.machine }
+      : { kind: fromOrg ? 'org' : 'default' }
   }
 }
 
@@ -72,7 +92,7 @@ export function registerWorkerHandlers(orca, selectedProject, engine) {
   orca.panels.handle('workers', async () => {
     const inbox = await architectInbox()
     const audit = await actions.recent()
-    const { org, max, capSet } = await readOrg(fixtures ? undefined : engine)
+    const { org, max, capSource } = await readOrg(fixtures ? undefined : engine)
     try {
       const host = await factoryHost(orca)
       const agents = await host.agents()
@@ -93,12 +113,12 @@ export function registerWorkerHandlers(orca, selectedProject, engine) {
       const state = await actions.state(agents)
       const stale = await reaper.suggest(agents)
       const shown = { list, architect: shownArchitect, context, idle, stale, ...state, audit }
-      return { ...shown, max, capSet, error: null }
+      return { ...shown, max, capSource, error: null }
     } catch (error) {
       const message = error instanceof HostError ? error.message : 'Cannot read agents'
       const offline = { agent: null, paneId: null, ...inbox }
       const empty = { list: null, context: {}, idle: [], stale: [], targets: {}, paused: [], audit }
-      return { ...empty, max, capSet, architect: offline, error: message }
+      return { ...empty, max, capSource, architect: offline, error: message }
     }
   })
 

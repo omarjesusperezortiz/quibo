@@ -46,7 +46,7 @@ async function load(): Promise<void> {
     set(workers, {
       list: null,
       max: 0,
-      capSet: false,
+      capSource: { kind: 'default' },
       architect: null,
       context: {},
       idle: [],
@@ -365,7 +365,7 @@ export default function Panel() {
   return (
     <Stack gap="md">
       {list ? (
-        <WorkerCap list={list} max={current!.max} capSet={current!.capSet} />
+        <WorkerCap list={list} max={current!.max} capSource={current!.capSource} />
       ) : (
         <Heading>Workers</Heading>
       )}
