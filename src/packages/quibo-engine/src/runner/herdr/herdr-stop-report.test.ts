@@ -96,7 +96,7 @@ describe.skipIf(!process.env[TEST_DSN_ENV])('what a stopped Herdr run tells its 
           herdrRunner: { stateDir: join(root, 'state'), cliPath: 'herdr', pollMs: 20 }
         }
       },
-      clock: { now: () => new Date() }
+      clock: { now: () => new Date('2026-12-21T12:00:00Z') }
     })
     context.db = createDatabase(context)
     context.events = createEventStore(context)
