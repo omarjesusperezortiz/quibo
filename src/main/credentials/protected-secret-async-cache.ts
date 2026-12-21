@@ -1,4 +1,5 @@
 import { getSecretStore } from '../../shared/secure-storage/secret-store'
+import { openLegacyOrcaSecret } from './legacy-orca-safe-storage'
 
 /** One protected value the next save will write. */
 export type ProtectedSecretPlaintext = { slot: string; plaintext: string }
@@ -20,7 +21,10 @@ export class ProtectedSecretAsyncCache {
   private readonly readySeals = new Map<string, { plaintext: string; blob: string }>()
   private readonly sealRequests = new Map<string, SealRequest>()
   private readonly failedSeals = new Map<string, string>()
-  private readonly readyUnseals = new Map<string, { ciphertext: string; plaintext: string }>()
+  private readonly readyUnseals = new Map<
+    string,
+    { ciphertext: string; plaintext: string; legacy: boolean }
+  >()
   private readonly unsealRequests = new Map<string, UnsealRequest>()
   private readonly failedUnseals = new Map<string, FailedUnseal>()
 
@@ -50,13 +54,14 @@ export class ProtectedSecretAsyncCache {
     return ready?.plaintext === plaintext ? ready.blob : null
   }
 
-  takeReadyUnseal(slot: string, ciphertext: string): string | null {
+  /** `legacy` marks a value sealed under the pre-#340 key, which the next save must re-seal. */
+  takeReadyUnseal(slot: string, ciphertext: string): { plaintext: string; legacy: boolean } | null {
     const ready = this.readyUnseals.get(slot)
     if (ready?.ciphertext !== ciphertext) {
       return null
     }
     this.readyUnseals.delete(slot)
-    return ready.plaintext
+    return { plaintext: ready.plaintext, legacy: ready.legacy }
   }
 
   takeFailedUnseal(slot: string, ciphertext: string): 'failed' | 'unavailable' | null {
@@ -157,10 +162,10 @@ export class ProtectedSecretAsyncCache {
           if (this.unsealRequests.get(slot) !== request) {
             return
           }
-          const plaintext = await unsealString(ciphertext)
+          const { plaintext, legacy } = await unsealString(ciphertext)
           if (this.unsealRequests.get(slot) === request) {
             this.unsealRequests.delete(slot)
-            this.readyUnseals.set(slot, { ciphertext, plaintext })
+            this.readyUnseals.set(slot, { ciphertext, plaintext, legacy })
           }
         } catch (error) {
           if (this.unsealRequests.get(slot) === request) {
@@ -190,12 +195,21 @@ async function sealString(plaintext: string): Promise<string> {
   return sealed.toString('base64')
 }
 
-async function unsealString(ciphertext: string): Promise<string> {
+async function unsealString(ciphertext: string): Promise<{ plaintext: string; legacy: boolean }> {
   const store = getSecretStore()
   const cipher = Buffer.from(ciphertext, 'base64')
-  return store.decryptStringAsync
-    ? await store.decryptStringAsync(cipher)
-    : store.decryptString(cipher)
+  try {
+    const plaintext = store.decryptStringAsync
+      ? await store.decryptStringAsync(cipher)
+      : store.decryptString(cipher)
+    return { plaintext, legacy: false }
+  } catch (error) {
+    const legacy = isSecretUnavailableError(error) ? null : await openLegacyOrcaSecret(cipher)
+    if (legacy === null) {
+      throw error
+    }
+    return { plaintext: legacy, legacy: true }
+  }
 }
 
 export function isSecretUnavailableError(error: unknown): boolean {

@@ -6,6 +6,7 @@ import { getSecretStore } from '../../shared/secure-storage/secret-store'
 import { durableWriteTempPath, writeFileDurable } from '../filesystem/durable-file-write'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
 import { ANTIGRAVITY_CHAT_HOME_FOLDER } from './antigravity-chat-home'
+import { unsealWithLegacyOrcaFallback } from '../credentials/legacy-orca-safe-storage'
 
 const FILE = 'gemini-api-key.enc'
 
@@ -23,7 +24,11 @@ export async function readAntigravityChatApiKey(): Promise<string | null> {
     return null
   }
   try {
-    return getSecretStore().decryptString(Buffer.from(sealed, 'base64')).trim() || null
+    return (
+      unsealWithLegacyOrcaFallback(Buffer.from(sealed, 'base64'), (cipher) =>
+        getSecretStore().decryptString(cipher)
+      ).trim() || null
+    )
   } catch (error) {
     console.warn('[antigravity] saved Gemini API key could not be decrypted:', error)
     return null

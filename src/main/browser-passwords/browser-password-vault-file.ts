@@ -3,6 +3,7 @@ import type { BrowserPasswordEntrySummary } from '../../shared/browser/passwords
 import { getSecretStore, hasSecretStore } from '../../shared/secure-storage/secret-store'
 import { writeSecureFile } from '../../shared/secure-storage/secure-file'
 import { translateMain } from '../i18n/main-i18n'
+import { unsealWithLegacyOrcaFallback } from '../credentials/legacy-orca-safe-storage'
 
 /**
  * On-disk vault: usernames and sites sit in one sealed index; each password is sealed on its own
@@ -132,7 +133,9 @@ function unsealVaultValue(
   }
   try {
     const payload: unknown = JSON.parse(
-      getSecretStore().decryptString(Buffer.from(sealed, 'base64'))
+      unsealWithLegacyOrcaFallback(Buffer.from(sealed, 'base64'), (cipher) =>
+        getSecretStore().decryptString(cipher)
+      )
     )
     if (
       Array.isArray(payload) &&
@@ -233,7 +236,11 @@ export function readBrowserPasswordVault(
   try {
     const persisted = parsePersistedVault(text)
     const index = persisted
-      ? parseIndex(getSecretStore().decryptString(Buffer.from(persisted.index, 'base64')))
+      ? parseIndex(
+          unsealWithLegacyOrcaFallback(Buffer.from(persisted.index, 'base64'), (cipher) =>
+            getSecretStore().decryptString(cipher)
+          )
+        )
       : null
     return persisted && index
       ? { ok: true, value: { index, passwords: persisted.passwords, notes: persisted.notes ?? {} } }

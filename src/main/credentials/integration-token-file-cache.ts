@@ -1,11 +1,7 @@
 import { inCredentialFileOrder } from './credential-file-io'
-import { readFile } from 'node:fs/promises'
 import type { IntegrationCredentialService } from '../../shared/secure-storage/integration-credential-errors'
-import {
-  CredentialDecryptionError,
-  credentialFileHasContent,
-  readStoredCredentialToken
-} from './integration-credential-file'
+import { CredentialDecryptionError, credentialFileHasContent } from './integration-credential-file'
+import { readIntegrationCredentialFile } from './legacy-orca-safe-storage'
 import {
   createIntegrationStateFileCache,
   type IntegrationStateFileCache
@@ -50,7 +46,7 @@ export function createIntegrationTokenFileCache(args: {
       return null
     }
     try {
-      const token = await readStoredCredentialToken(args.service, await readFile(args.filePath(id)))
+      const token = await readIntegrationCredentialFile(args.service, args.filePath(id))
       if ((await stateFor(id)) !== state) {
         return await readToken(id, force)
       }

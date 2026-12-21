@@ -5,6 +5,7 @@ import { getRuntimeDesktopSurface } from '../../runtime/construction/runtime-des
 import { allowsPlaintextOrcaCloudSession } from '../cloud-auth/profile-cloud-auth-config'
 import type { OrcaCloudSession, OrcaCloudSessionReadResult } from './profile-cloud-session-store'
 import type { OrcaCloudOrgSummary } from '../../../shared/orca-profiles/orca-profiles'
+import { unsealWithLegacyOrcaFallback } from '../../credentials/legacy-orca-safe-storage'
 
 // orcad's host-key seal gets its own tag so a data folder shared with a desktop fails clearly, not as a decrypt error.
 type SealedSessionFormat = 'electron-safe-storage-v1' | 'orcad-host-key-v1'
@@ -152,7 +153,10 @@ export function decodeStoredOrcaCloudSession(contents: string): OrcaCloudSession
         )
       }
     }
-    const decrypted = secrets.decryptString(Buffer.from(parsed.ciphertext, 'base64'))
+    const decrypted = unsealWithLegacyOrcaFallback(
+      Buffer.from(parsed.ciphertext, 'base64'),
+      (cipher) => secrets.decryptString(cipher)
+    )
     const session: unknown = JSON.parse(decrypted)
     if (!isOrcaCloudSession(session)) {
       return {

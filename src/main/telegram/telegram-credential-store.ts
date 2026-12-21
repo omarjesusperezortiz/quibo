@@ -1,5 +1,5 @@
 // Per-bot encrypted credential store for local Telegram bots.
-import { chmod, mkdir, readFile, unlink } from 'node:fs/promises'
+import { chmod, mkdir, unlink } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import * as z from 'zod'
 import {
@@ -13,10 +13,10 @@ import { writeSealedConnectorCredentials } from '../connector-cloud/local-connec
 import { credentialFileExists, inCredentialFileOrder } from '../credentials/credential-file-io'
 import {
   CredentialDecryptionError,
-  readStoredCredentialToken,
   restrictCredentialFileToOwner,
   writeEncryptedCredential
 } from '../credentials/integration-credential-file'
+import { readIntegrationCredentialFile } from '../credentials/legacy-orca-safe-storage'
 
 const TelegramBotCredentialSchema = lazyZodSchema(() =>
   z
@@ -188,8 +188,7 @@ export class TelegramCredentialStore {
     if (!(await credentialFileExists(this.filePath))) {
       return {}
     }
-    const raw = await readFile(this.filePath)
-    const token = await readStoredCredentialToken('Telegram', raw)
+    const token = await readIntegrationCredentialFile('Telegram', this.filePath)
     if (!token) {
       return {}
     }

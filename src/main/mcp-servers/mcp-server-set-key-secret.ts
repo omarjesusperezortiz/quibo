@@ -8,6 +8,7 @@ import {
   type SecretStore
 } from '../../shared/secure-storage/secret-store'
 import { providerRelayRoute } from '../provider-relay/provider-relay-route'
+import { unsealWithLegacyOrcaFallback } from '../credentials/legacy-orca-safe-storage'
 
 const SECRET_FILE = 'mcp-server-set-key.sealed'
 const SECRET_HEX = /^[0-9a-f]{64}$/
@@ -114,7 +115,7 @@ async function readSealed(store: SecretStore, path: string): Promise<Buffer | nu
     }
     throw error
   }
-  const kept = store.decryptString(sealed).trim()
+  const kept = unsealWithLegacyOrcaFallback(sealed, (cipher) => store.decryptString(cipher)).trim()
   if (!SECRET_HEX.test(kept)) {
     throw new Error('MCP server set key secret is malformed')
   }

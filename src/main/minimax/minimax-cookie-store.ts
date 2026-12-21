@@ -9,6 +9,7 @@ import { readFile, rm } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { SecretAtRestProtection } from '../../shared/secure-storage/secret-at-rest-protection'
+import { unsealWithLegacyOrcaFallback } from '../credentials/legacy-orca-safe-storage'
 
 const MINIMAX_COOKIE_FILE = 'minimax-session-cookie.enc'
 export const COOKIE_ENVELOPE_PREFIX = 'orca-minimax-cookie:v1:'
@@ -78,13 +79,15 @@ function readEnvelope(envelope: MiniMaxCookieEnvelope): string {
   if (!getSecretStore().isEncryptionAvailable()) {
     throw new Error('MiniMax session cookie could not be decrypted')
   }
-  return getSecretStore().decryptString(envelope.payload)
+  return unsealWithLegacyOrcaFallback(envelope.payload, (cipher) =>
+    getSecretStore().decryptString(cipher)
+  )
 }
 
 function readLegacyCookie(raw: Buffer): string {
   if (getSecretStore().isEncryptionAvailable()) {
     try {
-      return getSecretStore().decryptString(raw)
+      return unsealWithLegacyOrcaFallback(raw, (cipher) => getSecretStore().decryptString(cipher))
     } catch {
       const plaintext = raw.toString('utf8')
       if (looksLikeCookieHeader(plaintext)) {

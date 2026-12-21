@@ -5,10 +5,10 @@ import { join } from 'node:path'
 import {
   CredentialDecryptionError,
   credentialFileHasContent,
-  readStoredCredentialToken,
   writeCredentialFileAtomic,
   writeEncryptedCredential
 } from '../credentials/integration-credential-file'
+import { readIntegrationCredentialFile } from '../credentials/legacy-orca-safe-storage'
 import type { BitbucketAuthMode } from '../../shared/bitbucket/bitbucket-credentials'
 import { readCredentialFileProtection } from '../credentials/credential-file-protection'
 import type { SecretAtRestProtection } from '../../shared/secure-storage/secret-at-rest-protection'
@@ -145,7 +145,7 @@ async function loadSecret(options: { force?: boolean }): Promise<BitbucketStored
     return null
   }
   try {
-    const token = await readStoredCredentialToken('Bitbucket', await readFile(path))
+    const token = await readIntegrationCredentialFile('Bitbucket', path)
     if (!token) {
       return null
     }

@@ -1,4 +1,5 @@
 import { getSecretStore } from '../../shared/secure-storage/secret-store'
+import { openLegacyOrcaSecretSync } from './legacy-orca-safe-storage'
 import {
   ProtectedSecretAsyncCache,
   type ProtectedSecretCiphertext,
@@ -170,19 +171,26 @@ export class ProtectedSecretPersistence {
     }
     const ready = this.asyncCache.takeReadyUnseal(slot, ciphertext)
     if (ready !== null) {
-      this.sealedSlots.delete(slot)
-      return { plaintext: ready, status: 'decrypted' }
+      return this.opened(slot, ready.plaintext, ready.legacy)
     }
+    const cipher = Buffer.from(ciphertext, 'base64')
     try {
-      const decrypted = {
-        plaintext: getSecretStore().decryptString(Buffer.from(ciphertext, 'base64')),
-        status: 'decrypted' as const
-      }
-      this.sealedSlots.delete(slot)
-      return decrypted
+      return this.opened(slot, getSecretStore().decryptString(cipher), false)
     } catch {
-      return this.handleDecryptionFailure(slot, ciphertext, isLegacyPlaintext)
+      const legacy = openLegacyOrcaSecretSync(cipher)
+      return legacy === null
+        ? this.handleDecryptionFailure(slot, ciphertext, isLegacyPlaintext)
+        : this.opened(slot, legacy, true)
     }
+  }
+
+  private opened(slot: string, plaintext: string, legacy: boolean): ProtectedSecretDecryption {
+    this.sealedSlots.delete(slot)
+    // Why: sealed under the pre-#340 keychain key; force the next save to re-seal it with the current one.
+    if (legacy) {
+      this.pendingEncryption.add(slot)
+    }
+    return { plaintext, status: 'decrypted' }
   }
 
   /** Unseals protected values ahead of a synchronous load or migration; null when none needed. */

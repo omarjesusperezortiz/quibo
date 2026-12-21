@@ -11,6 +11,7 @@ import {
   PLUGIN_STORAGE_TOTAL_MAX_BYTES
 } from '../../../shared/plugins/workers/plugin-host-api-storage-schemas'
 import { pluginDataDir } from './plugin-storage-store'
+import { openLegacyOrcaSecretSync } from '../../credentials/legacy-orca-safe-storage'
 
 // SafeStorage vault writes fail without OS encryption; never fall back to plaintext.
 
@@ -83,10 +84,22 @@ export class PluginSecretsStore {
     if (!safeStorage.isEncryptionAvailable()) {
       return { ok: false, error: 'OS-backed encryption is unavailable' }
     }
+    const cipher = Buffer.from(ciphertext, 'base64')
     try {
-      return { ok: true, value: safeStorage.decryptString(Buffer.from(ciphertext, 'base64')) }
+      return { ok: true, value: safeStorage.decryptString(cipher) }
     } catch {
-      return { ok: false, error: 'failed to decrypt stored secret' }
+      // A secret saved before #340 is sealed under the old app name's keychain key; re-seal it once.
+      const legacy = openLegacyOrcaSecretSync(cipher)
+      if (legacy === null) {
+        return { ok: false, error: 'failed to decrypt stored secret' }
+      }
+      try {
+        file.ciphertexts[key] = safeStorage.encryptString(legacy).toString('base64')
+        writeSecureFile(this.filePath, JSON.stringify(file, null, 2))
+      } catch {
+        // Still readable through the old key next time.
+      }
+      return { ok: true, value: legacy }
     }
   }
 

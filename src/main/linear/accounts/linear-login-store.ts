@@ -1,11 +1,9 @@
 import { inCredentialFileOrder } from '../../credentials/credential-file-io'
 // The person's own Linear login that Connect Linear hands this Mac (read,write, refreshed here with
 // the app's client id alone). An API key saved for the same workspace always comes first.
-import { readFile, unlink } from 'node:fs/promises'
-import {
-  readStoredCredentialToken,
-  writeEncryptedCredential
-} from '../../credentials/integration-credential-file'
+import { unlink } from 'node:fs/promises'
+import { writeEncryptedCredential } from '../../credentials/integration-credential-file'
+import { readIntegrationCredentialFile } from '../../credentials/legacy-orca-safe-storage'
 import {
   ConnectLoginSchema,
   type ConnectLogin
@@ -26,8 +24,7 @@ export type LinearLogin = ConnectLogin
 
 async function refreshTokenOnDisk(workspaceId: string): Promise<string | undefined> {
   try {
-    const raw = await readFile(getWorkspaceLoginPath(workspaceId))
-    const token = await readStoredCredentialToken('Linear', raw)
+    const token = await readIntegrationCredentialFile('Linear', getWorkspaceLoginPath(workspaceId))
     return token ? ConnectLoginSchema.parse(JSON.parse(token)).refreshToken : undefined
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') {

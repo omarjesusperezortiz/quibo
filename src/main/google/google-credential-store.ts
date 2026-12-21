@@ -2,7 +2,7 @@ import { inCredentialFileOrder, credentialFileExists } from '../credentials/cred
 // This host's Google client and each Google account signed in on it, in Orca's encrypted credential
 // files (an owner-only file where the OS keyring is missing, as for Linear). Never sent to Orca Cloud,
 // a paired phone or an SSH target.
-import { mkdir, readFile, readdir, unlink } from 'node:fs/promises'
+import { mkdir, readdir, unlink } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { z } from 'zod'
@@ -14,9 +14,9 @@ import {
 import { GOOGLE_SERVICE_CHOICES, GOOGLE_SERVICES } from '../../shared/google/google-scopes'
 import {
   CredentialDecryptionError,
-  readStoredCredentialToken,
   writeEncryptedCredential
 } from '../credentials/integration-credential-file'
+import { readIntegrationCredentialFile } from '../credentials/legacy-orca-safe-storage'
 import { googleAccountWritten } from './google-connect-slot'
 
 const ServiceReadinessSchema = lazyZodSchema(() =>
@@ -75,22 +75,17 @@ const DAMAGED = 'The saved file is damaged.'
 
 /** Only a missing or empty file is none; one this host can't decrypt or parse is reported, not thrown. */
 async function readJson<T>(path: string, schema: z.ZodType<T>): Promise<Read<T>> {
-  let raw: Buffer
   try {
-    raw = await readFile(path)
-  } catch (error) {
-    return error instanceof Error && 'code' in error && error.code === 'ENOENT'
-      ? { value: null }
-      : { unreadable: DAMAGED }
-  }
-  try {
-    const text = await readStoredCredentialToken('Google', raw)
+    const text = await readIntegrationCredentialFile('Google', path)
     if (text === null) {
       return { value: null }
     }
     const parsed = schema.safeParse(JSON.parse(text))
     return parsed.success ? { value: parsed.data } : { unreadable: DAMAGED }
   } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+      return { value: null }
+    }
     return { unreadable: error instanceof CredentialDecryptionError ? error.message : DAMAGED }
   }
 }

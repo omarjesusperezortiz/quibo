@@ -1,6 +1,6 @@
 // Per-app encrypted credential store for local Feishu/Lark Custom Apps.
 import { randomUUID } from 'node:crypto'
-import { chmod, mkdir, readFile, unlink } from 'node:fs/promises'
+import { chmod, mkdir, unlink } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import * as z from 'zod'
 import {
@@ -15,10 +15,10 @@ import { writeSealedConnectorCredentials } from '../connector-cloud/local-connec
 import { credentialFileExists, inCredentialFileOrder } from '../credentials/credential-file-io'
 import {
   CredentialDecryptionError,
-  readStoredCredentialToken,
   restrictCredentialFileToOwner,
   writeEncryptedCredential
 } from '../credentials/integration-credential-file'
+import { readIntegrationCredentialFile } from '../credentials/legacy-orca-safe-storage'
 
 const LarkAppCredentialSchema = lazyZodSchema(() =>
   z.object({
@@ -204,8 +204,7 @@ export class LarkCredentialStore {
     if (!(await credentialFileExists(this.filePath))) {
       return {}
     }
-    const raw = await readFile(this.filePath)
-    const token = await readStoredCredentialToken('Lark', raw)
+    const token = await readIntegrationCredentialFile('Lark', this.filePath)
     if (!token) {
       return {}
     }

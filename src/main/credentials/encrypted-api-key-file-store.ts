@@ -13,6 +13,7 @@ import { isUnreadableError } from '../../shared/secure-storage/secure-file'
 import type { SecretAtRestProtection } from '../../shared/secure-storage/secret-at-rest-protection'
 import { fileStatSignature } from '../filesystem/file-stat-signature'
 import { ApiKeyFileUnreadableError } from './api-key-file-unreadable-error'
+import { openLegacyOrcaSecret } from './legacy-orca-safe-storage'
 
 type EncryptedApiKeyFileStore = {
   /** Envelope location and prefix used by orcad's plaintext migration. */
@@ -119,6 +120,23 @@ export function createEncryptedApiKeyFileStore({
     return getSecretStore().decryptString(envelope.payload)
   }
 
+  // A key saved before #340 is sealed under the old app name's keychain key; re-seal it once.
+  async function readEnvelopeRekeyingLegacy(envelope: ApiKeyEnvelope): Promise<string> {
+    try {
+      return readEnvelope(envelope)
+    } catch (error) {
+      const legacy =
+        envelope.kind === 'encrypted' && getSecretStore().isEncryptionAvailable()
+          ? await openLegacyOrcaSecret(envelope.payload)
+          : null
+      if (legacy === null) {
+        throw error
+      }
+      await save(legacy)
+      return legacy
+    }
+  }
+
   async function has(): Promise<boolean> {
     const keyPath = getApiKeyPath()
     if (!(await credentialFileExists(keyPath))) {
@@ -215,7 +233,7 @@ export function createEncryptedApiKeyFileStore({
       try {
         raw = await readFile(keyPath)
         const envelope = decodeApiKeyEnvelope(raw)
-        value = readEnvelope(envelope)
+        value = await readEnvelopeRekeyingLegacy(envelope)
       } catch (error) {
         const code = (error as NodeJS.ErrnoException).code
         if (raw === null && (code === 'ENOENT' || code === 'ENOTDIR')) {

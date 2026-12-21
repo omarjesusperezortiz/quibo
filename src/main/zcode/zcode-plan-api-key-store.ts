@@ -9,6 +9,7 @@ import { readFile, rm } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { SecretAtRestProtection } from '../../shared/secure-storage/secret-at-rest-protection'
+import { unsealWithLegacyOrcaFallback } from '../credentials/legacy-orca-safe-storage'
 
 const ZCODE_PLAN_API_KEY_FILE = 'zcode-plan-api-key.enc'
 export const API_KEY_ENVELOPE_PREFIX = 'orca-zcode-plan-api-key:v1:'
@@ -55,7 +56,9 @@ function readEnvelope(envelope: ZcodePlanApiKeyEnvelope): string {
   if (!getSecretStore().isEncryptionAvailable()) {
     throw new Error('GLM Coding Plan API key could not be decrypted')
   }
-  return getSecretStore().decryptString(envelope.payload)
+  return unsealWithLegacyOrcaFallback(envelope.payload, (cipher) =>
+    getSecretStore().decryptString(cipher)
+  )
 }
 
 export async function hasZcodePlanApiKey(): Promise<boolean> {

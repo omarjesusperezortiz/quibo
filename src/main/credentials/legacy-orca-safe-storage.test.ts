@@ -1,12 +1,51 @@
 import { mkdtempSync, rmSync } from 'node:fs'
-import { readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import type * as Os from 'node:os'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { dirname, join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { _resetSecretStoreForTests, setSecretStore } from '../../shared/secure-storage/secret-store'
-import { createOrcadSecretStore } from '../orcad/credentials/orcad-secret-store'
-import { readStoredCredentialToken } from './integration-credential-file'
-import { openMacSafeStorageV10, rekeyLegacyOrcaCredential } from './legacy-orca-safe-storage'
+
+const homeState = vi.hoisted(() => ({ dir: '' }))
+
+vi.mock('node:os', async (importOriginal) => ({
+  ...(await importOriginal<typeof Os>()),
+  homedir: () => homeState.dir
+}))
+
+// Stands in for the current "Quibo Safe Storage" key: anything it did not seal fails to open.
+const { sealCurrent, openCurrent } = vi.hoisted(() => ({
+  sealCurrent: (plain: string): Buffer => Buffer.from(`sealed:${plain}`, 'utf8'),
+  openCurrent: (cipher: Buffer): string => {
+    const text = cipher.toString('utf8')
+    if (!text.startsWith('sealed:')) {
+      throw new Error(
+        'Error while decrypting the ciphertext provided to safeStorage.decryptString.'
+      )
+    }
+    return text.slice('sealed:'.length)
+  }
+}))
+
+vi.mock('electron', () => ({
+  safeStorage: {
+    isEncryptionAvailable: () => true,
+    encryptString: sealCurrent,
+    decryptString: openCurrent,
+    getSelectedStorageBackend: () => 'gnome_libsecret'
+  }
+}))
+
+import { createEncryptedApiKeyFileStore } from './encrypted-api-key-file-store'
+import { createIntegrationTokenFileCache } from './integration-token-file-cache'
+import {
+  _setLegacyOrcaKeyForTests,
+  openMacSafeStorageV10,
+  rekeyLegacyOrcaCredential,
+  unsealWithLegacyOrcaFallback
+} from './legacy-orca-safe-storage'
+import { ProtectedSecretPersistence } from './protected-secret-persistence'
+import { PluginSecretsStore } from '../plugins/storage/plugin-secrets-store'
 
 // PBKDF2-SHA1("legacy-password", "saltysalt", 1003, 16) and `openssl enc -aes-128-cbc` with a 16-space IV.
 const LEGACY_KEY = Buffer.from('92d46da76d08ab7b12b882177ef46d6c', 'hex')
@@ -19,20 +58,20 @@ const TOKEN = 'ntn_test_token_123'
 describe('legacy orca safeStorage re-key', () => {
   let dir: string
 
-  beforeEach(async () => {
+  beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'quibo-legacy-safe-storage-'))
-    const store = createOrcadSecretStore()
-    await store.prepare({
-      keyDir: dir,
-      platform: 'linux',
-      env: {},
-      legacyKeyring: null,
-      machineIdentity: () => '0123456789abcdef0123456789abcdef'
+    homeState.dir = dir
+    setSecretStore({
+      isEncryptionAvailable: () => true,
+      encryptString: sealCurrent,
+      decryptString: openCurrent,
+      describeProtectionGap: () => null
     })
-    setSecretStore(store)
+    _setLegacyOrcaKeyForTests(LEGACY_KEY)
   })
 
   afterEach(() => {
+    _setLegacyOrcaKeyForTests(undefined)
     _resetSecretStoreForTests()
     rmSync(dir, { recursive: true, force: true })
   })
@@ -42,15 +81,6 @@ describe('legacy orca safeStorage re-key', () => {
     expect(openMacSafeStorageV10(LEGACY_BLOB, Buffer.alloc(16, 1))).toBeNull()
   })
 
-  it('re-seals a token sealed under the old orca key so the current store reads it', async () => {
-    const path = join(dir, 'notion-token.enc')
-    await writeFile(path, LEGACY_BLOB)
-    await expect(readStoredCredentialToken('Notion', LEGACY_BLOB)).rejects.toThrow()
-
-    expect(await rekeyLegacyOrcaCredential('Notion', path, async () => LEGACY_KEY)).toBe(true)
-    expect(await readStoredCredentialToken('Notion', await readFile(path))).toBe(TOKEN)
-  })
-
   it('leaves the file untouched when the old key does not open it', async () => {
     const path = join(dir, 'notion-token.enc')
     await writeFile(path, LEGACY_BLOB)
@@ -58,5 +88,64 @@ describe('legacy orca safeStorage re-key', () => {
       false
     )
     expect((await readFile(path)).equals(LEGACY_BLOB)).toBe(true)
+  })
+
+  it('integration token files: re-seals on first read', async () => {
+    const path = join(dir, 'jira-token.enc')
+    await writeFile(path, LEGACY_BLOB)
+    const cache = createIntegrationTokenFileCache({ service: 'Jira', filePath: () => path })
+
+    expect(await cache.read('site')).toBe(TOKEN)
+    expect(openCurrent(await readFile(path))).toBe(TOKEN)
+  })
+
+  it('encrypted API-key files: re-seals on first read', async () => {
+    const store = createEncryptedApiKeyFileStore({
+      fileName: 'deepseek-api-key.enc',
+      envelopePrefix: 'orca-deepseek-api-key:v1:',
+      providerLabel: 'DeepSeek',
+      logScope: 'deepseek'
+    })
+    const { path, envelopePrefix } = store.envelopeFile()
+    await mkdir(dirname(path), { recursive: true })
+    await writeFile(path, `${envelopePrefix}encrypted:${LEGACY_BLOB.toString('base64')}`)
+
+    expect(await store.read()).toBe(TOKEN)
+    const rewritten = (await readFile(path, 'utf8')).slice(`${envelopePrefix}encrypted:`.length)
+    expect(openCurrent(Buffer.from(rewritten, 'base64'))).toBe(TOKEN)
+  })
+
+  it('plugin secret vaults: re-seals on first read', async () => {
+    const store = new PluginSecretsStore(dir, 'acme.plugin')
+    expect(store.set('other', 'kept').ok).toBe(true)
+    const path = join(dir, 'acme.plugin', 'secrets.json.enc')
+    const vault = JSON.parse(await readFile(path, 'utf8'))
+    vault.ciphertexts.token = LEGACY_BLOB.toString('base64')
+    await writeFile(path, JSON.stringify(vault))
+
+    expect(store.get('token')).toEqual({ ok: true, value: TOKEN })
+    const { ciphertexts } = JSON.parse(await readFile(path, 'utf8'))
+    expect(openCurrent(Buffer.from(ciphertexts.token, 'base64'))).toBe(TOKEN)
+    expect(store.get('other')).toEqual({ ok: true, value: 'kept' })
+  })
+
+  it('protected profile secrets: opens and makes the next save re-seal', () => {
+    const secrets = new ProtectedSecretPersistence()
+    const slot = 'settings.httpProxyUrl'
+
+    expect(secrets.decryptWithStatus(slot, LEGACY_BLOB.toString('base64'))).toEqual({
+      plaintext: TOKEN,
+      status: 'decrypted'
+    })
+    expect(secrets.hasPendingEncryption()).toBe(true)
+    expect(secrets.encrypt(slot, TOKEN).blob).toBe(sealCurrent(TOKEN).toString('base64'))
+  })
+
+  it('one-off sealed values: falls back to the old key and keeps the original error otherwise', () => {
+    expect(unsealWithLegacyOrcaFallback(LEGACY_BLOB, openCurrent)).toBe(TOKEN)
+    _setLegacyOrcaKeyForTests(Buffer.alloc(16, 1))
+    expect(() => unsealWithLegacyOrcaFallback(LEGACY_BLOB, openCurrent)).toThrow(
+      'Error while decrypting'
+    )
   })
 })

@@ -12,6 +12,7 @@ import {
 import { mkdir, readFile, rm } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { unsealWithLegacyOrcaFallback } from '../credentials/legacy-orca-safe-storage'
 
 type StoredOpenAiKey = {
   encryptedKeyBase64: string
@@ -115,8 +116,9 @@ export async function readOpenAiSpeechApiKey(): Promise<string> {
       const raw = await readFile(keyPath)
       const legacyJson = await readLegacyJsonStoredOpenAiKey()
       if (legacyJson) {
-        cachedOpenAiSpeechApiKey = getSecretStore().decryptString(
-          Buffer.from(legacyJson.encryptedKeyBase64, 'base64')
+        cachedOpenAiSpeechApiKey = unsealWithLegacyOrcaFallback(
+          Buffer.from(legacyJson.encryptedKeyBase64, 'base64'),
+          (cipher) => getSecretStore().decryptString(cipher)
         )
         return cachedOpenAiSpeechApiKey
       }
@@ -141,7 +143,7 @@ function plaintextOnly(raw: Buffer): string {
 // Keys saved before sealing remain plaintext until migration or re-save.
 function decryptOrLegacyPlaintext(raw: Buffer): string {
   try {
-    return getSecretStore().decryptString(raw)
+    return unsealWithLegacyOrcaFallback(raw, (cipher) => getSecretStore().decryptString(cipher))
   } catch (error) {
     if (classifyUnenvelopedCredential(raw) === 'plaintext') {
       return raw.toString('utf8')
