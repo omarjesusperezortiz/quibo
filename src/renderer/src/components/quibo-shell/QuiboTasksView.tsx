@@ -9,6 +9,7 @@ import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host
 import { notionTaskToNormalized } from '../task-page/notion/notion-task-adapter'
 import { useNotionTaskDetail, useNotionTaskList } from '../task-page/notion/use-notion-tasks'
 import { TaskSplitList } from '../task-page/split-list/TaskSplitList'
+import { useTranslate } from '@/i18n/use-translate'
 import type {
   NormalizedStatusCategory,
   NormalizedTaskItem,
@@ -21,6 +22,8 @@ type QuiboTasksViewProps = {
   snapshot: QuiboOrgSnapshot | null
   onOpenExternal: (url: string) => void
   onRefreshEngine: () => void
+  ticketSourceConnected?: boolean
+  onConnectTicketSource?: () => void
 }
 
 function engineStatusCategory(status: string): NormalizedStatusCategory {
@@ -72,8 +75,11 @@ export function QuiboTasksView({
   activeOrg,
   snapshot,
   onOpenExternal,
-  onRefreshEngine
+  onRefreshEngine,
+  ticketSourceConnected = true,
+  onConnectTicketSource
 }: QuiboTasksViewProps): React.JSX.Element {
+  const t = useTranslate()
   const [query, setQuery] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
@@ -205,6 +211,28 @@ export function QuiboTasksView({
       data-testid="quibo-tasks-view"
       className="dark flex min-h-0 flex-1 flex-col overflow-hidden bg-[#0b0b0c] text-[#ececef]"
     >
+      {!ticketSourceConnected && onConnectTicketSource ? (
+        <div className="m-3 mb-0 flex items-center gap-3 rounded-lg border border-[#232327] bg-[#131316] px-3.5 py-2.5">
+          <div className="min-w-0 flex-1">
+            <div className="text-[12.5px] font-medium text-[#ececef]">
+              {t('quibo.tasks.noSource', 'No ticket source connected')}
+            </div>
+            <div className="mt-0.5 text-[11.5px] text-[#6e6e77]">
+              {t(
+                'quibo.tasks.noSourceBody',
+                'Connect Notion, GitHub, Jira or Linear, pick the database and map assignees to see your tickets here.'
+              )}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onConnectTicketSource}
+            className="shrink-0 rounded-md bg-[#ececef] px-2.5 py-1 text-[11.5px] font-semibold text-[#0b0b0c] transition-opacity hover:opacity-90"
+          >
+            {t('quibo.setup.ticketSource.action', 'Connect source')}
+          </button>
+        </div>
+      ) : null}
       <TaskSplitList
         title="Tasks"
         sourceLabel={sourceLabel}

@@ -3586,6 +3586,12 @@
       "tooLargeCount_other": "This view has {{count}} items — too large to render in Quibo. Narrow the view's filter on GitHub."
     }
   },
+  "quibo": {
+    "setup": {
+      "hostsPaired_one": "{{count}} host paired.",
+      "hostsPaired_other": "{{count}} hosts paired."
+    }
+  },
   "resourceManager": {
     "cleanup": {
       "orphanCount_one": "{{count}} orphan terminal",

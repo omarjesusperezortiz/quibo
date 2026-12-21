@@ -36348,6 +36348,79 @@
         "factoryLayout": "factory layout",
         "threePanel": "three panel layout"
       }
+    },
+    "setup": {
+      "detectedDone": "Detected — this step is done.",
+      "title": "Set up Quibo",
+      "doneOf": "{{done}} of {{total}} done",
+      "dontShowAgain": "Don’t show this again",
+      "stepOf": "Step {{n}} of {{total}}",
+      "close": "Close setup",
+      "copied": "Copied",
+      "copy": "Copy",
+      "skip": "Skip for now",
+      "undoSkip": "Undo skip",
+      "back": "Back",
+      "done": "Done",
+      "finishLater": "Finish later",
+      "next": "Next",
+      "finishTitle": "Finish setting up Quibo",
+      "countOf": "{{done}} of {{total}}",
+      "guided": "Guided setup →",
+      "hide": "Hide",
+      "host": {
+        "title": "Pair a remote host",
+        "short": "Run agents on an always-on machine and drive it from here.",
+        "body": "Agents keep working while this laptop sleeps when they run on a Mac mini or server. Print a pairing link on that machine, then add it here.",
+        "bullet1": "On the host, run the command below (use its Tailscale or LAN address).",
+        "bullet2": "Copy the link it prints.",
+        "bullet3": "Click Add server and paste the link.",
+        "action": "Add server"
+      },
+      "ticketSource": {
+        "title": "Connect a ticket source",
+        "short": "Notion, GitHub, Jira or Linear — where your tickets live.",
+        "body": "Quibo pulls tickets from your tracker so agents can pick them up. Connect a source, choose the database or project, and map assignees so Quibo knows which tickets are yours.",
+        "bullet1": "Pick a provider: Notion, GitHub, Jira or Linear.",
+        "bullet2": "Choose the database, project or team to watch.",
+        "bullet3": "Map assignees to people so tickets route to the right owner.",
+        "action": "Connect source"
+      },
+      "aiAccounts": {
+        "title": "Sign in AI accounts per host",
+        "short": "Agents use the Claude or Codex accounts signed in on {{host}}.",
+        "body": "Each host runs agents with its own signed-in accounts. Add an account on {{host}}, then switch hosts in the top bar and repeat for every paired machine.",
+        "bullet1": "Open Accounts for the selected host.",
+        "bullet2": "Sign in to Claude (and Codex, if you use it).",
+        "bullet3": "Repeat on each paired host.",
+        "action": "Manage accounts"
+      },
+      "workflow": {
+        "title": "Choose your first workflow",
+        "short": "Turn tickets into agent runs automatically.",
+        "body": "Automations decide what agents do with tickets: triage new ones, launch a session when a ticket moves to In progress, or run a nightly review.",
+        "bullet1": "Open Automations and create one from a template.",
+        "bullet2": "Point it at the ticket source you connected.",
+        "bullet3": "Run it once to check the result.",
+        "action": "Create automation"
+      },
+      "finishSetup": "Finish setup",
+      "hostsPaired_one": "{{count}} host paired.",
+      "hostsPaired_other": "{{count}} hosts paired."
+    },
+    "sidebar": {
+      "addRepository": "+ Add a repository"
+    },
+    "tasks": {
+      "noSource": "No ticket source connected",
+      "noSourceBody": "Connect Notion, GitHub, Jira or Linear, pick the database and map assignees to see your tickets here."
+    },
+    "home": {
+      "noSource": "No ticket source yet. Connect Notion, GitHub, Jira or Linear so work can reach you here.",
+      "connectSource": "Connect ticket source",
+      "noAgents": "No agents running right now.",
+      "pickTask": "Pick a task",
+      "openProject": "Open a project"
     }
   }
 }

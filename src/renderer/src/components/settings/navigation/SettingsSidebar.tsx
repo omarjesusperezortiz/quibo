@@ -19,6 +19,7 @@ import { scrollActiveSettingsNavItemIntoView } from './settings-navigation-found
 import { SettingsSearchField, SettingsSearchResultsList } from './SettingsSidebarSearch'
 import type { SettingsProjectNavSection } from './SettingsProjectNavRow'
 import { SettingsSidebarFooter } from './SettingsSidebarFooter'
+import { shouldUseQuiboShell } from '../../quibo-shell/should-use-quibo-shell'
 import {
   SettingsProjectGroupNav,
   useSettingsProjectGroupCollapse,
@@ -176,8 +177,11 @@ export function SettingsSidebar({
   }
   const leftSidebarStyle = useMemo(() => resolveLeftSidebarStyleVariables(settings), [settings])
   // Hiding the app-sidebar prompt must not remove Settings’ stable checklist entry.
+  // The Quibo shell has its own setup checklist on Home, so hide Orca's here.
   const showSetupGuide =
-    setupGuideProgress?.ready && setupGuideProgress.doneCount < setupGuideProgress.total
+    !shouldUseQuiboShell(false) &&
+    setupGuideProgress?.ready &&
+    setupGuideProgress.doneCount < setupGuideProgress.total
   const resolvedActiveCheckout =
     activeCheckout ?? repoSectionById.get(activeSectionId)?.activeCheckout
   useEffect(() => {

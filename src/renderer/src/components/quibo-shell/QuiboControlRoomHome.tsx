@@ -1,6 +1,7 @@
 import { formatComputerName } from './QuiboTopBar'
 import type React from 'react'
 import { RefreshCw } from 'lucide-react'
+import { useTranslate } from '@/i18n/use-translate'
 import type {
   QuiboMachineHealth,
   QuiboOrgSnapshot,
@@ -32,6 +33,10 @@ type QuiboControlRoomHomeProps = {
   automations: readonly QuiboAutomationSummary[]
   claudeLimits: QuiboClaudeLimits
   runningSessions: readonly RunningSessionItem[]
+  setupChecklist?: React.ReactNode
+  ticketSourceConnected?: boolean
+  onConnectTicketSource?: () => void
+  onNewSession?: () => void
   busyActionId: string | null
   actionNotice: string | null
   onNavigate: (section: QuiboSectionId) => void
@@ -64,12 +69,17 @@ export function QuiboControlRoomHome({
   automations,
   claudeLimits,
   runningSessions,
+  setupChecklist,
+  ticketSourceConnected = true,
+  onConnectTicketSource,
+  onNewSession,
   busyActionId,
   actionNotice,
   onNavigate,
   onApprove,
   onRefresh
 }: QuiboControlRoomHomeProps): React.JSX.Element {
+  const t = useTranslate()
   const tickets = snapshot?.tickets ?? []
   const approvals = snapshot?.approvals ?? []
   const needsHumanTickets = tickets.filter(
@@ -126,6 +136,8 @@ export function QuiboControlRoomHome({
         </div>
       ) : null}
 
+      {setupChecklist}
+
       {snapshot?.error ? (
         <div className="rounded-lg border border-[#f59e0b]/30 bg-[#f59e0b]/10 px-3.5 py-2.5 text-[12.5px] text-[#ececef]">
           {snapshot.error}
@@ -153,8 +165,26 @@ export function QuiboControlRoomHome({
 
           <div className="flex flex-1 flex-col gap-2">
             {approvals.length === 0 && needsHumanTickets.length === 0 ? (
-              <div className="flex flex-1 items-center justify-center rounded-lg border border-[#1c1c20] bg-[#101012] p-6 text-center text-[12.5px] text-[#6e6e77]">
-                All clear — nothing is waiting for your approval right now.
+              <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-lg border border-[#1c1c20] bg-[#101012] p-6 text-center text-[12.5px] text-[#6e6e77]">
+                {ticketSourceConnected || !onConnectTicketSource ? (
+                  <span>All clear — nothing is waiting for your approval right now.</span>
+                ) : (
+                  <>
+                    <span>
+                      {t(
+                        'quibo.home.noSource',
+                        'No ticket source yet. Connect Notion, GitHub, Jira or Linear so work can reach you here.'
+                      )}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={onConnectTicketSource}
+                      className="rounded-md border border-[#2f2f36] bg-[#1c1c20] px-2.5 py-1 text-[11.5px] font-medium text-[#ececef] transition-colors hover:bg-[#222226]"
+                    >
+                      {t('quibo.home.connectSource', 'Connect ticket source')}
+                    </button>
+                  </>
+                )}
               </div>
             ) : approvals.length > 0 ? (
               approvals.slice(0, 3).map((item) => (
@@ -243,8 +273,26 @@ export function QuiboControlRoomHome({
 
           <div className="flex flex-1 flex-col gap-2.5">
             {runningSessions.length === 0 ? (
-              <div className="flex flex-1 items-center justify-center rounded-lg border border-[#1c1c20] bg-[#101012] p-6 text-center text-[12.5px] text-[#6e6e77]">
-                No agents running right now. Launch a task or open Agents to start a session.
+              <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-lg border border-[#1c1c20] bg-[#101012] p-6 text-center text-[12.5px] text-[#6e6e77]">
+                <span>{t('quibo.home.noAgents', 'No agents running right now.')}</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('tasks')}
+                    className="rounded-md border border-[#2f2f36] bg-[#1c1c20] px-2.5 py-1 text-[11.5px] font-medium text-[#ececef] transition-colors hover:bg-[#222226]"
+                  >
+                    {t('quibo.home.pickTask', 'Pick a task')}
+                  </button>
+                  {onNewSession ? (
+                    <button
+                      type="button"
+                      onClick={onNewSession}
+                      className="rounded-md border border-[#2f2f36] px-2.5 py-1 text-[11.5px] text-[#a1a1aa] transition-colors hover:bg-[#1c1c20] hover:text-[#ececef]"
+                    >
+                      {t('quibo.home.openProject', 'Open a project')}
+                    </button>
+                  ) : null}
+                </div>
               </div>
             ) : (
               runningSessions.slice(0, 3).map((session) => (

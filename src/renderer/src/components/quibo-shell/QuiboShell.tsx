@@ -1,5 +1,5 @@
 import type React from 'react'
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
 import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { QuiboProjectSummary } from '../../../../shared/quibo/control-room-types'
@@ -10,11 +10,14 @@ import { QuiboNeedsYouView } from './QuiboNeedsYouView'
 import { QuiboOrgRail } from './QuiboOrgRail'
 import { QuiboSidebar } from './QuiboSidebar'
 import { QuiboStatusBar } from './QuiboStatusBar'
-import { useNotionTaskList } from '../task-page/notion/use-notion-tasks'
-import type { QuiboSectionId, QuiboSprintCounts } from './quibo-shell-types'
+import { useLhSprintCounts } from './use-lh-sprint-counts'
+import type { QuiboSectionId } from './quibo-shell-types'
 import { QuiboTasksView } from './QuiboTasksView'
 import { QuiboTopBar } from './QuiboTopBar'
 import { useQuiboShellState } from './use-quibo-shell-state'
+import { QuiboSetupChecklist } from './setup/QuiboSetupChecklist'
+import { QuiboSetupWizard } from './setup/QuiboSetupWizard'
+import { useQuiboSetup } from './setup/use-quibo-setup'
 
 // The home-folder pseudo-project ("Home", "Home 16", "Home-abc123") is not an org repo.
 function isHomeFolderRepo(name: string): boolean {
@@ -142,6 +145,9 @@ export function QuiboShell({
     appStoreActions.openModal('add-repo')
   }, [setSection])
 
+  const setup = useQuiboSetup({ ...state, onNavigate: setSection })
+  const handleSetupAction = setup.runStepAction
+
   const handleOpenSearch = useCallback(() => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true }))
   }, [])
@@ -205,74 +211,17 @@ export function QuiboShell({
 
   const runningAgentsCount = Math.max(state.activeOrg?.runningAgentsCount ?? 0, sessionTabs.length)
 
-  const isLearningHeroes = Boolean(state.activeOrg?.name.toLowerCase().includes('learning heroes'))
-  const homeNotion = useNotionTaskList(state.target, null, '')
-  const { loadMore: loadMoreHomeNotion } = homeNotion
-  const reloadHomeNotionRef = useRef(homeNotion.reload)
-  reloadHomeNotionRef.current = homeNotion.reload
-  const notionConnected = Boolean(state.health?.notionConnected)
-  const homeNotionEmpty = homeNotion.tasks.length === 0 && !homeNotion.loading
-  // Re-fetch Sprint counts once Notion connects, and on every shell sync while still empty.
-  useEffect(() => {
-    if (notionConnected && isLearningHeroes && homeNotionEmpty) {
-      reloadHomeNotionRef.current()
-    }
-  }, [notionConnected, isLearningHeroes, homeNotionEmpty, state.lastSyncedAt])
-  useEffect(() => {
-    if (
-      isLearningHeroes &&
-      !homeNotion.unmapped &&
-      !homeNotion.error &&
-      homeNotion.tasks.length > 0 &&
-      homeNotion.tasks.length < 100 &&
-      Boolean(homeNotion.nextCursor) &&
-      !homeNotion.loading &&
-      !homeNotion.loadingMore
-    ) {
-      loadMoreHomeNotion()
-    }
-  }, [
-    isLearningHeroes,
-    homeNotion.unmapped,
-    homeNotion.error,
-    homeNotion.tasks.length,
-    homeNotion.nextCursor,
-    homeNotion.loading,
-    homeNotion.loadingMore,
-    loadMoreHomeNotion
-  ])
-
-  const lhSprintCounts = useMemo<QuiboSprintCounts | null>(() => {
-    if (
-      !isLearningHeroes ||
-      homeNotion.unmapped ||
-      homeNotion.error ||
-      homeNotion.tasks.length === 0
-    ) {
-      return null
-    }
-    let inProgress = 0
-    let review = 0
-    let notStarted = 0
-    let done = 0
-    for (const task of homeNotion.tasks) {
-      if (task.bucket === 'in_progress') {
-        inProgress += 1
-      } else if (task.bucket === 'done') {
-        done += 1
-      } else if (task.status?.toLowerCase().includes('review')) {
-        review += 1
-      } else {
-        notStarted += 1
-      }
-    }
-    return { total: homeNotion.tasks.length, inProgress, review, notStarted, done }
-  }, [isLearningHeroes, homeNotion.unmapped, homeNotion.error, homeNotion.tasks])
+  const lhSprintCounts = useLhSprintCounts(
+    state.target,
+    state.activeOrg,
+    Boolean(state.health?.notionConnected),
+    state.lastSyncedAt
+  )
 
   return (
     <div
       data-quibo-shell=""
-      className="dark flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#0b0b0c] text-[#ececef]"
+      className="dark relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#0b0b0c] text-[#ececef]"
       style={
         {
           '--background': '#0b0b0c',
@@ -338,6 +287,9 @@ export function QuiboShell({
           lastSyncedAt={state.lastSyncedAt}
           runningSessionsCount={sessionTabs.length}
           openTasksCount={state.activeOrg?.openTasksCount ?? 0}
+          setupProgress={setup.progress}
+          onOpenSetup={setup.openWizard}
+          onAddProject={handleNewSession}
         />
 
         <main
@@ -368,6 +320,20 @@ export function QuiboShell({
               automations={state.automations}
               claudeLimits={state.claudeLimits}
               runningSessions={runningSessionsForHome}
+              setupChecklist={
+                !setup.progress.complete && !setup.prefs.dismissed ? (
+                  <QuiboSetupChecklist
+                    progress={setup.progress}
+                    hostLabel={state.activeComputer.label}
+                    onAction={handleSetupAction}
+                    onOpenWizard={setup.openWizard}
+                    onHide={() => setup.setDismissed(true)}
+                  />
+                ) : null
+              }
+              ticketSourceConnected={setup.progress.status['ticket-source'] === 'done'}
+              onConnectTicketSource={() => handleSetupAction('ticket-source')}
+              onNewSession={handleNewSession}
               busyActionId={state.busyActionId}
               actionNotice={state.actionNotice}
               onNavigate={state.setSection}
@@ -391,6 +357,8 @@ export function QuiboShell({
               snapshot={state.snapshot}
               onOpenExternal={handleOpenExternal}
               onRefreshEngine={() => void state.refreshAll()}
+              ticketSourceConnected={setup.progress.status['ticket-source'] === 'done'}
+              onConnectTicketSource={() => handleSetupAction('ticket-source')}
             />
           ) : state.section === 'agents' ? null : state.section === 'automations' ? (
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{automationsSlot}</div>
@@ -421,6 +389,21 @@ export function QuiboShell({
         claudeLimits={state.claudeLimits}
         runningAgentsCount={runningAgentsCount}
       />
+
+      {setup.wizardOpen ? (
+        <QuiboSetupWizard
+          progress={setup.progress}
+          hostLabel={state.activeComputer.label}
+          pairedHostCount={setup.pairedHostCount}
+          onAction={handleSetupAction}
+          onSetSkipped={setup.setSkipped}
+          onClose={setup.closeWizard}
+          onDismiss={() => {
+            setup.setDismissed(true)
+            setup.closeWizard()
+          }}
+        />
+      ) : null}
     </div>
   )
 }

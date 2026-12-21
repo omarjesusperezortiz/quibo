@@ -11,15 +11,7 @@ const AutomationsPage = lazy(() => import('../automations/AutomationsPage'))
 const Settings = lazy(() => import('../settings/Settings'))
 const Terminal = lazy(withTerminalWebglPrime(() => import('../terminal/workbench/Terminal')))
 
-export function shouldUseQuiboShell(capturingPluginShot: boolean): boolean {
-  if (capturingPluginShot) {
-    return false
-  }
-  if (typeof window !== 'undefined' && window.localStorage?.getItem('quibo.legacyShell') === '1') {
-    return false
-  }
-  return true
-}
+export { shouldUseQuiboShell } from './should-use-quibo-shell'
 
 type QuiboWorkspaceHostProps = {
   layout: AppChromeLayout
