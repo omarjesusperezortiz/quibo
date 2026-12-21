@@ -187,7 +187,8 @@ export async function createOwnerPairingOffer(
   server: PairingOfferServer,
   params: PairingCreateOfferParams,
   lookup?: DefaultRouteInterfaceLookup,
-  createdByDeviceId?: string
+  createdByDeviceId?: string,
+  offerTtlMs?: number
 ): Promise<PairingCreateOfferResult> {
   if (params.scope === 'mobile') {
     const offer = await requestMobilePairingOffer(
@@ -227,6 +228,7 @@ export async function createOwnerPairingOffer(
       address: params.address,
       rotate: params.rotate,
       grants: params.grantDesktopControl ? ['desktop-control'] : [],
+      offerTtlMs,
       createdByDeviceId
     },
     lookup
@@ -256,8 +258,14 @@ export function createOwnerPairingAdminContext(args: {
   return {
     listDevices: args.listDevices,
     revokeDevice: args.revokeDevice,
-    create: async (params, createdByDeviceId, createdByClientInstanceId) => {
-      const offer = await createOwnerPairingOffer(args.server, params, undefined, createdByDeviceId)
+    create: async (params, createdByDeviceId, createdByClientInstanceId, offerTtlMs) => {
+      const offer = await createOwnerPairingOffer(
+        args.server,
+        params,
+        undefined,
+        createdByDeviceId,
+        offerTtlMs
+      )
       if (offer.available) {
         if (createdByClientInstanceId) {
           args.setOriginClientInstance(offer.deviceId, createdByClientInstanceId)

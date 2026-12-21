@@ -49,7 +49,8 @@ const MAX_BODY_BYTES = 1024
 const PROMPT_TIMEOUT_MS = 60_000
 const RATE_WINDOW_MS = 60_000
 const RATE_PER_SOURCE = 5
-const RATE_TOTAL = 20
+// Shared budget for owner prompts only, charged after whois so strangers can't starve the owner.
+const PROMPTS_TOTAL = 10
 
 function reply(response: ServerResponse, status: number, body: Record<string, unknown>): void {
   response.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' })
@@ -74,6 +75,17 @@ function readBody(request: IncomingMessage): Promise<string | null> {
   })
 }
 
+/** Host must be the bound tailnet IP literal, optionally with a port. */
+function hostHeaderNamesListener(host: string | undefined, listenHost: string): boolean {
+  const match = host ? /^([0-9.]+)(?::(\d{1,5}))?$/.exec(host) : null
+  return (
+    match !== null &&
+    isTailnetIPv4(match[1]) &&
+    match[1] === normalizeTailnetIPv4(listenHost) &&
+    (match[2] === undefined || Number(match[2]) <= 65535)
+  )
+}
+
 function sanitizeDeviceName(raw: unknown): string {
   const name = typeof raw === 'string' ? raw.replace(/[\p{Cc}\p{Cf}]/gu, '').trim() : ''
   return name.slice(0, 64) || 'Unnamed device'
@@ -89,21 +101,38 @@ export function createQuiboTailnetHttpHandler(options: QuiboTailnetHttpOptions):
   const whois = options.whois ?? whoisTailnetPeer
   const selfLoginName =
     options.selfLoginName ?? (async () => (await readTailnetStatus()).selfLoginName)
-  const hits: { at: number; source: string }[] = []
+  const hitsBySource = new Map<string, number[]>()
+  let promptTimes: number[] = []
   const pendingPrompts = new Set<string>()
 
-  const admitRate = (source: string): boolean => {
+  const withinWindow = (times: number[]): number[] => {
     const cutoff = now() - RATE_WINDOW_MS
-    while (hits.length > 0 && hits[0].at < cutoff) {
-      hits.shift()
+    return times.filter((at) => at >= cutoff)
+  }
+
+  const admitSource = (source: string): boolean => {
+    for (const [key, times] of hitsBySource) {
+      const live = withinWindow(times)
+      if (live.length === 0) {
+        hitsBySource.delete(key)
+      } else {
+        hitsBySource.set(key, live)
+      }
     }
-    if (
-      hits.length >= RATE_TOTAL ||
-      hits.filter((hit) => hit.source === source).length >= RATE_PER_SOURCE
-    ) {
+    const times = hitsBySource.get(source) ?? []
+    if (times.length >= RATE_PER_SOURCE) {
       return false
     }
-    hits.push({ at: now(), source })
+    hitsBySource.set(source, [...times, now()])
+    return true
+  }
+
+  const admitPrompt = (): boolean => {
+    promptTimes = withinWindow(promptTimes)
+    if (promptTimes.length >= PROMPTS_TOTAL) {
+      return false
+    }
+    promptTimes.push(now())
     return true
   }
 
@@ -112,7 +141,7 @@ export function createQuiboTailnetHttpHandler(options: QuiboTailnetHttpOptions):
     response: ServerResponse,
     source: string
   ): Promise<void> => {
-    if (!admitRate(source)) {
+    if (!admitSource(source)) {
       reply(response, 429, { status: 'rate_limited', message: 'Too many pairing requests.' })
       return
     }
@@ -138,6 +167,10 @@ export function createQuiboTailnetHttpHandler(options: QuiboTailnetHttpOptions):
       const approve = options.approve?.()
       if (!approve || pendingPrompts.has(source)) {
         reply(response, 403, { status: 'denied', message: 'Approval is required on the server.' })
+        return
+      }
+      if (!admitPrompt()) {
+        reply(response, 429, { status: 'rate_limited', message: 'Too many pairing requests.' })
         return
       }
       pendingPrompts.add(source)
@@ -182,6 +215,14 @@ export function createQuiboTailnetHttpHandler(options: QuiboTailnetHttpOptions):
     const source = request.socket.remoteAddress
     if (!isTailnetIPv4(options.listenHost) || !isTailnetIPv4(source)) {
       reply(response, 404, { status: 'unavailable' })
+      return true
+    }
+    // DNS rebinding: a browser page reaches us under its own hostname and always sends Origin.
+    if (
+      request.headers.origin !== undefined ||
+      !hostHeaderNamesListener(request.headers.host, options.listenHost)
+    ) {
+      reply(response, 403, { status: 'denied' })
       return true
     }
     if (path === QUIBO_TAILNET_HELLO_PATH && request.method === 'GET') {

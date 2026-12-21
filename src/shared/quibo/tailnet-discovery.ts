@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import type { QuiboTailnetPairResult, QuiboTailnetServer } from './tailnet-discovery-contract'
+import { pairingUrlTargetsPeer } from './tailnet-pairing-url'
 
 export const QUIBO_TAILNET_PORT = 6768
 export const QUIBO_TAILNET_HELLO_PATH = '/quibo/tailnet/hello'
@@ -241,7 +242,9 @@ export async function requestTailnetPairing(
     })
     const body = record(await response.json().catch(() => ({})))
     if (body.status === 'approved' && typeof body.pairingUrl === 'string') {
-      return { status: 'approved', pairingUrl: body.pairingUrl }
+      return pairingUrlTargetsPeer(body.pairingUrl, ip)
+        ? { status: 'approved', pairingUrl: body.pairingUrl }
+        : { status: 'unavailable', message: 'The server returned a link for a different address.' }
     }
     const status = body.status
     return status === 'denied' || status === 'rate_limited' || status === 'unavailable'

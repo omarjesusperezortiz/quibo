@@ -7,6 +7,9 @@ import {
   type TailnetPairingPrompt
 } from '../transports/websocket/quibo-tailnet-http'
 
+// Long enough to save the returned link; an unredeemed offer stops working soon after.
+const TAILNET_PAIRING_OFFER_TTL_MS = 5 * 60_000
+
 export type TailnetPairingApprover = (prompt: TailnetPairingPrompt) => Promise<boolean>
 
 /** Only a listener bound to this machine's tailnet address answers tailnet hello and pairing. */
@@ -28,7 +31,12 @@ export function quiboTailnetHttpOption(args: {
         if (!admin) {
           return { error: 'Pairing is unavailable on this server.' }
         }
-        const offer = await admin.create({ scope: 'runtime', address })
+        const offer = await admin.create(
+          { scope: 'runtime', address },
+          undefined,
+          undefined,
+          TAILNET_PAIRING_OFFER_TTL_MS
+        )
         return offer.available ? { pairingUrl: offer.pairingUrl } : { error: offer.guidance }
       }
     })

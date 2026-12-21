@@ -1,4 +1,4 @@
-import { createServer, type Server } from 'node:http'
+import { createServer, request, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it } from 'vitest'
 import { isTailnetIPv4, tailnetPairingVerdict } from '../../../../../shared/quibo/tailnet-discovery'
@@ -8,7 +8,11 @@ let server: Server | null = null
 afterEach(() => server?.close())
 
 // Loopback stands in for the tailnet: the handler sees the faked source via the socket property.
-async function post(options: Partial<QuiboTailnetHttpOptions>, source: string) {
+async function post(
+  options: Partial<QuiboTailnetHttpOptions>,
+  source: string,
+  headers: Record<string, string> = { host: '100.100.1.1:6768' }
+) {
   const handler = createQuiboTailnetHttpHandler({
     listenHost: '100.100.1.1',
     name: () => 'mini',
@@ -17,19 +21,28 @@ async function post(options: Partial<QuiboTailnetHttpOptions>, source: string) {
     selfLoginName: async () => 'me@example.com',
     ...options
   })
-  server = createServer((request, response) => {
-    Object.defineProperty(request.socket, 'remoteAddress', { value: source })
-    if (!handler(request, response)) {
+  server = createServer((incoming, response) => {
+    Object.defineProperty(incoming.socket, 'remoteAddress', { value: source })
+    if (!handler(incoming, response)) {
       response.writeHead(418).end()
     }
   })
   await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve))
   const { port } = server.address() as AddressInfo
-  const response = await fetch(`http://127.0.0.1:${port}/quibo/tailnet/pair-request`, {
-    method: 'POST',
-    body: JSON.stringify({ deviceName: 'laptop' })
+  return await new Promise<{ code: number; body: Record<string, unknown> }>((resolve, reject) => {
+    const outgoing = request(
+      { host: '127.0.0.1', port, path: '/quibo/tailnet/pair-request', method: 'POST', headers },
+      (response) => {
+        let text = ''
+        response.on('data', (chunk) => (text += chunk))
+        response.on('end', () =>
+          resolve({ code: response.statusCode ?? 0, body: JSON.parse(text || '{}') })
+        )
+      }
+    )
+    outgoing.on('error', reject)
+    outgoing.end(JSON.stringify({ deviceName: 'laptop' }))
   })
-  return { code: response.status, body: (await response.json()) as Record<string, unknown> }
 }
 
 describe('tailnet pairing boundary', () => {
@@ -64,6 +77,26 @@ describe('tailnet pairing boundary', () => {
   it('refuses non-tailnet sources and non-tailnet listeners', async () => {
     expect((await post({}, '192.168.1.5')).code).toBe(404)
     expect((await post({ listenHost: '0.0.0.0' }, '100.100.1.2')).code).toBe(404)
+  })
+
+  it('refuses rebinding hosts and any browser Origin before minting a link', async () => {
+    const rejected: Record<string, string>[] = [
+      { host: 'evil.example:6768' },
+      { host: '100.100.1.2:6768' },
+      { host: '127.0.0.1:6768' },
+      { host: '100.100.1.1:6768', origin: 'http://100.100.1.1:6768' },
+      { host: '100.100.1.1', origin: 'null' }
+    ]
+    for (const headers of rejected) {
+      const { code, body } = await post({}, '100.100.1.2', headers)
+      server?.close()
+      expect({ headers, code, pairingUrl: body.pairingUrl }).toEqual({
+        headers,
+        code: 403,
+        pairingUrl: undefined
+      })
+    }
+    expect((await post({}, '100.100.1.2', { host: '100.100.1.1' })).code).toBe(200)
   })
 
   it('denies another owner when no one can approve, and when the owner declines', async () => {

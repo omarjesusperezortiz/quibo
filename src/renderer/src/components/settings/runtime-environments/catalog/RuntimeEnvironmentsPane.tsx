@@ -23,6 +23,8 @@ import { RuntimeServerList } from '../server-rows/runtime-server-list'
 import { RuntimeServerListHeader } from '../server-rows/runtime-server-list-header'
 import { RuntimeShareComputerSection } from '../pairing/runtime-share-computer-section'
 import { RuntimeTailnetServersSection } from '../pairing/runtime-tailnet-servers-section'
+import { toast } from 'sonner'
+import { pairingUrlTargetsPeer } from '../../../../../../shared/quibo/tailnet-pairing-url'
 import { useRuntimeServersPage } from '../runtime-servers-page-context'
 import { openRemoteServerUpdateDialog } from '../updates/RemoteServerUpdateDialog'
 import { WslHostsSection } from '../../wsl/hosts/WslHostsSection'
@@ -257,9 +259,19 @@ export function RuntimeEnvironmentsPane({
         <RuntimeTailnetServersSection
           api={window.api.quiboTailnet}
           busy={isBusy}
-          onPaired={(server, pairingUrl) =>
-            addEnvironment(false, { name: server.name, pairingCode: pairingUrl })
-          }
+          onPaired={async (server, pairingUrl) => {
+            if (!pairingUrlTargetsPeer(pairingUrl, server.ip)) {
+              toast.error(
+                t(
+                  'auto.components.settings.tailnet.wrongAddress',
+                  '{{value0}} returned a link for a different address.',
+                  { value0: server.name }
+                )
+              )
+              return false
+            }
+            return addEnvironment(false, { name: server.name, pairingCode: pairingUrl })
+          }}
         />
       ) : null}
 

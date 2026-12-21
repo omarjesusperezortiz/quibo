@@ -85,7 +85,9 @@ export type PairingAdminRpcContext = {
     params: PairingCreateOfferParams,
     createdByDeviceId?: string,
     /** The desktop installation whose terminal asked: the phone that pairs is named by it. */
-    createdByClientInstanceId?: string
+    createdByClientInstanceId?: string,
+    /** In-process callers only: unredeemed offers expire after this long. */
+    offerTtlMs?: number
   ): Promise<PairingCreateOfferResult>
   listDevices(): PairingListDevicesResult
   revokeDevice(deviceId: string): PairingRevokeDeviceResult
