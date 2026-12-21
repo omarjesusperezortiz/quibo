@@ -14,7 +14,8 @@ import {
 import { writeDefinitions } from '../orca/definition-files'
 import { deliverRun, unconfirmedRun } from '../orca/deliver-branch'
 import { createSessionRecords, type SessionRecord } from '../orca/session-records'
-import { promptFor, ticketBranch, ticketSlug, toSession } from '../orca/session-view'
+import { ticketBranch, ticketSlug, toSession } from '../orca/session-view'
+import { preparedPrompt } from '../orca/workspace-dependencies'
 import { cleanupSession } from './cleanup-session'
 import { readClaudeReport, type RunReport } from './claude-transcript'
 import { createHerdrCli, type AgentRow, type HerdrExec } from './herdr-cli'
@@ -135,6 +136,7 @@ export function createHerdrRunnerWith(
         }
       }
     }
+    const prompt = await preparedPrompt(exec, request, { path })
     await writeDefinitions(path, await context.definitions.enabled())
 
     const id = sessionId(request)
@@ -143,7 +145,7 @@ export function createHerdrRunnerWith(
     const paneId = made.root_pane.pane_id
     try {
       await cli.startAgent(name, options.agent, paneId)
-      await cli.prompt(name, promptFor(request))
+      await cli.prompt(name, prompt)
     } catch (error) {
       // An agent left without its prompt would sit there as if it had finished.
       await cli.closePane(paneId)
