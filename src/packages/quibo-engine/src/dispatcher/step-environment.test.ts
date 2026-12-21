@@ -1,17 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import type { EngineContext, RunEnvironment, RunRequest, RunnerHost } from '../contracts'
+import type { EngineContext, RunRequest, RunnerHost } from '../contracts'
 import { withStepEnvironments } from './step-environment'
 
+type RunEnvironment = NonNullable<RunRequest['environment']>
+
 const environmentFor = (stepName: string): RunEnvironment => ({
-  id: `env-${stepName}`,
-  name: stepName,
-  access: 'private',
+  environment: stepName,
+  connections: [],
+  access: 'read-write',
   secrets: { [`${stepName}_KEY`]: stepName }
 })
 
 function setup() {
   const scopes: unknown[] = []
   const started: RunRequest[] = []
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: partial fake of only the members the wrapper reads
   const context = {
     workflows: {
       get: async () => ({ steps: [{ name: 'plan' }, { name: 'build' }, { name: 'review' }] })
@@ -23,6 +26,7 @@ function setup() {
       }
     }
   } as unknown as EngineContext
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: partial fake of only the members the wrapper reads
   const runner = {
     start: async (request: RunRequest) => {
       started.push(request)
@@ -30,6 +34,7 @@ function setup() {
     }
   } as unknown as RunnerHost
   const request = (stepName: string, memberId?: string | null) =>
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: partial fake of only the members the wrapper reads
     ({
       ticket: { id: 't1', workflowName: 'flow' },
       step: { name: stepName },
