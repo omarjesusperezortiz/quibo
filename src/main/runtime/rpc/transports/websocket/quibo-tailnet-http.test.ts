@@ -1,5 +1,4 @@
 import { createServer, request, type Server } from 'node:http'
-import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it } from 'vitest'
 import { isTailnetIPv4, tailnetPairingVerdict } from '../../../../quibo-tailnet/tailnet-discovery'
 import { createQuiboTailnetHttpHandler, type QuiboTailnetHttpOptions } from './quibo-tailnet-http'
@@ -28,7 +27,8 @@ async function post(
     }
   })
   await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve))
-  const { port } = server.address() as AddressInfo
+  const address = server.address()
+  const port = address && typeof address === 'object' ? address.port : 0
   return await new Promise<{ code: number; body: Record<string, unknown> }>((resolve, reject) => {
     const outgoing = request(
       { host: '127.0.0.1', port, path: '/quibo/tailnet/pair-request', method: 'POST', headers },

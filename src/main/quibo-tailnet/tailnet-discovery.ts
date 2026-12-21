@@ -36,7 +36,7 @@ export type DiscoveredQuibo = QuiboTailnetServer
 export type TailnetPairResult = QuiboTailnetPairResult
 
 /** True only for Tailscale's CGNAT range 100.64.0.0/10, IPv4-mapped forms included. */
-export function isTailnetIPv4(address: string | undefined | null): boolean {
+export function isTailnetIPv4(address: string | undefined | null): address is string {
   if (!address) {
     return false
   }
@@ -57,7 +57,7 @@ export function normalizeTailnetIPv4(address: string): string {
 }
 
 function record(value: unknown): Record<string, unknown> {
-  return value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
+  return value && typeof value === 'object' ? Object.fromEntries(Object.entries(value)) : {}
 }
 
 function str(value: unknown): string {
@@ -152,7 +152,7 @@ export async function runTailscaleJson(args: string[]): Promise<unknown> {
     } catch (error) {
       lastError = error
       // A missing binary moves to the next candidate; a real failure from tailscale stops here.
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) {
         throw error
       }
     }

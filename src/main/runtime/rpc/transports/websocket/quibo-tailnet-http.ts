@@ -148,8 +148,12 @@ export function createQuiboTailnetHttpHandler(options: QuiboTailnetHttpOptions):
     const raw = await readBody(request)
     let deviceName = 'Unnamed device'
     try {
+      const parsed: unknown = JSON.parse(raw ?? '')
+      if (parsed === null) {
+        throw new Error('null body')
+      }
       deviceName = sanitizeDeviceName(
-        (JSON.parse(raw ?? '') as { deviceName?: unknown }).deviceName
+        typeof parsed === 'object' && 'deviceName' in parsed ? parsed.deviceName : undefined
       )
     } catch {
       reply(response, 400, { status: 'unavailable', message: 'Malformed request.' })
@@ -230,7 +234,7 @@ export function createQuiboTailnetHttpHandler(options: QuiboTailnetHttpOptions):
       return true
     }
     if (path === QUIBO_TAILNET_PAIR_PATH && request.method === 'POST') {
-      void handlePair(request, response, normalizeTailnetIPv4(source as string)).catch(() => {
+      void handlePair(request, response, normalizeTailnetIPv4(source)).catch(() => {
         if (!response.headersSent) {
           reply(response, 500, { status: 'unavailable' })
         }
