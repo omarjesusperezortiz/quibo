@@ -1,3 +1,4 @@
+import { assertNoOrcaCloud, type OrcaProfileCloudStatus } from './cloud-guard'
 import type { OrgProfileRegistry } from './profile-registry'
 import { assertOrcaPermission } from './rbac'
 import {
@@ -15,6 +16,9 @@ export type OrcaAdapterOptions = {
   readonly transport: OrcaRpcTransport
   readonly onAudit?: (entry: OrcaAuditEntry) => void
   readonly now?: () => Date
+  readonly getProfileCloudStatus?: (
+    profileId: string
+  ) => Promise<OrcaProfileCloudStatus> | OrcaProfileCloudStatus
 }
 
 export type OrcaAdapter = {
@@ -72,7 +76,7 @@ export type OrcaAdapter = {
 }
 
 export function createOrcaAdapter(options: OrcaAdapterOptions): OrcaAdapter {
-  const { registry, transport, onAudit } = options
+  const { registry, transport, onAudit, getProfileCloudStatus } = options
   const now = options.now ?? (() => new Date())
 
   async function invoke<TResult>(
@@ -86,6 +90,9 @@ export function createOrcaAdapter(options: OrcaAdapterOptions): OrcaAdapter {
     const profile = registry.resolve(orgId)
     try {
       assertOrcaPermission({ caller, targetOrgId: orgId, operation, gate })
+      if (getProfileCloudStatus) {
+        assertNoOrcaCloud(await getProfileCloudStatus(profile.profileId))
+      }
     } catch (error) {
       onAudit?.({
         at: now().toISOString(),

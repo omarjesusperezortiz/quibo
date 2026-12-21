@@ -21,3 +21,9 @@ export {
   type WebSocketTransportOptions
 } from './transport'
 export { createOrcaAdapter, type OrcaAdapter, type OrcaAdapterOptions } from './adapter'
+export {
+  ORCA_CLOUD_CONNECTORS,
+  ORCA_DIRECT_CONNECTORS,
+  assertNoOrcaCloud,
+  type OrcaProfileCloudStatus
+} from './cloud-guard'

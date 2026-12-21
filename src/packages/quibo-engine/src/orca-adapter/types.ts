@@ -82,6 +82,7 @@ export type OrcaAdapterErrorCode =
   | 'FORBIDDEN_CROSS_ORG'
   | 'FORBIDDEN_ROLE'
   | 'SIGNED_APPROVAL_REQUIRED'
+  | 'ORCA_CLOUD_FORBIDDEN'
   | 'TRANSPORT_ERROR'
 
 export class OrcaAdapterError extends Error {
