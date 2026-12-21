@@ -229,6 +229,9 @@ export function QuiboShell({
   ])
 
   const agentsVisible = !state.orgsError && state.section === 'agents'
+  // Why: readiness marker for the CDP smoke; busy until the active org's snapshot has loaded.
+  const orgDataBusy =
+    !state.orgsError && (state.orgsLoading || (Boolean(state.activeOrg) && !state.snapshot))
 
   // Keep the underlying workspace view in sync so Terminal sees clean hidden -> visible transitions.
   useEffect(() => {
@@ -288,6 +291,7 @@ export function QuiboShell({
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <QuiboOrgRail
           orgs={state.orgs}
+          loading={state.orgsLoading && !state.orgsError}
           activeOrgName={state.activeOrg?.name ?? null}
           onSelectOrg={(name) => {
             state.selectOrg(name)
@@ -317,10 +321,14 @@ export function QuiboShell({
 
         <main
           data-workspace-shell-content=""
+          aria-busy={orgDataBusy || undefined}
           className="flex min-w-0 flex-1 flex-col overflow-hidden bg-[#0b0b0c]"
         >
           {state.orgsError ? (
-            <div className="m-6 rounded-[10px] border border-[#232327] bg-[#131316] p-6">
+            <div
+              data-quibo-orgs-error=""
+              className="m-6 rounded-[10px] border border-[#232327] bg-[#131316] p-6"
+            >
               <div className="text-[14px] font-semibold text-[#ececef]">
                 Could not reach {state.activeComputer.label}
               </div>
