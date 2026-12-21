@@ -34,12 +34,50 @@ function app_realpath() {
 
 APP_PATH="$(app_realpath "${BASH_SOURCE[0]}")"
 if [ -z "$APP_PATH" ]; then
-	echo "Unable to determine Orca.app path from symlink: ${BASH_SOURCE[0]}"
+	echo "Unable to determine Quibo.app path from symlink: ${BASH_SOURCE[0]}"
 	exit 1
 fi
 
 CONTENTS="$APP_PATH/Contents"
-ELECTRON="$CONTENTS/MacOS/Orca"
+
+# The bundle executable follows productName (Quibo), not the upstream Orca name; read it from Info.plist.
+function bundle_executable() {
+	local line found=0 remaining=512
+	REPLY=
+	[ -r "$CONTENTS/Info.plist" ] || return 1
+	while IFS= read -r line; do
+		[ "$remaining" -gt 0 ] || return 1
+		remaining=$((remaining - 1))
+		if [[ $line == *"<key>CFBundleExecutable</key>"* ]]; then
+			found=1
+			line=${line#*</key>}
+		fi
+		if [ "$found" -eq 1 ]; then
+			if [[ $line =~ \<string\>([^/\<]+)\</string\> ]]; then
+				REPLY=${BASH_REMATCH[1]}
+				return 0
+			fi
+			[[ $line =~ ^[[:space:]]*$ ]] || return 1
+		fi
+	done < "$CONTENTS/Info.plist"
+	return 1
+}
+
+ELECTRON=""
+if bundle_executable && [ -x "$CONTENTS/MacOS/$REPLY" ]; then
+	ELECTRON="$CONTENTS/MacOS/$REPLY"
+else
+	for CANDIDATE in Quibo Orca; do
+		if [ -x "$CONTENTS/MacOS/$CANDIDATE" ]; then
+			ELECTRON="$CONTENTS/MacOS/$CANDIDATE"
+			break
+		fi
+	done
+fi
+if [ -z "$ELECTRON" ]; then
+	echo "Unable to find the Quibo executable in $CONTENTS/MacOS"
+	exit 1
+fi
 CLI="$CONTENTS/Resources/app.asar.unpacked/out/cli/index.js"
 
 export ORCA_NODE_OPTIONS="${NODE_OPTIONS-}"

@@ -359,7 +359,8 @@ const ORCA_MAC_TEAM_ID = '6CX3WHS9HZ'
 module.exports = {
   appId,
   productName: 'Quibo',
-  protocols: [{ name: 'Quibo', schemes: ['orca'] }],
+  // quibo:// is primary; orca:// stays registered so Orca Cloud connect trips (OAuth) and older links still return here.
+  protocols: [{ name: 'Quibo', schemes: ['quibo', 'orca'] }],
   releaseInfo: createUpdateManifestReleaseInfo(),
   toolsets: { appimage: '1.0.3' },
   // Temporary while on SignPath quota: omit the INTEGRITY/ELECTRONASAR resource from Orca.exe
@@ -1030,7 +1031,12 @@ module.exports = {
       ...createPlatformRustHelperResources('darwin'),
       ...createPackagedRuntimeNodeModuleResources('darwin'),
       {
-        from: 'resources/darwin/bin/orca',
+        from: 'resources/darwin/bin/quibo',
+        to: 'bin/quibo'
+      },
+      // In-bundle alias only: Quibo's own terminals and agent prompts still run bare `orca`; the installed shell command is `quibo`.
+      {
+        from: 'resources/darwin/bin/quibo',
         to: 'bin/orca'
       },
       {
@@ -1093,7 +1099,7 @@ module.exports = {
   linux: {
     // No document MIME types: registering a handler for a subtype no other app claims (like text/markdown on stock GNOME)
     // makes Orca the double-click default because GLib picks the first registered handler before parent-type defaults (#33916).
-    // The orca:// scheme still registers via `protocols`.
+    // The quibo:// (and legacy orca://) schemes still register via `protocols`.
     // Avoid GNOME Orca’s orca package and /usr/bin/orca names.
     executableName: 'orca-ide',
     // Keep the desktop filename aligned with Electron's Wayland app_id and X11 WM_CLASS (#29171).

@@ -7,6 +7,7 @@ import { PAIRING_INPUT_MAX_CHARACTERS } from '../../../../shared/remote-runtime/
 import type { DeviceScope } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { classifyRuntimeHostRePair } from '../../../../shared/remote-runtime/host-status/runtime-host-pairing-identity'
 import type { StoredWebRuntimeEnvironment } from './web-runtime-environment'
+import { hasAppUrlPrefix, indexOfAppUrl, isAppUrlProtocol } from '../../../../shared/app-url-scheme'
 
 type SavedServerIdentity = Pick<StoredWebRuntimeEnvironment, 'hostDescriptor'> & {
   endpoints: readonly Pick<
@@ -43,7 +44,7 @@ export function parseWebPairingInput(input: string): WebPairingOffer | null {
   }
 
   try {
-    if (trimmed.toLowerCase().startsWith('orca://')) {
+    if (hasAppUrlPrefix(trimmed)) {
       const code = extractPairingCodeFromUrl(trimmed)
       return code ? decodePairingPayload(code) : null
     }
@@ -71,7 +72,7 @@ export function readPairingInputFromLocation(
   if (!hash) {
     return null
   }
-  if (hash.startsWith('orca://pair')) {
+  if (indexOfAppUrl(hash.toLowerCase(), 'pair') === 0) {
     return hash
   }
   const hashParams = new URLSearchParams(hash)
@@ -179,9 +180,9 @@ function extractPairingCodeFromUrl(url: string): string | null {
   } catch {
     return null
   }
-  // Why: prefix checks accepted routes like `orca://pairing?...`; only the
+  // Why: prefix checks accepted routes like `quibo://pairing?...`; only the
   // pairing deep-link host may carry runtime auth material.
-  if (parsed.protocol !== 'orca:' || parsed.hostname !== 'pair') {
+  if (!isAppUrlProtocol(parsed.protocol) || parsed.hostname !== 'pair') {
     return null
   }
   if (parsed.pathname !== '' && parsed.pathname !== '/') {

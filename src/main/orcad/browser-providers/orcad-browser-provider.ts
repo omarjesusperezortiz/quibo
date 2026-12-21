@@ -95,6 +95,8 @@ export function installedElectronCandidates(
   const joinPath = platform === 'win32' ? win32.join : posix.join
   if (platform === 'darwin') {
     return [
+      '/Applications/Quibo.app/Contents/MacOS/Quibo',
+      joinPath(homePath, 'Applications', 'Quibo.app', 'Contents', 'MacOS', 'Quibo'),
       '/Applications/Orca.app/Contents/MacOS/Orca',
       joinPath(homePath, 'Applications', 'Orca.app', 'Contents', 'MacOS', 'Orca')
     ]

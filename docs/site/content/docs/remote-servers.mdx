@@ -76,6 +76,14 @@ On the computer that should keep the sessions running:
 
 If the Tailscale address is missing, confirm Tailscale is connected and click the refresh button beside **Address**.
 
+To keep the server's runtime reachable only over the tailnet, launch Quibo on the server with
+`QUIBO_RUNTIME_BIND_HOST` set to its Tailscale address. On a Mac, run
+`launchctl setenv QUIBO_RUNTIME_BIND_HOST "$(tailscale ip -4)"` and then restart Quibo. The runtime then listens on that address
+only, and access links advertise it. The value must be a literal Tailscale address
+(`100.64.0.0/10` or `fd7a:115c:a1e0::/48`) or loopback. Quibo refuses `0.0.0.0`, `::` and any other
+address, and keeps the runtime on loopback. Clients still need an access link: binding to the tailnet
+does not skip pairing.
+
 <ImagePlaceholder
   src="/docs/remote-server-share-desktop.png"
   caption="Share an Orca desktop runtime with another client over a private network."

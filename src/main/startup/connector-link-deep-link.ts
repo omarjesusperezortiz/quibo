@@ -2,6 +2,7 @@
 // src/shared because it checks the result against the cloud contract, which the CLI build cannot reach.
 import { CONNECTOR_CONNECT_CODE_PATTERN } from '../../../cloud/packages/connector-contract/src/connect-messages'
 import { parseConnectorLinkUrl, type ConnectorLinkDeepLink } from '../../shared/bot-deep-link'
+import { APP_URL_PREFIX } from '../../shared/app-url-scheme'
 
 export function parseConnectorLinkDeepLink(value: string): ConnectorLinkDeepLink | null {
   const link = parseConnectorLinkUrl(value)
@@ -9,5 +10,5 @@ export function parseConnectorLinkDeepLink(value: string): ConnectorLinkDeepLink
 }
 
 export function formatConnectorLinkDeepLink({ source, token }: ConnectorLinkDeepLink): string {
-  return `orca://${source}/link?t=${encodeURIComponent(token)}`
+  return `${APP_URL_PREFIX}${source}/link?t=${encodeURIComponent(token)}`
 }

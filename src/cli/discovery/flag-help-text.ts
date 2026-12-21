@@ -22,7 +22,7 @@ export const FLAG_HELP_TEXT: Record<string, string> = {
   environment:
     "--environment <selector> Run against a saved paired Quibo server (id or name), a WSL host it relays (the `relayed-wsl:` selector `orca host list --include-wsl` prints), or `local` for this machine's own Quibo over ORCA_ENVIRONMENT/ORCA_PAIRING_CODE; terminal handles belong to the server that issued them",
   'pairing-code':
-    '--pairing-code <code>  Run against a remote Quibo server using an orca://pair?... code',
+    '--pairing-code <code>  Run against a remote Quibo server using an quibo://pair?... code',
   'element-index': '--element-index <n>   Element index from get-app-state',
   title: '--title <text>         Custom title for the terminal tab (omit to reset)',
   enter: '--enter                Append Enter after sending text',

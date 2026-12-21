@@ -19,7 +19,7 @@ function runLauncherWithoutWrites(minimumSystemVersion) {
   for (const file of [launcher, electron, agents]) {
     mkdirSync(dirname(file), { recursive: true })
   }
-  copyFileSync('resources/darwin/bin/orca', launcher)
+  copyFileSync('resources/darwin/bin/quibo', launcher)
   writeFileSync(electron, '#!/bin/sh\necho electron\n', { mode: 0o755 })
   writeFileSync(agents, '#!/bin/sh\necho agents\n', { mode: 0o755 })
   writeFileSync(

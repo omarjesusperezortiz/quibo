@@ -15,7 +15,8 @@ import {
 import { resolveGenerationStableLauncherPath } from '../appimage/appimage-generation-stable-launcher'
 import {
   getBundledLauncherPath,
-  LINUX_CLI_COMMAND_NAME
+  LINUX_CLI_COMMAND_NAME,
+  MAC_CLI_COMMAND_NAME
 } from '../packaged-assets/bundled-cli-launcher-path'
 import { DEFAULT_MAC_COMMAND_PATH, DEV_COMMAND_NAME } from './cli-install-constants'
 import { ensureDevLauncher } from '../launchers/cli-dev-launcher'
@@ -71,7 +72,10 @@ export abstract class CliInstallLocation {
       // Why: development builds must not claim the production shell command.
       return DEV_COMMAND_NAME
     }
-    return this.platform === 'linux' ? LINUX_CLI_COMMAND_NAME : 'orca'
+    if (this.platform === 'linux') {
+      return LINUX_CLI_COMMAND_NAME
+    }
+    return this.platform === 'darwin' ? MAC_CLI_COMMAND_NAME : 'orca'
   }
 
   constructor(options: CliInstallerOptions = {}) {
@@ -92,7 +96,7 @@ export abstract class CliInstallLocation {
     const candidateMacPath = options.defaultMacCommandPath ?? DEFAULT_MAC_COMMAND_PATH
     this.macCommandPath = existsSync(dirname(candidateMacPath))
       ? candidateMacPath
-      : join(this.homePath, '.local', 'bin', 'orca')
+      : join(this.homePath, '.local', 'bin', MAC_CLI_COMMAND_NAME)
     this.privilegedRunner = options.privilegedRunner ?? runMacPrivilegedCommand
     this.userPathReader = options.userPathReader ?? readWindowsUserPathRegistry
     this.userPathMutationReader =
