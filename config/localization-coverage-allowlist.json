@@ -650,5 +650,19 @@
     "text": "Mobile",
     "dynamic": false,
     "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/quibo-sidebars/RightBar.tsx",
+    "kind": "jsx-attribute:aria-label",
+    "text": "Details",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/quibo-sidebars/RightBar.tsx",
+    "kind": "jsx-attribute:aria-label",
+    "text": "Close details",
+    "dynamic": false,
+    "count": 1
   }
 ]
