@@ -22391,20 +22391,26 @@ function createTransitionAdapter(daemon, legacy) {
 import { isAbsolute } from "node:path";
 var TTL_MS = 6e4;
 var TIMEOUT_MS = 5e3;
-function createRemoteReader({ run = runProcess, now = Date.now } = {}) {
+function ttlCache(now) {
   const cache = /* @__PURE__ */ new Map();
-  function cached2(key, load) {
+  return (key, load) => {
     for (const [stale, { at }] of cache) {
       if (now() - at >= TTL_MS) {
         cache.delete(stale);
       }
     }
-    const value = cache.get(key)?.value ?? load();
-    if (!cache.has(key)) {
-      cache.set(key, { at: now(), value });
+    const hit = cache.get(key);
+    if (hit) {
+      return hit.value;
     }
+    const value = load();
+    cache.set(key, { at: now(), value });
     return value;
-  }
+  };
+}
+function createRemoteReader({ run = runProcess, now = Date.now } = {}) {
+  const folders = ttlCache(now);
+  const repoMaps = ttlCache(now);
   async function readOrigin(folder) {
     try {
       const result = await run({
@@ -22418,14 +22424,17 @@ function createRemoteReader({ run = runProcess, now = Date.now } = {}) {
       return null;
     }
   }
-  const origin = async (folder) => isAbsolute(folder) ? cached2(`folder ${folder}`, () => readOrigin(folder)) : null;
+  const origin = async (folder) => isAbsolute(folder) ? folders(folder, () => readOrigin(folder)) : null;
   return {
     /** Remote URL by pane id, for seat-named workers whose folder has one. */
     async agents(agents, repoRemotes) {
       const found = await Promise.all(
         agents.filter((agent) => agent.name && parseWorkerName(agent.name)).map(async ({ paneId: paneId2, seatId, cwd, host }) => {
           if (host && host !== "local") {
-            const repos = await cached2("repos", () => repoRemotes().catch(() => /* @__PURE__ */ new Map()));
+            const repos = await repoMaps(
+              "repos",
+              () => repoRemotes().catch(() => /* @__PURE__ */ new Map())
+            );
             return [paneId2, repos.get(seatId.split("::")[0]) ?? null];
           }
           return [paneId2, cwd ? await origin(cwd) : null];

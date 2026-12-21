@@ -9,22 +9,28 @@ const TIMEOUT_MS = 5_000
 
 export type RemoteReaderOptions = { run?: typeof runProcess; now?: () => number }
 
-/** Reads git remotes for the worker list; answers are kept for a minute, as panels poll. */
-export function createRemoteReader({ run = runProcess, now = Date.now }: RemoteReaderOptions = {}) {
-  const cache = new Map<string, { at: number; value: Promise<unknown> }>()
-
-  function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
+function ttlCache<T>(now: () => number): (key: string, load: () => Promise<T>) => Promise<T> {
+  const cache = new Map<string, { at: number; value: Promise<T> }>()
+  return (key, load) => {
     for (const [stale, { at }] of cache) {
       if (now() - at >= TTL_MS) {
         cache.delete(stale)
       }
     }
-    const value = (cache.get(key)?.value as Promise<T> | undefined) ?? load()
-    if (!cache.has(key)) {
-      cache.set(key, { at: now(), value })
+    const hit = cache.get(key)
+    if (hit) {
+      return hit.value
     }
+    const value = load()
+    cache.set(key, { at: now(), value })
     return value
   }
+}
+
+/** Reads git remotes for the worker list; answers are kept for a minute, as panels poll. */
+export function createRemoteReader({ run = runProcess, now = Date.now }: RemoteReaderOptions = {}) {
+  const folders = ttlCache<string | null>(now)
+  const repoMaps = ttlCache<ReadonlyMap<string, string>>(now)
 
   async function readOrigin(folder: string): Promise<string | null> {
     try {
@@ -41,7 +47,7 @@ export function createRemoteReader({ run = runProcess, now = Date.now }: RemoteR
   }
 
   const origin = async (folder: string): Promise<string | null> =>
-    isAbsolute(folder) ? cached(`folder ${folder}`, () => readOrigin(folder)) : null
+    isAbsolute(folder) ? folders(folder, () => readOrigin(folder)) : null
 
   return {
     /** Remote URL by pane id, for seat-named workers whose folder has one. */
@@ -55,7 +61,9 @@ export function createRemoteReader({ run = runProcess, now = Date.now }: RemoteR
           .map(async ({ paneId, seatId, cwd, host }) => {
             // Why: the same path on this machine may be another repository, so git only runs for local panes.
             if (host && host !== 'local') {
-              const repos = await cached('repos', () => repoRemotes().catch(() => new Map()))
+              const repos = await repoMaps('repos', () =>
+                repoRemotes().catch(() => new Map<string, string>())
+              )
               return [paneId, repos.get(seatId.split('::')[0]) ?? null] as const
             }
             return [paneId, cwd ? await origin(cwd) : null] as const
