@@ -1,0 +1,5 @@
+# The stablyai/orca commit Quibo is synced to. Change it only on a sync branch (docs/quibo/UPSTREAM-SYNC.md).
+# ref: the upstream tag merged (main only for the first pin); orca_version: that tag, or the newest tag at or below commit.
+ref=main
+commit=53042fb6dba8f2fe69c26a8b87a530f85017f87b
+orca_version=1.4.316

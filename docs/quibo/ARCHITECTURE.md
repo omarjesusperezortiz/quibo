@@ -223,7 +223,7 @@ where core does know about Quibo include:
 | `config/`, `package.json`, `.github/workflows/quibo-ci.yml` | Bundling, type checks, branding, CI    |
 
 This table is not the full diff against upstream; branding and product changes are elsewhere.
-`config/scripts/quibo-core-guard.mjs` lists every file changed outside Quibo's folders.
+Every upstream file Quibo patches is listed, with the reason, in [`docs/UPSTREAM_PATCHES.md`](../UPSTREAM_PATCHES.md), checked by `config/scripts/quibo-core-guard.mjs` in CI.
 
 ## In the package but not wired into the app
 

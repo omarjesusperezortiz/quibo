@@ -55,8 +55,8 @@ run pnpm run ensure:electron-runtime
 
 if ((!dry_run)); then
   identity="$(node --input-type=module -e '
-    import { getLocalBuildIdentity } from "./config/scripts/desktop-distribution/macos/build-mac-local.mjs"
-    const { commit, version } = getLocalBuildIdentity()
+    import { getQuiboBuildIdentity } from "./config/scripts/quibo-upstream-base.mjs"
+    const { commit, version } = getQuiboBuildIdentity()
     console.log(commit, version)')"
   read -r ORCA_BUILD_COMMIT ORCA_LOCAL_BUILD_VERSION <<<"$identity"
   export ORCA_BUILD_COMMIT ORCA_LOCAL_BUILD_VERSION

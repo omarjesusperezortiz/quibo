@@ -30,7 +30,8 @@ plist_value() {
 }
 
 build_time() {
-  [[ "$1" =~ [-.]local\.([0-9]+)\. ]] && echo "${BASH_REMATCH[1]}"
+  # local.TIME: builds before the Quibo version scheme (Q-041).
+  [[ "$1" =~ [-.](local|quibo\.[0-9]+\.[0-9]+\.[0-9]+)\.([0-9]+)\. ]] && echo "${BASH_REMATCH[2]}"
 }
 
 # Only the main process: helpers and the terminal daemon outlive a normal quit.

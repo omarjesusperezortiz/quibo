@@ -10,9 +10,9 @@ export const orcaEngineRangeSchema = lazyZodSchema(() =>
     .regex(/^>=\d+\.\d+\.\d+$/, 'must be a ">=x.y.z" version range')
 )
 
-// Why: build-mac-local.mjs stamps `local.<ms>.<commit>` onto the version it builds; that marks
-// a local build of that version, not a prerelease below it.
-const LOCAL_BUILD_SUFFIX = /[-.]local\.\d+\.[0-9A-Za-z-]+$/
+// Why: build-mac-local.mjs stamps `local.<ms>.<commit>` onto the version it builds (Quibo builds
+// stamp `quibo.<x.y.z>.<ms>.<commit>`); that marks a local build of that version, not a prerelease below it.
+const LOCAL_BUILD_SUFFIX = /[-.](?:local|quibo\.\d+\.\d+\.\d+)\.\d+\.[0-9A-Za-z-]+$/
 
 /** v0 engines gate: supports the ">=x.y.z" grammar the schema enforces. A prerelease host
  *  (`1.5.0-rc.1`) ranks below its release, as in semver; build metadata (`+…`) and the local

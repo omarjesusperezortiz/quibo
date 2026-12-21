@@ -34,6 +34,6 @@ Code and test conflicts:
 
 ## Core-touch guard
 
-`node config/scripts/quibo-core-guard.mjs [upstream-ref]` lists committed changes since the merge base that fall outside `src/packages/quibo`, `docs/quibo` and the Quibo plugins. It reports only and does not fail a build.
+`node config/scripts/quibo-core-guard.mjs` (at the time: `[upstream-ref]`, report only) listed committed changes since the merge base outside Quibo paths. It now measures from `UPSTREAM_BASE` and CI fails on ledger drift; see [UPSTREAM_PATCHES.md](../UPSTREAM_PATCHES.md).
 
 At the dry-run commit it listed 2543 changed upstream files and 47 added files. Most come from the rebrand commit `a8801816bdf` (2397 files).

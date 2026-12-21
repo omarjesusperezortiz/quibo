@@ -107,7 +107,10 @@ main() {
 
   local version
   version="$(awk '$1 == "version:" { print $2; exit }' dist/latest-mac.yml)"
-  [[ "$version" == *-local.*".${head:0:12}" ]] || die "dist/latest-mac.yml is not a build of ${head:0:12}."
+  [[ "$version" == *-quibo.*".${head:0:12}" ]] || die "dist/latest-mac.yml is not a build of ${head:0:12}."
+  local quibo_version orca_version
+  quibo_version="$(<QUIBO_VERSION)"
+  orca_version="$(awk -F= '$1 == "orca_version" { print $2 }' UPSTREAM_BASE)"
   local zip="dist/Quibo-$version-arm64-mac.zip"
   local assets=("$zip" "$zip.blockmap" dist/orca-macos-arm64.dmg dist/orca-macos-arm64.dmg.blockmap dist/latest-mac.yml)
   local asset
@@ -115,7 +118,8 @@ main() {
     [[ -f "$asset" ]] || die "missing $asset."
   done
   run gh release create "v$version" "${assets[@]}" -R "$repo" --target "$head" \
-    --title "Quibo $version" --notes "Unsigned arm64 build of $head." --latest
+    --title "Quibo $quibo_version (${head:0:12}, Orca $orca_version base)" \
+    --notes "Unsigned arm64 build of $head. App version $version." --latest
 }
 
 main "$@"; exit

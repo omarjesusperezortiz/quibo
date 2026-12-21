@@ -204,8 +204,14 @@ For other problems, see [Common errors](ENGINE-SETUP.md#common-errors).
 
 A release is a build of `main` that the Mac mini publishes to
 [GitHub](https://github.com/omarjesusperezortiz/quibo/releases). Each one is tagged
-`vVERSION-local.TIME.COMMIT`, such as `v1.4.214-local.1797772669684.15ef59b748d3`. `TIME` is when the
-build started, so a later build always counts as newer, even from the same commit.
+`vORCA-quibo.QUIBO.TIME.COMMIT`, such as `v1.4.316-quibo.0.1.0.1797847935747.a144d82f0dd2`, and titled
+`Quibo QUIBO (COMMIT, Orca ORCA base)`. `QUIBO` is the Quibo release in [`QUIBO_VERSION`](../../QUIBO_VERSION);
+`ORCA` is the upstream release Quibo is built on, from [`UPSTREAM_BASE`](../../UPSTREAM_BASE). `TIME` is when
+the build started, so a later build always counts as newer, even from the same commit. Releases before
+Quibo 0.1.0 are tagged `v1.4.214-local.TIME.COMMIT`.
+
+The Orca part stays first because plugins declare the Orca version they need and the updater orders
+by it. The About window shows the Quibo release first.
 
 Both Macs need the GitHub CLI, signed in once: `brew install gh`, then `gh auth login`.
 

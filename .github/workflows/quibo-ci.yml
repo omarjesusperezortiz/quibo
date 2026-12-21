@@ -14,6 +14,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  upstream-ledger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      # Diffs two trees, so a shallow clone plus the pinned upstream commit is enough.
+      - name: Upstream patch ledger
+        run: |
+          base=$(awk -F= '$1 == "commit" { print $2 }' UPSTREAM_BASE)
+          git cat-file -e "$base^{commit}" 2>/dev/null ||
+            git fetch --no-tags --depth=1 https://github.com/stablyai/orca.git "$base"
+          node config/scripts/quibo-core-guard.mjs --check
+
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 30

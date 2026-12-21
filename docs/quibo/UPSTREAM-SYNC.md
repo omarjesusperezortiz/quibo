@@ -15,16 +15,28 @@ git config rerere.enabled true        # remembers your conflict resolutions
 git config merge.conflictStyle zdiff3 # shows the common ancestor in conflicts
 ```
 
-## 2. Merge
+## 2. Merge an upstream tag
+
+Quibo is pinned to one upstream commit, recorded in [`UPSTREAM_BASE`](../../UPSTREAM_BASE). Sync only to an upstream release tag, never to `upstream/main`, and only on a sync branch. The first pin (Orca `main@53042fb6dba8`, Q-041) is the one exception.
 
 ```sh
-git fetch origin && git fetch upstream
-git switch -c sync/upstream-$(date +%F) origin/main
-git merge --no-ff upstream/main
+git fetch origin && git fetch upstream --tags
+git tag -l 'v*' --sort=-v:refname | head -5   # pick the release, e.g. v1.4.320
+TAG=v1.4.320
+git switch -c sync/orca-$TAG origin/main
+git merge --no-ff "$TAG"
 git diff --name-only --diff-filter=U  # conflicted files
 ```
 
-Merge, never rebase or cherry-pick.
+Merge, never rebase or cherry-pick. After the merge commit, move the pin in the same branch:
+
+```sh
+sed -i '' -e "s/^ref=.*/ref=$TAG/" \
+  -e "s/^commit=.*/commit=$(git rev-parse "$TAG^{commit}")/" \
+  -e "s/^orca_version=.*/orca_version=${TAG#v}/" UPSTREAM_BASE
+```
+
+`orca_version` becomes the first part of every Quibo build version (`1.4.320-quibo.0.1.0.TIME.COMMIT`), so plugins that need a newer Orca start loading. Bump [`QUIBO_VERSION`](../../QUIBO_VERSION) separately, when Quibo itself releases.
 
 ## 3. Resolve conflicts
 
@@ -44,7 +56,11 @@ Then `git add` the resolved files and `git commit`.
 
 ## 4. Verify
 
-A clean merge can still bring back the Orca name or a new call to an upstream service. Review these:
+Do every step. A sync is not done until the app has been run for real: the userData rename in #340 passed type checks and broke the `orca` CLI (#37) and the engine's `orca` runner (#39).
+
+### Review what upstream brought in
+
+A clean merge can still bring back the Orca name or a new call to an upstream service.
 
 ```sh
 # New "Orca" text and new upstream URLs
@@ -52,19 +68,31 @@ git diff HEAD^1 HEAD -- src/renderer/src/i18n/locales/en.json | grep -E '^\+.*Or
 git diff -U0 HEAD^1 HEAD -- src ':!*.test.*' | grep -E '^\+.*(stablyai|onorca)'
 # New or changed workflows, which may run on the fork
 git diff --stat HEAD^1 HEAD -- .github/workflows
-# Fork changes outside Quibo-owned paths (report only, never fails)
-node config/scripts/quibo-core-guard.mjs upstream/main
 ```
 
-The guard already listed 2543 changed upstream files at the dry-run, mostly from the rebrand. Compare with the previous run and explain new entries; don't expect zero.
+### Update the patch ledger
 
 ```sh
-pnpm install
-pnpm tc:node && pnpm tc:web && pnpm tc:cli
-pnpm check:changed
+node config/scripts/quibo-core-guard.mjs --write-ledger
+node config/scripts/quibo-core-guard.mjs --check
 ```
 
-Then launch the dev build with `ORCA_BACKGROUND_LAUNCH=1` and check over CDP that the Quibo panels load and the updater does not offer an upstream release.
+Read the [ledger](../UPSTREAM_PATCHES.md) diff: a row that disappeared means upstream now does what Quibo patched in; a new row needs a real reason. Update the divergence table at the top with the new numbers.
+
+### Checklist
+
+- [ ] `pnpm install`
+- [ ] `pnpm tc:node && pnpm tc:web && pnpm tc:cli`
+- [ ] Full unit suite: `pnpm test` (the one time to run all of it locally; CI runs it too)
+- [ ] `pnpm --filter '@quibo/engine...' build` and the engine tests
+- [ ] `pnpm check:changed`
+- [ ] Build and install the app (`scripts/build-local-mac.sh`). About shows the new Orca base.
+- [ ] Dev build with `ORCA_BACKGROUND_LAUNCH=1`: over CDP the Quibo panels load and the updater does not offer an upstream release.
+- [ ] **`orca` CLI:** `which orca` prints a path, and `orca status --json` reports the running app and `orca worktree list` answers.
+- [ ] **Engine `orca` runner:** with `QUIBO_ENGINE_RUNNER=orca`, `quibo-engine status` is healthy and one canary ticket starts an agent in the app, which shows in the Workers tab.
+- [ ] **LH canary:** run one ET-99xx canary ticket end to end through the pipeline. Never real LH data.
+
+Write the results in the PR description, one line per box.
 
 ## 5. Open the PR
 
