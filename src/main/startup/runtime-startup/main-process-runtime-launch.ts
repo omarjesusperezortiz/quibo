@@ -33,6 +33,7 @@ import { installDesktopWindowOwnershipAdapter } from '../../window/ownership/des
 import { logStartupMilestone } from '../diagnostics/startup-diagnostics'
 import { scheduleAgentLaunchRecordWarmup } from '../agent-accounts/agent-launch-record-warmup'
 import { beginChatJournalStartup, chatJournalHostServing } from './chat-journal-startup'
+import { createDesktopTailnetPairingApprover } from '../../quibo-tailnet/desktop-tailnet-pairing-approver'
 
 type RuntimeService = NonNullable<typeof state.core.runtime>
 
@@ -142,6 +143,7 @@ function installRuntimeRpc(
       }
       sendToMainWindow('mobile:pairingNotification')
     })
+    runtimeRpc.setTailnetPairingApprover(createDesktopTailnetPairingApprover())
   }
   // Repeated direct-auth failures need a re-pairing explanation rather than silent nonconnection.
   runtimeRpc.setOnUnpairedDeviceAuthFailure(() => {

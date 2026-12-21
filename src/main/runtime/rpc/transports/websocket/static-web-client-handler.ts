@@ -27,7 +27,18 @@ export const answerWithoutWebClient: RequestListener = (_request, response) => {
   writeHttpStatus(response, 404)
 }
 
-export function createStaticWebClientHandler(staticRoot: string): RequestListener {
+/** Quibo: pre-auth routes (tailnet hello/pairing.request) answered first; true when handled. */
+export type PreAuthHttpHandler = (request: IncomingMessage, response: ServerResponse) => boolean
+
+export function createStaticWebClientHandler(
+  staticRoot: string | undefined,
+  preAuth?: PreAuthHttpHandler
+): RequestListener {
+  const answer = (listener: RequestListener): RequestListener =>
+    preAuth ? (req, res) => void (preAuth(req, res) || listener(req, res)) : listener
+  if (!staticRoot) {
+    return answer(answerWithoutWebClient)
+  }
   const resolvedRoot = resolve(staticRoot)
   let files: ReadonlySet<string> | undefined
   try {
@@ -35,14 +46,14 @@ export function createStaticWebClientHandler(staticRoot: string): RequestListene
   } catch (error) {
     // Damaged web installs must not disable the runtime server.
     console.warn(`[ws-transport] browser client disabled: ${String(error)}`)
-    return answerWithoutWebClient
+    return answer(answerWithoutWebClient)
   }
   if (basename(resolvedRoot) === 'renderer' && !files) {
-    return answerWithoutWebClient
+    return answer(answerWithoutWebClient)
   }
-  return (request, response) => {
+  return answer((request, response) => {
     void handleStaticRequest(resolvedRoot, files, request, response)
-  }
+  })
 }
 
 async function handleStaticRequest(

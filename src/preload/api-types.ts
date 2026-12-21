@@ -1,4 +1,8 @@
 import type {
+  TailnetDiscoveryResult,
+  TailnetPairingOutcome
+} from '../shared/quibo/tailnet-discovery/tailnet-pairing-contract'
+import type {
   AntigravityAccountsApi,
   ClaudeAccountsApi,
   CodexAccountsApi,
@@ -207,6 +211,11 @@ export type PreloadApi = {
   deepseekCredentials: DeepSeekCredentialsApi
   grokAccounts: GrokAccountsApi
   quiboProviders: QuiboProvidersApi
+  /** Desktop only: Tailscale peer discovery and one-click pairing. */
+  quiboTailnet?: {
+    discover: () => Promise<TailnetDiscoveryResult>
+    requestPairing: (args: { address: string; port: number }) => Promise<TailnetPairingOutcome>
+  }
   cursorAccounts: CursorAccountsApi
   copilotAccounts: CopilotAccountsApi
   ssh: SshApi

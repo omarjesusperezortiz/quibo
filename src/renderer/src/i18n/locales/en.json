@@ -16999,6 +16999,24 @@
         },
         "TaskSourceNotionSetup": {
           "connectTitle": "Connect Notion"
+        },
+        "tailnetDiscovery": {
+          "tailscaleMissing": "Install Tailscale on this computer to find your other Macs automatically.",
+          "tailscaleStopped": "Tailscale isn’t connected. Turn it on to find your other Macs.",
+          "readFailed": "Couldn’t read your tailnet. Paste a pairing link instead.",
+          "denied": "The other computer declined the pairing request.",
+          "expired": "Nobody approved the request in time. Try again.",
+          "unreachable": "Couldn’t reach that computer over Tailscale.",
+          "rateLimited": "Too many pairing requests. Wait a minute and try again.",
+          "pairFailed": "Pairing failed. Paste a pairing link instead.",
+          "waitingForApproval": "Waiting for someone on {{value0}} to approve…",
+          "paired": "Paired with {{value0}}.",
+          "title": "Found on your tailnet",
+          "rescan": "Search your tailnet again",
+          "scanning": "Looking for Quibo on your tailnet…",
+          "empty": "No other Quibo found. On the other Mac, set its runtime to listen on its Tailscale address.",
+          "needsApproval": "{{value0}} · needs approval on that computer",
+          "pair": "Pair"
         }
       },
       "right": {

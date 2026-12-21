@@ -22,6 +22,7 @@ import { RuntimeInstallServerDialog } from '../managed-servers/runtime-install-s
 import { RuntimeServerList } from '../server-rows/runtime-server-list'
 import { RuntimeServerListHeader } from '../server-rows/runtime-server-list-header'
 import { RuntimeShareComputerSection } from '../pairing/runtime-share-computer-section'
+import { TailnetDiscoverySection } from '../pairing/tailnet-discovery-section'
 import { useRuntimeServersPage } from '../runtime-servers-page-context'
 import { openRemoteServerUpdateDialog } from '../updates/RemoteServerUpdateDialog'
 import { WslHostsSection } from '../../wsl/hosts/WslHostsSection'
@@ -251,6 +252,8 @@ export function RuntimeEnvironmentsPane({
           onUseThisComputer={(trigger) => requestSwitch(LOCAL_RUNTIME_VALUE, trigger)}
         />
       </div>
+
+      <TailnetDiscoverySection environments={environments} onPaired={loadEnvironments} />
 
       {managedCatalog.loadFailed ? (
         <p className="text-xs text-destructive">

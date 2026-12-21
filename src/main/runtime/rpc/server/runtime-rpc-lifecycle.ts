@@ -41,8 +41,19 @@ import {
   loadHostDescriptor,
   publishHostDescriptor
 } from '../../hosts/platform-probe/host-descriptor'
+import {
+  createRuntimeTailnetPairingHandler,
+  type TailnetPairingApprover
+} from '../../../quibo-tailnet/runtime-tailnet-pairing'
 
 export class RuntimeRpcLifecycle extends RuntimeRpcWebSocketDispatch {
+  private tailnetPairingApprover: TailnetPairingApprover | null = null
+
+  // Why: only the desktop shell can ask its owner; headless serve denies anything not auto-approved.
+  setTailnetPairingApprover(approver: TailnetPairingApprover | null): void {
+    this.tailnetPairingApprover = approver
+  }
+
   async start(): Promise<void> {
     if (this.activeTransports.length > 0) {
       return
@@ -196,7 +207,12 @@ export class RuntimeRpcLifecycle extends RuntimeRpcWebSocketDispatch {
       ...(options.fallbackPort !== undefined ? { fallbackPort: options.fallbackPort } : {}),
       ...(options.preferPinnedPort ? { preferPinnedPort: true } : {}),
       ...(options.requirePinnedPort ? { requirePinnedPort: true } : {}),
-      fallbackLadder: wsFallbackPortLadder(this.wsPort)
+      fallbackLadder: wsFallbackPortLadder(this.wsPort),
+      preAuthHttpHandler: createRuntimeTailnetPairingHandler({
+        bindHost: options.host,
+        pairingAdmin: () => this.ownerPairingAdmin(),
+        approver: () => this.tailnetPairingApprover
+      })
     })
     const mobileSocketWiring = this.ensureMobileSocketWiring(deviceRegistry, e2eeKeypair)
     this.detachWebSocketWiring = mobileSocketWiring.attachTransport(wsTransport, (ws) =>
