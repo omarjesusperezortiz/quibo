@@ -20,7 +20,6 @@ type WelcomeAction = {
 
 // Shown when no organization is configured on the selected computer.
 export function QuiboNoOrgWelcome({
-  computerLabel,
   onCreateOrg,
   onJoinWithInvite,
   onConnectMachine
@@ -68,8 +67,8 @@ export function QuiboNoOrgWelcome({
           Welcome to Quibo
         </h1>
         <p className="mt-1.5 text-[13px] leading-relaxed text-[#a1a1aa]">
-          You are not part of any organization on {computerLabel} yet. Organizations hold your
-          tasks, agents and machines. Pick how you want to start.
+          You are not part of any organization yet. Organizations hold your tasks, agents and
+          machines. Pick how you want to start.
         </p>
         <div className="mt-6 flex flex-col gap-2.5">
           {actions.map((action) => (
