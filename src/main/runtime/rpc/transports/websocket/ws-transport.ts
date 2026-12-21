@@ -22,6 +22,7 @@ import {
 } from './source-admission/network-source-class'
 import { UnauthenticatedSourceCap } from './source-admission/ws-unauthenticated-source-cap'
 import type { WebSocketSourceGuard } from './source-admission/ws-network-source-guard'
+import { withHttpPreHandler, type HttpPreHandler } from './quibo-tailnet-http'
 import { reserveBrowserTunnelOrcaListenerPort } from '../../../../browser/network/tunnels/browser-network-tunnel-destination-policy'
 
 export const WEBSOCKET_TRANSPORT_MAX_MESSAGE_BYTES = REMOTE_RUNTIME_MAX_INBOUND_FRAME_BYTES
@@ -62,6 +63,8 @@ export type WebSocketTransportOptions = {
   requirePinnedPort?: boolean
   // Deterministic rungs precede port 0 to keep fallbacks stable across reboots.
   fallbackLadder?: readonly number[]
+  // Quibo's own plain-HTTP paths, before static assets or 404.
+  httpPreHandler?: HttpPreHandler
 }
 
 export class WebSocketTransport implements RpcTransport {
@@ -69,7 +72,7 @@ export class WebSocketTransport implements RpcTransport {
   private readonly port: number
   private readonly heartbeat: RemoteRuntimeServerHeartbeat
   private readonly preAuthTimeoutMs: number
-  private readonly staticRoot: string | undefined
+  private readonly requestListener: ReturnType<typeof withHttpPreHandler>
   private readonly sourceGuard: WebSocketSourceGuard | undefined
   private readonly fallbackPort: number | undefined
   private readonly preferPinnedPort: boolean
@@ -100,7 +103,8 @@ export class WebSocketTransport implements RpcTransport {
     fallbackPort,
     preferPinnedPort,
     requirePinnedPort,
-    fallbackLadder
+    fallbackLadder,
+    httpPreHandler
   }: WebSocketTransportOptions) {
     this.host = host
     this.port = port
@@ -110,7 +114,10 @@ export class WebSocketTransport implements RpcTransport {
       WEBSOCKET_TRANSPORT_MAX_CONNECTIONS
     )
     this.preAuthTimeoutMs = preAuthTimeoutMs ?? PRE_AUTH_TIMEOUT_MS
-    this.staticRoot = staticRoot
+    this.requestListener = withHttpPreHandler(
+      staticRoot ? createStaticWebClientHandler(staticRoot) : answerWithoutWebClient,
+      httpPreHandler
+    )
     this.sourceGuard = sourceGuard
     this.fallbackPort = fallbackPort
     this.preferPinnedPort = preferPinnedPort === true
@@ -226,9 +233,7 @@ export class WebSocketTransport implements RpcTransport {
   private async tryListen(port: number): Promise<void> {
     await assertPortNotShadowingListener(this.host, port)
     // Without an HTTP request listener, plain HTTP hangs instead of receiving 404 (#30100).
-    const httpServer = createHttpServer(
-      this.staticRoot ? createStaticWebClientHandler(this.staticRoot) : answerWithoutWebClient
-    )
+    const httpServer = createHttpServer(this.requestListener)
 
     await new Promise<void>((resolve, reject) => {
       httpServer.once('error', reject)

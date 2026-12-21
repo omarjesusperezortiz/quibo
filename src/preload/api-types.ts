@@ -11,6 +11,7 @@ import type {
   MinimaxCredentialsApi,
   ZcodePlanCredentialsApi
 } from './api/agent-accounts/agent-account-api'
+import type { QuiboTailnetApi } from '../shared/quibo/tailnet-discovery-contract'
 import type { HooksApi } from './api/agent-hooks/agent-hook-api'
 import type { SkillsApi } from './api/skills/agent-skill-api'
 import type { AgentAwakeApi, AgentStatusApi } from './api/agent-status/agent-status-api'
@@ -207,6 +208,8 @@ export type PreloadApi = {
   deepseekCredentials: DeepSeekCredentialsApi
   grokAccounts: GrokAccountsApi
   quiboProviders: QuiboProvidersApi
+  /** Desktop only: Quibo servers found on this machine's tailnet. */
+  quiboTailnet?: QuiboTailnetApi
   cursorAccounts: CursorAccountsApi
   copilotAccounts: CopilotAccountsApi
   ssh: SshApi
