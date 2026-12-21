@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { hostname } from 'node:os'
 import type { PairingAdminRpcContext } from '../core'
 import { isTailnetIPv4 } from '../../../quibo-tailnet/tailnet-discovery'
@@ -31,9 +32,10 @@ export function quiboTailnetHttpOption(args: {
         if (!admin) {
           return { error: 'Pairing is unavailable on this server.' }
         }
+        // Why: a per-request creator stops reuse of the owner's longer-lived or another requester's offer.
         const offer = await admin.create(
           { scope: 'runtime', address },
-          undefined,
+          `tailnet:${randomUUID()}`,
           undefined,
           TAILNET_PAIRING_OFFER_TTL_MS
         )
