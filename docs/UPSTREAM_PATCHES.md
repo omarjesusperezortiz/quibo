@@ -24,15 +24,15 @@ New rows from `--write-ledger` take the subject of the newest Quibo commit that 
 
 | Category                                 | Files |
 | ---------------------------------------- | ----: |
-| Upstream files patched (rows below)      |   511 |
+| Upstream files patched (rows below)      |   516 |
 | Upstream files with rebrand-only changes |  2218 |
-| Upstream files deleted                   |     3 |
-| Files added outside `quibo*` paths       |   220 |
-| Files under `quibo*` paths               |   517 |
+| Upstream files deleted (in rows above)   |     3 |
+| Files added outside `quibo*` paths       |   133 |
+| Files under `quibo*` paths               |   610 |
 
 The 2218 rebrand-only files are the larger merge cost: any upstream edit near an "Orca" string conflicts. Moving product copy to one brand substitution (locale catalogs plus a product-name constant) would remove most of them. That is follow-up work, not part of this ledger.
 
-Most patched files by area: `src/renderer/src` (192: settings 35, sidebar 13, status bar 12, locales 11, task page 10), `.github/workflows` (37, inherited workflows disabled on the fork), `src/main/runtime` (24), `src/shared/plugins` (18), `src/main/ipc` (13), `config/scripts` (12), `mobile/src` (12), `src/cli/specs` (12), `src/main/plugins` (11), `src/main/updater` (11).
+Most patched files by area: `src/renderer/src` (193), `.github/workflows` (39, inherited workflows disabled on the fork), `src/main/runtime` (24), `src/shared/plugins` (19), `src/main/ipc` (13), `config/scripts` (12), `mobile/src` (12), `src/cli/specs` (12), `src/main/plugins` (11), `src/main/updater` (11).
 
 ## Ledger
 
@@ -277,6 +277,7 @@ Most patched files by area: `src/renderer/src` (192: settings 35, sidebar 13, st
 | `src/main/ssh/host-server/ssh-host-unserved-status.ts`                                                        | Q-119: finish rebrand and enable bundled plugin by default (Q-120)                                                                                | omarjesusperezortiz |
 | `src/main/star-nag/service.ts`                                                                                | Q-106: Disable upstream update feed and user-facing upstream services                                                                             | omarjesusperezortiz |
 | `src/main/startup/configure-process.ts`                                                                       | Q-357: own userData folder, copying Orca data once. Broke the CLI and engine runner (#37, #39): change only together with their data-path lookups | omarjesusperezortiz |
+| `src/main/startup/gpu-recovery/gpu-lifecycle.ts`                                                              | Q-041: About panel shows the Quibo release before the Orca base; one call into src/shared/quibo-version.ts                                        | omarjesusperezortiz |
 | `src/main/startup/main-process-observers.ts`                                                                  | Q-119: finish rebrand and enable bundled plugin by default (Q-120)                                                                                | omarjesusperezortiz |
 | `src/main/startup/plugin-startup/lazy-bundled-plugin-bootstrap.ts`                                            | Q-119: finish rebrand and enable bundled plugin by default (Q-120)                                                                                | omarjesusperezortiz |
 | `src/main/startup/plugin-startup/plugin-startup-background-tasks.ts`                                          | Q-106: Disable upstream update feed and user-facing upstream services                                                                             | omarjesusperezortiz |
@@ -522,6 +523,7 @@ Most patched files by area: `src/renderer/src` (192: settings 35, sidebar 13, st
 | `src/shared/plugins/installation/plugin-file-validation.ts`                                                   | Q-119: finish rebrand and enable bundled plugin by default (Q-120)                                                                                | omarjesusperezortiz |
 | `src/shared/plugins/languages/protected-copy-keys.json`                                                       | Q-039: Fix changed-check findings                                                                                                                 | omarjesusperezortiz |
 | `src/shared/plugins/manifest/plugin-json-schema.ts`                                                           | Q-119: finish rebrand and enable bundled plugin by default (Q-120)                                                                                | omarjesusperezortiz |
+| `src/shared/plugins/manifest/plugin-manifest-engine-range.ts`                                                 | Q-041: treat the quibo.X.Y.Z build suffix like local builds so plugin engine ranges gate on the Orca base                                         | omarjesusperezortiz |
 | `src/shared/plugins/manifest/plugin-schema-policy-notes.ts`                                                   | Q-119: finish rebrand and enable bundled plugin by default (Q-120)                                                                                | omarjesusperezortiz |
 | `src/shared/plugins/workers/plugin-host-api-agent-history.ts`                                                 | Q-119: finish rebrand and enable bundled plugin by default (Q-120)                                                                                | omarjesusperezortiz |
 | `src/shared/plugins/workers/plugin-host-api-worker-actions.ts`                                                | Q-039: Full Chat view for factory workers                                                                                                         | omarjesusperezortiz |
