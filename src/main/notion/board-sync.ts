@@ -30,7 +30,7 @@ export async function syncBoardTickets(): Promise<NotionBoardResult> {
       },
       store
     )
-    return { ok: true, tickets: await store.list(), added, updated }
+    return { ok: true, tickets: store.list(), added, updated }
   } catch (error) {
     return failure ?? { ok: false, error: error instanceof Error ? error.message : 'Sync failed.' }
   }
