@@ -1,5 +1,6 @@
 import { formatComputerName } from './QuiboTopBar'
 import type React from 'react'
+import { useTranslate } from '@/i18n/use-translate'
 import { CheckSquare, Zap } from 'lucide-react'
 import type {
   QuiboEngineTicket,
@@ -58,16 +59,20 @@ export function ControlRoomBottomCards({
   activeComputer: QuiboComputerOption
   onNavigate: (section: QuiboSectionId) => void
 }): React.JSX.Element {
+  const t = useTranslate()
   const inProgressCount =
     sprintCounts?.inProgress ??
-    tickets.filter((t) => t.status === 'running' || t.status === 'stopping').length
+    tickets.filter((ticket) => ticket.status === 'running' || ticket.status === 'stopping').length
   const reviewCount =
     sprintCounts?.review ??
-    tickets.filter((t) => t.status === 'needs-approval' || t.status === 'needs-owner').length
+    tickets.filter(
+      (ticket) => ticket.status === 'needs-approval' || ticket.status === 'needs-owner'
+    ).length
   const notStartedCount =
     sprintCounts?.notStarted ??
-    tickets.filter((t) => t.status === 'open' || t.status === 'waiting').length
-  const doneCount = sprintCounts?.done ?? tickets.filter((t) => t.status === 'done').length
+    tickets.filter((ticket) => ticket.status === 'open' || ticket.status === 'waiting').length
+  const doneCount =
+    sprintCounts?.done ?? tickets.filter((ticket) => ticket.status === 'done').length
   const totalTasks = sprintCounts?.total ?? tickets.length
   const pct = (n: number): string =>
     totalTasks > 0 ? `${Math.round((n / totalTasks) * 100)}%` : '0%'
@@ -78,9 +83,15 @@ export function ControlRoomBottomCards({
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2 text-[13px] font-semibold text-[#ececef]">
             <CheckSquare className="size-3.5 text-[#a1a1aa]" />
-            <span>Sprint tasks</span>
+            <span>
+              {t('auto.components.quibo-shell.ControlRoomBottomCards.sprintTasks', 'Sprint tasks')}
+            </span>
             <span className="rounded-full border border-[#232327] bg-[#1c1c20] px-2 py-0.5 font-mono text-[11px] font-normal text-[#a1a1aa]">
-              {totalTasks} total
+              {t(
+                'auto.components.quibo-shell.ControlRoomBottomCards.totalCount',
+                '{{value0}} total',
+                { value0: totalTasks }
+              )}
             </span>
           </div>
           <button
@@ -88,7 +99,7 @@ export function ControlRoomBottomCards({
             onClick={() => onNavigate('tasks')}
             className="text-[11.5px] text-[#6e6e77] transition-colors hover:text-[#ececef]"
           >
-            Open board →
+            {t('auto.components.quibo-shell.ControlRoomBottomCards.openBoard', 'Open board →')}
           </button>
         </div>
 
@@ -102,33 +113,51 @@ export function ControlRoomBottomCards({
         <div className="flex flex-col gap-2 text-[12.5px]">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-2 text-[#a1a1aa]">
-              <span className="size-1.5 rounded-full bg-[#f59e0b]" /> In progress
+              <span className="size-1.5 rounded-full bg-[#f59e0b]" />{' '}
+              {t('auto.components.quibo-shell.ControlRoomBottomCards.inProgress', 'In progress')}
             </span>
             <span className="font-mono font-semibold text-[#ececef]">{inProgressCount}</span>
           </div>
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-2 text-[#a1a1aa]">
-              <span className="size-1.5 rounded-full bg-[#a1a1aa]" /> Needs review
+              <span className="size-1.5 rounded-full bg-[#a1a1aa]" />{' '}
+              {t('auto.components.quibo-shell.ControlRoomBottomCards.needsReview', 'Needs review')}
             </span>
             <span className="font-mono font-semibold text-[#ececef]">{reviewCount}</span>
           </div>
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-2 text-[#a1a1aa]">
-              <span className="size-1.5 rounded-full bg-[#71717a]" /> Not started
+              <span className="size-1.5 rounded-full bg-[#71717a]" />{' '}
+              {t('auto.components.quibo-shell.ControlRoomBottomCards.notStarted', 'Not started')}
             </span>
             <span className="font-mono font-semibold text-[#ececef]">{notStartedCount}</span>
           </div>
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-2 text-[#a1a1aa]">
-              <span className="size-1.5 rounded-full bg-[#34d399]" /> Done
+              <span className="size-1.5 rounded-full bg-[#34d399]" />{' '}
+              {t('auto.components.quibo-shell.ControlRoomBottomCards.done', 'Done')}
             </span>
             <span className="font-mono font-semibold text-[#ececef]">{doneCount}</span>
           </div>
         </div>
 
         <div className="mt-auto flex items-center justify-between border-t border-[#1c1c20] pt-3 text-[11px] text-[#6e6e77]">
-          <span>Source: {notionConnected ? 'Notion + Engine' : 'Quibo Engine'}</span>
-          <span className="font-mono">{totalTasks - doneCount} open</span>
+          <span>
+            {notionConnected
+              ? t(
+                  'auto.components.quibo-shell.ControlRoomBottomCards.sourceNotionEngine',
+                  'Source: Notion + Engine'
+                )
+              : t(
+                  'auto.components.quibo-shell.ControlRoomBottomCards.sourceQuiboEngine',
+                  'Source: Quibo Engine'
+                )}
+          </span>
+          <span className="font-mono">
+            {t('auto.components.quibo-shell.ControlRoomBottomCards.openCount', '{{value0}} open', {
+              value0: totalTasks - doneCount
+            })}
+          </span>
         </div>
       </section>
 
@@ -136,21 +165,29 @@ export function ControlRoomBottomCards({
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2 text-[13px] font-semibold text-[#ececef]">
             <Zap className="size-3.5 text-[#a1a1aa]" />
-            <span>Recent automations</span>
+            <span>
+              {t(
+                'auto.components.quibo-shell.ControlRoomBottomCards.recentAutomations',
+                'Recent automations'
+              )}
+            </span>
           </div>
           <button
             type="button"
             onClick={() => onNavigate('automations')}
             className="text-[11.5px] text-[#6e6e77] transition-colors hover:text-[#ececef]"
           >
-            Configure →
+            {t('auto.components.quibo-shell.ControlRoomBottomCards.configure', 'Configure →')}
           </button>
         </div>
 
         <div className="flex flex-1 flex-col gap-2">
           {automations.length === 0 ? (
             <div className="flex flex-1 items-center justify-center rounded-lg border border-[#1c1c20] bg-[#101012] p-5 text-center text-[12px] text-[#6e6e77]">
-              No scheduled automations on this computer yet.
+              {t(
+                'auto.components.quibo-shell.ControlRoomBottomCards.noAutomations',
+                'No scheduled automations on this computer yet.'
+              )}
             </div>
           ) : (
             automations.slice(0, 4).map((auto) => (
@@ -182,8 +219,15 @@ export function ControlRoomBottomCards({
           <div className="flex items-center gap-2 text-[13px] font-semibold text-[#ececef]">
             <span className="size-[7px] rounded-full bg-[#34d399]" />
             <span>
-              Machine health ·{' '}
-              {health?.hostname ? formatComputerName(health.hostname) : activeComputer.label}
+              {t(
+                'auto.components.quibo-shell.ControlRoomBottomCards.machineHealth',
+                'Machine health · {{value0}}',
+                {
+                  value0: health?.hostname
+                    ? formatComputerName(health.hostname)
+                    : activeComputer.label
+                }
+              )}
             </span>
           </div>
           {health?.address ? (
@@ -193,22 +237,33 @@ export function ControlRoomBottomCards({
 
         <div className="flex flex-col gap-3">
           <HealthBar
-            label="CPU"
+            label={t('auto.components.quibo-shell.ControlRoomBottomCards.cpu', 'CPU')}
             value={`${health?.cpuPercent ?? 0}%`}
             percent={health?.cpuPercent ?? 0}
           />
           <HealthBar
-            label="Memory"
+            label={t('auto.components.quibo-shell.ControlRoomBottomCards.memory', 'Memory')}
             value={
               health
-                ? `${health.memoryUsedGb.toFixed(1)} / ${health.memoryTotalGb.toFixed(0)} GB · ${health.memoryFreePercent}% free`
-                : 'Reading…'
+                ? t(
+                    'auto.components.quibo-shell.ControlRoomBottomCards.memoryValue',
+                    '{{value0}} / {{value1}} GB · {{value2}}% free',
+                    {
+                      value0: health.memoryUsedGb.toFixed(1),
+                      value1: health.memoryTotalGb.toFixed(0),
+                      value2: health.memoryFreePercent
+                    }
+                  )
+                : t('auto.components.quibo-shell.ControlRoomBottomCards.reading', 'Reading…')
             }
             percent={health ? 100 - health.memoryFreePercent : 0}
           />
           {claudeLimits.fiveHourPercent !== null ? (
             <HealthBar
-              label="Claude 5h limit"
+              label={t(
+                'auto.components.quibo-shell.ControlRoomBottomCards.claudeFiveHourLimit',
+                'Claude 5h limit'
+              )}
               value={
                 claudeLimits.fiveHourReset
                   ? `${claudeLimits.fiveHourPercent}% · ${claudeLimits.fiveHourReset}`
@@ -219,7 +274,10 @@ export function ControlRoomBottomCards({
           ) : null}
           {claudeLimits.weeklyPercent !== null ? (
             <HealthBar
-              label="Claude weekly limit"
+              label={t(
+                'auto.components.quibo-shell.ControlRoomBottomCards.claudeWeeklyLimit',
+                'Claude weekly limit'
+              )}
               value={
                 claudeLimits.weeklyReset
                   ? `${claudeLimits.weeklyPercent}% · ${claudeLimits.weeklyReset}`
@@ -232,9 +290,26 @@ export function ControlRoomBottomCards({
 
         <div className="mt-auto flex items-center justify-between border-t border-[#1c1c20] pt-3 font-mono text-[11px] text-[#6e6e77]">
           <span>
-            Workers: {health?.workerSlotsActive ?? 0} / {health?.workerSlotsMax ?? 5} slots
+            {t(
+              'auto.components.quibo-shell.ControlRoomBottomCards.workerSlots',
+              'Workers: {{value0}} / {{value1}} slots',
+              {
+                value0: health?.workerSlotsActive ?? 0,
+                value1: health?.workerSlotsMax ?? 5
+              }
+            )}
           </span>
-          <span>{health?.engineOnline ? 'Engine online' : 'Engine offline'}</span>
+          <span>
+            {health?.engineOnline
+              ? t(
+                  'auto.components.quibo-shell.ControlRoomBottomCards.engineOnline',
+                  'Engine online'
+                )
+              : t(
+                  'auto.components.quibo-shell.ControlRoomBottomCards.engineOffline',
+                  'Engine offline'
+                )}
+          </span>
         </div>
       </section>
     </div>

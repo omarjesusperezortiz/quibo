@@ -1,4 +1,5 @@
 import type React from 'react'
+import { useTranslate } from '@/i18n/use-translate'
 import { Plus, Settings } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import type { QuiboOrgSummary } from '../../../../shared/quibo/control-room-types'
@@ -20,6 +21,7 @@ export function QuiboOrgRail({
   onOpenSettings,
   settingsActive
 }: QuiboOrgRailProps): React.JSX.Element {
+  const t = useTranslate()
   return (
     <TooltipProvider delayDuration={300}>
       <aside
@@ -35,7 +37,13 @@ export function QuiboOrgRail({
                   <button
                     type="button"
                     data-testid={`quibo-org-tile-${org.id}`}
-                    aria-label={`Organisation: ${org.name}`}
+                    aria-label={t(
+                      'auto.components.quibo-shell.QuiboOrgRail.organisationLabel',
+                      'Organisation: {{value0}}',
+                      {
+                        value0: org.name
+                      }
+                    )}
                     onClick={() => onSelectOrg(org.name)}
                     className={`relative flex size-9 items-center justify-center rounded-lg border text-[12px] font-semibold tracking-[0.02em] transition-colors ${
                       isActive
@@ -55,7 +63,13 @@ export function QuiboOrgRail({
                   </button>
                 </TooltipTrigger>
                 <TooltipContent side="right" sideOffset={8}>
-                  {org.name} {org.online ? '' : '(offline)'}
+                  {org.online
+                    ? org.name
+                    : t(
+                        'auto.components.quibo-shell.QuiboOrgRail.orgOffline',
+                        '{{value0}} (offline)',
+                        { value0: org.name }
+                      )}
                 </TooltipContent>
               </Tooltip>
             )
@@ -64,7 +78,10 @@ export function QuiboOrgRail({
             <TooltipTrigger asChild>
               <button
                 type="button"
-                aria-label="Add organisation"
+                aria-label={t(
+                  'auto.components.quibo-shell.QuiboOrgRail.addOrganisation',
+                  'Add organisation'
+                )}
                 onClick={onAddOrg}
                 className="mt-1 flex size-9 items-center justify-center rounded-lg border border-dashed border-[#2f2f36] bg-transparent text-[#6e6e77] transition-colors hover:border-[#a1a1aa] hover:text-[#ececef]"
               >
@@ -72,7 +89,7 @@ export function QuiboOrgRail({
               </button>
             </TooltipTrigger>
             <TooltipContent side="right" sideOffset={8}>
-              Add organisation
+              {t('auto.components.quibo-shell.QuiboOrgRail.addOrganisation', 'Add organisation')}
             </TooltipContent>
           </Tooltip>
         </div>
@@ -82,7 +99,7 @@ export function QuiboOrgRail({
             <TooltipTrigger asChild>
               <button
                 type="button"
-                aria-label="Settings"
+                aria-label={t('auto.components.quibo-shell.QuiboOrgRail.settings', 'Settings')}
                 onClick={onOpenSettings}
                 className={`flex size-8 items-center justify-center rounded-md transition-colors ${
                   settingsActive
@@ -94,7 +111,7 @@ export function QuiboOrgRail({
               </button>
             </TooltipTrigger>
             <TooltipContent side="right" sideOffset={8}>
-              Settings
+              {t('auto.components.quibo-shell.QuiboOrgRail.settings', 'Settings')}
             </TooltipContent>
           </Tooltip>
         </div>

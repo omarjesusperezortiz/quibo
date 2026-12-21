@@ -40,6 +40,7 @@ export async function engineConnect(
   if (!response.ok) {
     throw new EngineClientError('The organisation engine did not respond as expected.')
   }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the engine owns this response shape; callers read fields defensively.
   return (await response.json()) as EngineConnectInfo
 }
 
@@ -60,6 +61,7 @@ export async function engineRpc<TResult>(
   if (response.status === 401 || response.status === 403) {
     throw new EngineClientError('This organisation engine rejected the saved credentials.')
   }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the engine's RPC envelope; error fields are optional-chained below.
   const payload = (await response.json().catch(() => null)) as {
     result?: TResult
     error?: { code?: string; message?: string }
@@ -69,5 +71,6 @@ export async function engineRpc<TResult>(
       payload?.error?.message || 'The organisation engine could not complete that request.'
     )
   }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: engine RPC results are typed by method at each call site.
   return payload?.result as TResult
 }

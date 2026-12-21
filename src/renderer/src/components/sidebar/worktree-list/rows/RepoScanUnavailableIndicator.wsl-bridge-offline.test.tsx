@@ -3,7 +3,7 @@
 // command, or Restart) and Remove, but only once main's gate says the bridge is offline.
 
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
 import { getDefaultSettings } from '../../../../../../shared/orca-profiles/constants'
@@ -25,6 +25,11 @@ const repo: Repo = {
   badgeColor: '#000',
   addedAt: 1
 }
+
+// The indicator is lazy; a cold import outlasts findByRole's 1s wait on a loaded machine.
+beforeAll(async () => {
+  await import('./RepoWslBridgeOfflineIndicator')
+})
 
 afterEach(() => {
   cleanup()
@@ -132,7 +137,7 @@ describe('a leftover bridge project', () => {
       repos: [repo, sshTwin]
     })
     await openMenu()
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Remove from Orca…' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Remove from Quibo…' }))
     expect(openModal).toHaveBeenCalledWith(
       'confirm-remove-folder',
       expect.objectContaining({ repoId: 'repo-1', hostId: 'local' })

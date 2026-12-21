@@ -1,5 +1,6 @@
 import type React from 'react'
 import { useState } from 'react'
+import { useTranslate } from '@/i18n/use-translate'
 import { CheckCircle2, RefreshCw } from 'lucide-react'
 import type { QuiboOrgSnapshot, QuiboOrgSummary } from '../../../../shared/quibo/control-room-types'
 
@@ -22,12 +23,14 @@ export function QuiboNeedsYouView({
   onLaunchTicket,
   onRefresh
 }: QuiboNeedsYouViewProps): React.JSX.Element {
+  const t = useTranslate()
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const approvals = snapshot?.approvals ?? []
   const approvalTicketIds = new Set(approvals.map((a) => a.ticketId))
   const gateTickets = (snapshot?.tickets ?? []).filter(
-    (t) =>
-      (t.status === 'needs-approval' || t.status === 'needs-owner') && !approvalTicketIds.has(t.id)
+    (ticket) =>
+      (ticket.status === 'needs-approval' || ticket.status === 'needs-owner') &&
+      !approvalTicketIds.has(ticket.id)
   )
 
   return (
@@ -37,10 +40,22 @@ export function QuiboNeedsYouView({
     >
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-[18px] font-semibold tracking-[-0.02em]">Needs you</h1>
+          <h1 className="text-[18px] font-semibold tracking-[-0.02em]">
+            {t('auto.components.quibo-shell.QuiboNeedsYouView.title', 'Needs you')}
+          </h1>
           <p className="mt-0.5 text-[12.5px] text-[#6e6e77]">
-            Approvals, spec reviews, and agent questions for{' '}
-            {activeOrg?.name ?? 'this organisation'}
+            {t(
+              'auto.components.quibo-shell.QuiboNeedsYouView.subtitle',
+              'Approvals, spec reviews, and agent questions for {{value0}}',
+              {
+                value0:
+                  activeOrg?.name ??
+                  t(
+                    'auto.components.quibo-shell.QuiboNeedsYouView.thisOrganisation',
+                    'this organisation'
+                  )
+              }
+            )}
           </p>
         </div>
         <button
@@ -49,7 +64,7 @@ export function QuiboNeedsYouView({
           className="inline-flex items-center gap-1.5 rounded-md border border-[#232327] bg-[#131316] px-2.5 py-1.5 text-[12px] text-[#a1a1aa] hover:border-[#2f2f36] hover:text-[#ececef]"
         >
           <RefreshCw className="size-3.5" />
-          Refresh
+          {t('auto.components.quibo-shell.QuiboNeedsYouView.refresh', 'Refresh')}
         </button>
       </div>
 
@@ -66,16 +81,23 @@ export function QuiboNeedsYouView({
       ) : approvals.length === 0 && gateTickets.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-[10px] border border-[#232327] bg-[#131316] p-10 text-center">
           <CheckCircle2 className="size-7 text-[#34d399]" />
-          <div className="text-[14px] font-medium text-[#ececef]">Nothing needs you right now</div>
+          <div className="text-[14px] font-medium text-[#ececef]">
+            {t(
+              'auto.components.quibo-shell.QuiboNeedsYouView.emptyTitle',
+              'Nothing needs you right now'
+            )}
+          </div>
           <div className="max-w-md text-[12.5px] text-[#6e6e77]">
-            When an agent asks a question, opens a spec for approval, or waits for a merge gate, it
-            will appear here.
+            {t(
+              'auto.components.quibo-shell.QuiboNeedsYouView.emptyDescription',
+              'When an agent asks a question, opens a spec for approval, or waits for a merge gate, it will appear here.'
+            )}
           </div>
         </div>
       ) : (
         <div className="flex flex-col gap-2.5">
           {approvals.map((item) => {
-            const ticket = snapshot?.tickets.find((t) => t.id === item.ticketId)
+            const ticket = snapshot?.tickets.find((candidate) => candidate.id === item.ticketId)
             const isExpanded = expandedId === item.id
             return (
               <div
@@ -97,7 +119,12 @@ export function QuiboNeedsYouView({
                       onClick={() => setExpandedId(isExpanded ? null : item.id)}
                       className="rounded-md border border-[#2f2f36] bg-[#1c1c20] px-2.5 py-1.5 text-[12px] font-medium text-[#ececef] hover:bg-[#222226]"
                     >
-                      {isExpanded ? 'Hide details' : 'Review'}
+                      {isExpanded
+                        ? t(
+                            'auto.components.quibo-shell.QuiboNeedsYouView.hideDetails',
+                            'Hide details'
+                          )
+                        : t('auto.components.quibo-shell.QuiboNeedsYouView.review', 'Review')}
                     </button>
                     {item.canDecide ? (
                       <>
@@ -107,7 +134,7 @@ export function QuiboNeedsYouView({
                           onClick={() => onDecide(item.id, 'rejected')}
                           className="rounded-md border border-[#2f2f36] bg-[#1c1c20] px-2.5 py-1.5 text-[12px] font-medium text-[#a1a1aa] hover:text-[#ececef] disabled:opacity-50"
                         >
-                          Reject
+                          {t('auto.components.quibo-shell.QuiboNeedsYouView.reject', 'Reject')}
                         </button>
                         <button
                           type="button"
@@ -115,7 +142,9 @@ export function QuiboNeedsYouView({
                           onClick={() => onDecide(item.id, 'approved')}
                           className="rounded-md bg-[#ececef] px-3 py-1.5 text-[12px] font-semibold text-[#0b0b0c] hover:opacity-90 disabled:opacity-50"
                         >
-                          {busyActionId === item.id ? 'Saving…' : 'Approve'}
+                          {busyActionId === item.id
+                            ? t('auto.components.quibo-shell.QuiboNeedsYouView.saving', 'Saving…')
+                            : t('auto.components.quibo-shell.QuiboNeedsYouView.approve', 'Approve')}
                         </button>
                       </>
                     ) : null}
@@ -145,7 +174,14 @@ export function QuiboNeedsYouView({
                       <span className="truncate">{ticket.title}</span>
                     </div>
                     <p className="mt-1 text-[12.5px] text-[#a1a1aa]">
-                      {ticket.reason || `Waiting on human gate (${ticket.status})`}
+                      {ticket.reason ||
+                        t(
+                          'auto.components.quibo-shell.QuiboNeedsYouView.waitingOnHumanGate',
+                          'Waiting on human gate ({{value0}})',
+                          {
+                            value0: ticket.status
+                          }
+                        )}
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
@@ -154,7 +190,9 @@ export function QuiboNeedsYouView({
                       onClick={() => setExpandedId(isExpanded ? null : ticket.id)}
                       className="rounded-md border border-[#2f2f36] bg-[#1c1c20] px-2.5 py-1.5 text-[12px] font-medium text-[#ececef] hover:bg-[#222226]"
                     >
-                      {isExpanded ? 'Hide spec' : 'View spec'}
+                      {isExpanded
+                        ? t('auto.components.quibo-shell.QuiboNeedsYouView.hideSpec', 'Hide spec')
+                        : t('auto.components.quibo-shell.QuiboNeedsYouView.viewSpec', 'View spec')}
                     </button>
                     {ticket.status === 'needs-owner' ? (
                       <button
@@ -163,7 +201,12 @@ export function QuiboNeedsYouView({
                         onClick={() => onLaunchTicket(ticket.id)}
                         className="rounded-md bg-[#ececef] px-3 py-1.5 text-[12px] font-semibold text-[#0b0b0c] hover:opacity-90 disabled:opacity-50"
                       >
-                        {busyActionId === ticket.id ? 'Launching…' : 'Resume'}
+                        {busyActionId === ticket.id
+                          ? t(
+                              'auto.components.quibo-shell.QuiboNeedsYouView.launching',
+                              'Launching…'
+                            )
+                          : t('auto.components.quibo-shell.QuiboNeedsYouView.resume', 'Resume')}
                       </button>
                     ) : null}
                   </div>

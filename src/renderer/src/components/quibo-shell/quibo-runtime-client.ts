@@ -5,6 +5,7 @@ import type {
   QuiboOrgSnapshot,
   QuiboOrgSummary
 } from '../../../../shared/quibo/control-room-types'
+import { getIntlLocale } from '@/i18n/i18n'
 import { callRuntimeRpc } from '../../runtime/rpc/calls/runtime-rpc-call'
 import type { QuiboAutomationSummary, QuiboClaudeLimits } from './quibo-shell-types'
 
@@ -45,18 +46,19 @@ export function getQuiboMachineHealthRpc(target: RuntimeClientTarget): Promise<Q
   )
 }
 
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value))
+    : undefined
+}
+
 export async function listQuiboAutomationsRpc(
   target: RuntimeClientTarget
 ): Promise<QuiboAutomationSummary[]> {
   try {
     const raw = await callRuntimeRpc<unknown>(target, 'automation.list', {}, READ_TIMEOUT)
-    const list = Array.isArray(raw)
-      ? raw
-      : raw &&
-          typeof raw === 'object' &&
-          Array.isArray((raw as { automations?: unknown }).automations)
-        ? (raw as { automations: unknown[] }).automations
-        : []
+    const wrapped = asRecord(raw)?.automations
+    const list: unknown[] = Array.isArray(raw) ? raw : Array.isArray(wrapped) ? wrapped : []
     return list
       .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
       .slice(0, 6)
@@ -101,7 +103,7 @@ function formatResetWindow(resetsAt: unknown): string | null {
     return `resets in ${hrs}h ${rem}m`
   }
   const date = new Date(resetsAt)
-  return `resets ${date.toLocaleDateString(undefined, { weekday: 'short' })}`
+  return `resets ${date.toLocaleDateString(getIntlLocale(), { weekday: 'short' })}`
 }
 
 export async function getQuiboClaudeLimitsRpc(
@@ -114,10 +116,9 @@ export async function getQuiboClaudeLimitsRpc(
       { refreshUsage: false },
       READ_TIMEOUT
     )
-    const rateLimits = snapshot?.rateLimits as Record<string, unknown> | undefined
-    const claude = rateLimits?.claude as Record<string, unknown> | undefined
-    const session = claude?.session as { utilization?: number; resetsAt?: string } | undefined
-    const weekly = claude?.weekly as { utilization?: number; resetsAt?: string } | undefined
+    const claude = asRecord(asRecord(snapshot?.rateLimits)?.claude)
+    const session = asRecord(claude?.session)
+    const weekly = asRecord(claude?.weekly)
     return {
       fiveHourPercent:
         typeof session?.utilization === 'number' ? Math.round(session.utilization) : null,

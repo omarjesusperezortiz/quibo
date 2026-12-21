@@ -1,5 +1,6 @@
 import type React from 'react'
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslate } from '@/i18n/use-translate'
 import type {
   QuiboEngineTicket,
   QuiboOrgSnapshot,
@@ -67,6 +68,21 @@ function engineTicketToNormalized(ticket: QuiboEngineTicket): NormalizedTaskItem
   }
 }
 
+// Falls back to the first item when nothing valid is chosen; Notion rows win over engine rows once loaded.
+function resolveSelectedTaskId(
+  chosenId: string | null,
+  items: readonly NormalizedTaskItem[],
+  preferNotion: boolean
+): string | null {
+  if (!chosenId || !items.some((item) => item.id === chosenId)) {
+    return items[0]?.id ?? null
+  }
+  if (preferNotion && chosenId.startsWith('engine:')) {
+    return items.find((item) => !item.id.startsWith('engine:'))?.id ?? chosenId
+  }
+  return chosenId
+}
+
 export function QuiboTasksView({
   target,
   activeOrg,
@@ -75,7 +91,8 @@ export function QuiboTasksView({
   onRefreshEngine
 }: QuiboTasksViewProps): React.JSX.Element {
   const [query, setQuery] = useState('')
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const t = useTranslate()
+  const [chosenId, setSelectedId] = useState<string | null>(null)
 
   const isLearningHeroes = Boolean(activeOrg?.name.toLowerCase().includes('learning heroes'))
 
@@ -129,22 +146,11 @@ export function QuiboTasksView({
     return [...normalizedNotion, ...extraEngine]
   }, [useNotionSource, notionList.tasks, snapshot?.tickets, query])
 
-  useEffect(() => {
-    if (selectedId && !items.some((item) => item.id === selectedId)) {
-      setSelectedId(items[0]?.id ?? null)
-    } else if (!selectedId && items.length > 0) {
-      setSelectedId(items[0].id)
-    } else if (
-      useNotionSource &&
-      notionList.tasks.length > 0 &&
-      selectedId?.startsWith('engine:')
-    ) {
-      const firstNotion = items.find((item) => !item.id.startsWith('engine:'))
-      if (firstNotion) {
-        setSelectedId(firstNotion.id)
-      }
-    }
-  }, [items, selectedId, useNotionSource, notionList.tasks.length])
+  const selectedId = resolveSelectedTaskId(
+    chosenId,
+    items,
+    useNotionSource && notionList.tasks.length > 0
+  )
 
   const notionPageId =
     useNotionSource && selectedId && !selectedId.startsWith('engine:') ? selectedId : null
@@ -167,7 +173,10 @@ export function QuiboTasksView({
         return {
           state: 'error',
           task: selectedItem,
-          error: 'Could not load this ticket preview right now. Try refreshing.'
+          error: t(
+            'auto.components.quibo-shell.QuiboTasksView.previewLoadError',
+            'Could not load this ticket preview right now. Try refreshing.'
+          )
         }
       }
       return {
@@ -191,7 +200,7 @@ export function QuiboTasksView({
       task: selectedItem,
       markdown: sections.join('\n\n') || '_No description written for this ticket yet._'
     }
-  }, [selectedItem, useNotionSource, notionDetail.result, snapshot?.tickets])
+  }, [selectedItem, useNotionSource, notionDetail.result, snapshot?.tickets, t])
 
   const sourceLabel = useNotionSource
     ? notionList.dataSourceName || `Notion · ${activeOrg?.name ?? 'Tasks'}`
@@ -206,7 +215,7 @@ export function QuiboTasksView({
       className="dark flex min-h-0 flex-1 flex-col overflow-hidden bg-[#0b0b0c] text-[#ececef]"
     >
       <TaskSplitList
-        title="Tasks"
+        title={t('auto.components.quibo-shell.QuiboTasksView.tasks', 'Tasks')}
         sourceLabel={sourceLabel}
         items={items}
         loading={useNotionSource ? notionList.loading : !snapshot}

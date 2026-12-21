@@ -1,10 +1,7 @@
-import { execFile } from 'node:child_process'
+import { runProcess } from '@orca/process-host'
 import { cpus, freemem, hostname, loadavg, totalmem } from 'node:os'
-import { promisify } from 'node:util'
 import type { QuiboMachineHealth, QuiboOrgSummary } from '../../shared/quibo/control-room-types'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
-
-const execFileAsync = promisify(execFile)
 
 const DARWIN_AVAILABLE_KEYS = [
   'Pages free',
@@ -37,8 +34,11 @@ export function parseDarwinVmStatAvailableBytes(stdout: string): number | null {
 async function readAvailableMemoryBytes(totalBytes: number): Promise<number> {
   if (process.platform === 'darwin') {
     try {
-      const { stdout } = await execFileAsync('vm_stat', [], { timeout: 2000 })
-      const parsed = parseDarwinVmStatAvailableBytes(stdout)
+      const result = await runProcess({ program: '/usr/bin/vm_stat', timeoutMs: 2000 })
+      const parsed =
+        result.code === 0 && !result.timedOut
+          ? parseDarwinVmStatAvailableBytes(result.stdout)
+          : null
       if (parsed !== null) {
         return Math.min(totalBytes, Math.max(0, parsed))
       }

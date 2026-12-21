@@ -8,6 +8,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { useTranslate } from '@/i18n/use-translate'
+import { useShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 import type { QuiboMachineHealth } from '../../../../shared/quibo/control-room-types'
 import type { QuiboComputerOption } from './quibo-shell-types'
 
@@ -39,16 +41,20 @@ export function QuiboTopBar({
   onOpenSearch,
   health
 }: QuiboTopBarProps): React.JSX.Element {
+  const t = useTranslate()
+  const paletteShortcut = useShortcutLabel('worktree.palette')
   const displayLabel = formatComputerName(
     activeComputer.isLocal && health?.hostname ? health.hostname : activeComputer.label
   )
   return (
     <header
       data-quibo-topbar=""
-      className="titlebar-drag flex h-10 shrink-0 items-center justify-between border-b border-[#232327] bg-[#101012] pl-[78px] pr-3.5 text-[#ececef] select-none"
+      className="flex h-10 shrink-0 items-center justify-between border-b border-[#232327] bg-[#101012] pl-[78px] pr-3.5 text-[#ececef] select-none [-webkit-app-region:drag]"
     >
       <div className="titlebar-no-drag flex items-center gap-2.5">
-        <span className="text-[13px] font-semibold tracking-[-0.01em] text-[#ececef]">Quibo</span>
+        <span className="text-[13px] font-semibold tracking-[-0.01em] text-[#ececef]">
+          {t('auto.components.quibo-shell.QuiboTopBar.quibo', 'Quibo')}
+        </span>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
@@ -69,7 +75,9 @@ export function QuiboTopBar({
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="min-w-64">
-            <DropdownMenuLabel>Computers</DropdownMenuLabel>
+            <DropdownMenuLabel>
+              {t('auto.components.quibo-shell.QuiboTopBar.computers', 'Computers')}
+            </DropdownMenuLabel>
             {computers.map((computer) => (
               <DropdownMenuItem key={computer.id} onSelect={() => onSelectComputer(computer.id)}>
                 <span
@@ -89,7 +97,12 @@ export function QuiboTopBar({
               </DropdownMenuItem>
             ))}
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={onOpenSettings}>Manage remote servers…</DropdownMenuItem>
+            <DropdownMenuItem onSelect={onOpenSettings}>
+              {t(
+                'auto.components.quibo-shell.QuiboTopBar.manageRemoteServers',
+                'Manage remote servers…'
+              )}
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -101,14 +114,23 @@ export function QuiboTopBar({
           className="flex w-44 items-center gap-2 rounded-md border border-[#232327] bg-[#141417] px-2.5 py-1 text-[12px] text-[#6e6e77] transition-colors hover:border-[#2f2f36] hover:text-[#a1a1aa]"
         >
           <Search className="size-3 shrink-0" />
-          <span className="flex-1 text-left">Jump to…</span>
+          <span className="flex-1 text-left">
+            {t('auto.components.quibo-shell.QuiboTopBar.jumpTo', 'Jump to…')}
+          </span>
           <span className="rounded border border-[#232327] bg-[#1c1c20] px-1 py-0.5 font-mono text-[10px] text-[#6e6e77]">
-            ⌘K
+            {paletteShortcut}
           </span>
         </button>
         {health ? (
           <span className="font-mono text-[11.5px] text-[#a1a1aa]">
-            CPU {health.cpuPercent}% · {health.memoryFreeGb.toFixed(1)} GB free
+            {t(
+              'auto.components.quibo-shell.QuiboTopBar.cpuMemory',
+              'CPU {{value0}}% · {{value1}} GB free',
+              {
+                value0: health.cpuPercent,
+                value1: health.memoryFreeGb.toFixed(1)
+              }
+            )}
           </span>
         ) : null}
       </div>

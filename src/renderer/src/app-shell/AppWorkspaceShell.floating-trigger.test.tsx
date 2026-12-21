@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import type * as LazyModule from '@/app-shell/startup/lazy-with-retry'
 import { cleanup, render } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { AppChromeLayout } from './chrome/use-app-chrome-layout'
 import type { FloatingWorkspacePanelState } from '../components/floating-terminal/workspace/use-floating-workspace-panel'
 
@@ -67,7 +67,12 @@ vi.mock('./chrome/TitlebarMainStrip', () => ({ TitlebarMainStrip: () => null }))
 
 import { AppWorkspaceShell } from './AppWorkspaceShell'
 
-afterEach(cleanup)
+// These cases cover the legacy shell; the Quibo shell has its own chrome.
+beforeEach(() => window.localStorage.setItem('quibo.legacyShell', '1'))
+afterEach(() => {
+  cleanup()
+  window.localStorage.removeItem('quibo.legacyShell')
+})
 
 // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the stubbed shell reads only these fields.
 const layout = {

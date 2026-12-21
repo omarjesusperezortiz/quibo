@@ -1,5 +1,7 @@
 import type React from 'react'
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useEffectEvent, useMemo } from 'react'
+import { useTranslate } from '@/i18n/use-translate'
+import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { QuiboProjectSummary } from '../../../../shared/quibo/control-room-types'
@@ -37,6 +39,35 @@ function sectionToTopLevelView(section: QuiboSectionId): TopLevelView {
   return 'activity'
 }
 
+// Pins shadcn tokens to the Quibo dark palette inside the shell.
+const QUIBO_DARK_THEME_VARS: React.CSSProperties & Record<`--${string}`, string> = {
+  '--background': '#0b0b0c',
+  '--foreground': '#ececef',
+  '--card': '#131316',
+  '--card-foreground': '#ececef',
+  '--popover': '#171719',
+  '--popover-foreground': '#ececef',
+  '--muted': '#1c1c20',
+  '--muted-foreground': '#a1a1aa',
+  '--accent': '#222226',
+  '--accent-foreground': '#ececef',
+  '--border': '#232327',
+  '--input': '#232327',
+  '--tab-bar': '#101012',
+  '--tab-active': '#1c1c20',
+  '--tab-inactive': 'transparent',
+  '--tab-active-foreground': '#ececef',
+  '--tab-inactive-foreground': '#6e6e77',
+  '--color-tab-bar': '#101012',
+  '--color-tab-active-foreground': '#ececef',
+  '--color-tab-inactive-foreground': '#6e6e77',
+  '--color-pill-bg': 'transparent',
+  '--color-pill-hover-bg': '#18181b',
+  '--color-pill-active-bg': '#1c1c20',
+  '--color-pill-active-bg-unfocused-group': '#18181b',
+  '--color-pill-active-fg-unfocused-group': '#a1a1aa'
+}
+
 type QuiboShellProps = {
   renderTerminalSlot: (isVisible: boolean) => React.ReactNode
   automationsSlot: React.ReactNode
@@ -48,6 +79,7 @@ export function QuiboShell({
   automationsSlot,
   settingsSlot
 }: QuiboShellProps): React.JSX.Element {
+  const t = useTranslate()
   const state = useQuiboShellState()
   const { setSection } = state
   const repos = useAppStoreKey('repos')
@@ -63,8 +95,8 @@ export function QuiboShell({
     return all.filter(
       (r) =>
         r.connectionId === state.activeComputer.id ||
-        (r as { ownerHostId?: string }).ownerHostId === state.activeComputer.id ||
-        (r as { environmentId?: string }).environmentId === state.activeComputer.id
+        ('ownerHostId' in r && r.ownerHostId === state.activeComputer.id) ||
+        ('environmentId' in r && r.environmentId === state.activeComputer.id)
     )
   }, [repos, state.activeComputer])
 
@@ -108,14 +140,7 @@ export function QuiboShell({
   }, [hostRepos, worktreesByRepo, state.snapshot?.projects])
 
   const handleOpenExternal = useCallback((url: string) => {
-    if (!url) {
-      return
-    }
-    if (window.api?.shell?.openUrl) {
-      void window.api.shell.openUrl(url)
-    } else {
-      window.open(url, '_blank', 'noopener,noreferrer')
-    }
+    openAppHttpLink(url, { destination: 'system' })
   }, [])
 
   const handleSelectSession = useCallback(
@@ -143,7 +168,7 @@ export function QuiboShell({
   }, [setSection])
 
   const handleOpenSearch = useCallback(() => {
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true }))
+    appStoreActions.openModal('worktree-palette')
   }, [])
 
   const runningSessionsForHome = useMemo(() => {
@@ -208,14 +233,13 @@ export function QuiboShell({
   const isLearningHeroes = Boolean(state.activeOrg?.name.toLowerCase().includes('learning heroes'))
   const homeNotion = useNotionTaskList(state.target, null, '')
   const { loadMore: loadMoreHomeNotion } = homeNotion
-  const reloadHomeNotionRef = useRef(homeNotion.reload)
-  reloadHomeNotionRef.current = homeNotion.reload
+  const reloadHomeNotion = useEffectEvent(() => homeNotion.reload())
   const notionConnected = Boolean(state.health?.notionConnected)
   const homeNotionEmpty = homeNotion.tasks.length === 0 && !homeNotion.loading
   // Re-fetch Sprint counts once Notion connects, and on every shell sync while still empty.
   useEffect(() => {
     if (notionConnected && isLearningHeroes && homeNotionEmpty) {
-      reloadHomeNotionRef.current()
+      reloadHomeNotion()
     }
   }, [notionConnected, isLearningHeroes, homeNotionEmpty, state.lastSyncedAt])
   useEffect(() => {
@@ -273,35 +297,7 @@ export function QuiboShell({
     <div
       data-quibo-shell=""
       className="dark flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#0b0b0c] text-[#ececef]"
-      style={
-        {
-          '--background': '#0b0b0c',
-          '--foreground': '#ececef',
-          '--card': '#131316',
-          '--card-foreground': '#ececef',
-          '--popover': '#171719',
-          '--popover-foreground': '#ececef',
-          '--muted': '#1c1c20',
-          '--muted-foreground': '#a1a1aa',
-          '--accent': '#222226',
-          '--accent-foreground': '#ececef',
-          '--border': '#232327',
-          '--input': '#232327',
-          '--tab-bar': '#101012',
-          '--tab-active': '#1c1c20',
-          '--tab-inactive': 'transparent',
-          '--tab-active-foreground': '#ececef',
-          '--tab-inactive-foreground': '#6e6e77',
-          '--color-tab-bar': '#101012',
-          '--color-tab-active-foreground': '#ececef',
-          '--color-tab-inactive-foreground': '#6e6e77',
-          '--color-pill-bg': 'transparent',
-          '--color-pill-hover-bg': '#18181b',
-          '--color-pill-active-bg': '#1c1c20',
-          '--color-pill-active-bg-unfocused-group': '#18181b',
-          '--color-pill-active-fg-unfocused-group': '#a1a1aa'
-        } as React.CSSProperties
-      }
+      style={QUIBO_DARK_THEME_VARS}
     >
       <QuiboTopBar
         computers={state.computers}
@@ -347,7 +343,13 @@ export function QuiboShell({
           {state.orgsError ? (
             <div className="m-6 rounded-[10px] border border-[#232327] bg-[#131316] p-6">
               <div className="text-[14px] font-semibold text-[#ececef]">
-                Could not reach {state.activeComputer.label}
+                {t(
+                  'auto.components.quibo-shell.QuiboShell.couldNotReach',
+                  'Could not reach {{value0}}',
+                  {
+                    value0: state.activeComputer.label
+                  }
+                )}
               </div>
               <p className="mt-1.5 text-[12.5px] text-[#a1a1aa]">{state.orgsError}</p>
               <button
@@ -355,7 +357,7 @@ export function QuiboShell({
                 onClick={() => void state.refreshAll()}
                 className="mt-4 rounded-md bg-[#ececef] px-3 py-1.5 text-[12px] font-semibold text-[#0b0b0c]"
               >
-                Retry
+                {t('auto.components.quibo-shell.QuiboShell.retry', 'Retry')}
               </button>
             </div>
           ) : state.section === 'home' ? (

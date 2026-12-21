@@ -3,6 +3,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { QuiboControlRoomHome } from './QuiboControlRoomHome'
 
+const FIXED_TIME = '2026-01-01T00:00:00.000Z'
+
 afterEach(cleanup)
 
 describe('QuiboControlRoomHome', () => {
@@ -58,7 +60,7 @@ describe('QuiboControlRoomHome', () => {
               status: 'needs-approval',
               reason: 'PR ready for review',
               workflowName: 'build-review',
-              updatedAt: new Date().toISOString()
+              updatedAt: FIXED_TIME
             }
           ],
           approvals: [
@@ -69,7 +71,7 @@ describe('QuiboControlRoomHome', () => {
               ticketTitle: 'Reuse transcripts-service words/1',
               kind: 'approval',
               summary: 'PR ready for review',
-              createdAt: new Date().toISOString(),
+              createdAt: FIXED_TIME,
               status: 'pending',
               canDecide: true
             }
@@ -77,7 +79,7 @@ describe('QuiboControlRoomHome', () => {
           claims: [],
           machines: [],
           projects: [],
-          syncedAt: new Date().toISOString()
+          syncedAt: FIXED_TIME
         }}
         health={{
           hostname: 'Mac mini',

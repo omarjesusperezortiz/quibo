@@ -1,5 +1,6 @@
 import { formatComputerName } from './QuiboTopBar'
 import type React from 'react'
+import { useTranslate } from '@/i18n/use-translate'
 import type { QuiboMachineHealth } from '../../../../shared/quibo/control-room-types'
 import type { QuiboClaudeLimits, QuiboComputerOption } from './quibo-shell-types'
 
@@ -16,6 +17,7 @@ export function QuiboStatusBar({
   claudeLimits,
   runningAgentsCount
 }: QuiboStatusBarProps): React.JSX.Element {
+  const t = useTranslate()
   const hostText = health?.address
     ? `${formatComputerName(health.hostname) || activeComputer.label} · ${health.address}`
     : health?.hostname
@@ -28,8 +30,9 @@ export function QuiboStatusBar({
     >
       <div className="flex items-center gap-3">
         <span>
-          Used <strong className="font-medium text-[#a1a1aa]">{health?.cpuPercent ?? 0}%</strong>{' '}
-          CPU
+          {t('auto.components.quibo-shell.QuiboStatusBar.used', 'Used')}{' '}
+          <strong className="font-medium text-[#a1a1aa]">{health?.cpuPercent ?? 0}%</strong>{' '}
+          {t('auto.components.quibo-shell.QuiboStatusBar.cpu', 'CPU')}
         </span>
         {claudeLimits.fiveHourPercent !== null ? (
           <span className="inline-flex items-center gap-1">
@@ -37,14 +40,14 @@ export function QuiboStatusBar({
             <strong className="font-medium text-[#a1a1aa]">
               {claudeLimits.fiveHourPercent}%
             </strong>{' '}
-            5h
+            {t('auto.components.quibo-shell.QuiboStatusBar.fiveHour', '5h')}
             {claudeLimits.weeklyPercent !== null ? (
               <>
                 {' · '}
                 <strong className="font-medium text-[#a1a1aa]">
                   {claudeLimits.weeklyPercent}%
                 </strong>{' '}
-                wk
+                {t('auto.components.quibo-shell.QuiboStatusBar.weekShort', 'wk')}
               </>
             ) : null}
           </span>
@@ -61,16 +64,26 @@ export function QuiboStatusBar({
                 : 'size-1.5 rounded-full bg-[#71717a]'
             }
           />
-          <span>{health?.engineOnline ? 'Engine' : 'Engine offline'}</span>
+          <span>
+            {health?.engineOnline
+              ? t('auto.components.quibo-shell.QuiboStatusBar.engine', 'Engine')
+              : t('auto.components.quibo-shell.QuiboStatusBar.engineOffline', 'Engine offline')}
+          </span>
         </span>
         {health?.notionConnected ? (
           <>
             <span className="text-[#2f2f36]">|</span>
-            <span>Notion synced</span>
+            <span>
+              {t('auto.components.quibo-shell.QuiboStatusBar.notionSynced', 'Notion synced')}
+            </span>
           </>
         ) : null}
         <span className="text-[#2f2f36]">|</span>
-        <span>{runningAgentsCount} agents</span>
+        <span>
+          {t('auto.components.quibo-shell.QuiboStatusBar.agentsCount', '{{value0}} agents', {
+            value0: runningAgentsCount
+          })}
+        </span>
       </div>
     </footer>
   )
