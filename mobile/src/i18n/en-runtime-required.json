@@ -930,6 +930,9 @@
   },
   "home": {
     "bots": {
+      "offManyBody": "To turn them on, open Quibo on each computer and go to Settings › Bots › Enable bots.",
+      "offOneBody": "To turn them on, open Quibo on {{host}} and go to Settings › Bots › Enable bots.",
+      "offServerBody": "To turn them on, open Quibo on {{desktop}} and go to Settings › Bots › Enable bots on {{host}}.",
       "waits": {
         "access_one": "{{count}} access request",
         "access_other": "{{count}} access requests",
@@ -1186,6 +1189,9 @@
       "closeFinished_other": "Close {{count}} finished tabs",
       "panes_one": "{{count}} pane",
       "panes_other": "{{count}} panes"
+    },
+    "terminalChatContinuation": {
+      "unconfirmed": "Quibo couldn't confirm the chat opened. Check your tabs before trying again."
     }
   },
   "settings": {

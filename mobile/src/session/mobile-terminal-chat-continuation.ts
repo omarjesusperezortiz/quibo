@@ -303,7 +303,7 @@ const copy = {
   unconfirmed: () =>
     translate(
       'session.terminalChatContinuation.unconfirmed',
-      "Orca couldn't confirm the chat opened. Check your tabs before trying again."
+      "Quibo couldn't confirm the chat opened. Check your tabs before trying again."
     ),
   workerTaskOpen: () =>
     translate(
