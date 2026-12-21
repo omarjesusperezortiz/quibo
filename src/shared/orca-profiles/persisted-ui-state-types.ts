@@ -15,6 +15,7 @@ import type { UsageMachine } from '../agent-usage/display/usage-machine'
 import type { StatusBarUsageFormat } from '../status-bar/status-bar-usage-format'
 import type { PersistedTrustedOrcaHooks } from '../workspace-setup/orca-yaml-hook-types'
 import type { CustomPet } from '../pets/pet-types'
+import type { QuiboSetupState } from '../quibo-setup/quibo-setup-state'
 import type {
   AgentActivityDisplayMode,
   ManualRepoOrderEntry,
@@ -242,6 +243,8 @@ export type PersistedUIState = {
   >
   /** User-hidden setup-guide sidebar entry; a reversible declutter pref (Help menu stays available), not completion. */
   setupGuideSidebarDismissed?: boolean
+  /** First-run Quibo setup wizard and its sidebar checklist. */
+  quiboSetup?: QuiboSetupState
   /** One-shot marker for the browser setup-guide milestone; profiles missing it are evaluated once in the renderer (completion needs runtime probes). */
   setupGuideBrowserMilestoneMigrated?: boolean
   /** Existing users who completed/dismissed the pre-browser checklist stay complete after the browser milestone is added. */

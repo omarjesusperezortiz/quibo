@@ -1,3 +1,4 @@
+import { normalizeQuiboSetupState } from '../../../../../shared/quibo-setup/quibo-setup-state'
 import { readPaneKeyTimestampRecord } from '../../../../../shared/agent-session/view/pane-key-timestamp-record'
 import type { PersistedUIState } from '../../../../../shared/orca-profiles/persisted-ui-state-types'
 import type { TaskResumeState } from '../../../../../shared/ui-chrome/ui-chrome-types'
@@ -125,7 +126,7 @@ export function mergeContextualTourSeenIds(
   return [...merged]
 }
 
-/** One-shot notices: only an explicit true counts as seen or dismissed. */
+/** One-shot notices (only an explicit true counts as seen or dismissed) and first-run setup state. */
 export function hydrateOneShotNoticesSeen(
   ui: PersistedUIState
 ): Pick<
@@ -139,6 +140,7 @@ export function hydrateOneShotNoticesSeen(
   | 'worktreeCardsMinimalDisplayIntroSeen'
   | 'appRailIntroSeen'
   | 'claudeDiffPanelNoticeSeen'
+  | 'quiboSetup'
 > {
   return {
     // Default false so existing users still see the usage CTA.
@@ -150,7 +152,8 @@ export function hydrateOneShotNoticesSeen(
     worktreeCardsV2IntroNoticeSeen: ui.worktreeCardsV2IntroNoticeSeen === true,
     worktreeCardsMinimalDisplayIntroSeen: ui.worktreeCardsMinimalDisplayIntroSeen === true,
     appRailIntroSeen: ui.appRailIntroSeen === true,
-    claudeDiffPanelNoticeSeen: ui.claudeDiffPanelNoticeSeen === true
+    claudeDiffPanelNoticeSeen: ui.claudeDiffPanelNoticeSeen === true,
+    quiboSetup: normalizeQuiboSetupState(ui.quiboSetup)
   }
 }
 

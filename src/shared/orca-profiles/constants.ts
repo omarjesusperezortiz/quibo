@@ -9,6 +9,7 @@ import { DEFAULT_AGENT_ACTIVITY_DISPLAY_MODE } from '../agent-status/presentatio
 import type { GlobalSettings } from '../settings/global-settings-types'
 import type { PersistedState } from './persisted-state-types'
 import type { PersistedUIState } from './persisted-ui-state-types'
+import { DEFAULT_QUIBO_SETUP_STATE } from '../quibo-setup/quibo-setup-state'
 
 import type { WorkspaceSessionState } from '../workspace-session/workspace-session-state-types'
 import { EMPTY_CODEX_RESET_CREDIT_ATTEMPT_LEDGER } from '../agent-accounts/codex/codex-reset-credit-attempt-ledger'
@@ -199,6 +200,7 @@ export function getDefaultUIState(): PersistedUIState {
     activityClearedAtByPaneKey: {},
     manuallyUnreadTurnsByPaneKey: {},
     setupGuideSidebarDismissed: false,
+    quiboSetup: DEFAULT_QUIBO_SETUP_STATE,
     setupGuideBrowserMilestoneMigrated: true,
     setupGuideBrowserMilestoneLegacyComplete: false,
     browserImportHintHidden: false,

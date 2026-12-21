@@ -4,6 +4,10 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useWorktreeActivityStatuses } from '../sidebar/workspace-card/activity/use-worktree-activity-statuses'
 import { HostsTree } from './HostsTree'
 import { buildLiveHosts } from './live-hosts'
+import { openQuiboSetup } from '../quibo-setup/open-quibo-setup'
+import { usePairedHosts } from '../quibo-setup/use-quibo-setup-progress'
+
+const pairHost = (): void => openQuiboSetup('pair-host', 'hosts_tree')
 
 export function LiveHostsTree(): React.JSX.Element | null {
   const repos = useAppStoreKey('repos')
@@ -18,6 +22,7 @@ export function LiveHostsTree(): React.JSX.Element | null {
     [repos, worktreesByRepo, folders]
   )
   const statuses = useWorktreeActivityStatuses(workspaceIds)
+  const pairedHostCount = usePairedHosts().length
   const hosts = useMemo(
     () =>
       buildLiveHosts({
@@ -29,5 +34,5 @@ export function LiveHostsTree(): React.JSX.Element | null {
       }),
     [repos, worktreesByRepo, folders, sshTargetLabels, statuses]
   )
-  return <HostsTree hosts={hosts} />
+  return <HostsTree hosts={hosts} onPairHost={pairedHostCount === 0 ? pairHost : undefined} />
 }

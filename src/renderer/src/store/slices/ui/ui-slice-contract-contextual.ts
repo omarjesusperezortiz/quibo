@@ -1,3 +1,4 @@
+import type { QuiboSetupState } from '../../../../../shared/quibo-setup/quibo-setup-state'
 import type { PersistedTrustedOrcaHooks } from '../../../../../shared/workspace-setup/orca-yaml-hook-types'
 import type { PairedHookTrustPairing } from '../../../runtime/repo-hooks/remote-orca-hook-trust'
 import type { FeatureInteractionId } from '../../../../../shared/feature-education/interactions/feature-interaction-catalog'
@@ -95,6 +96,7 @@ export type UISliceContextual = {
     | 'project-added'
     | 'worktree-visibility'
     | 'setup-guide'
+    | 'quibo-setup'
     | 'feature-wall'
     | 'bot-templates'
     | 'feature-tips'
@@ -171,6 +173,8 @@ export type UISliceContextual = {
   dismissSetupScriptPrompt: (repoHostIdentity: string) => void
   setupGuideSidebarDismissed: boolean
   setSetupGuideSidebarDismissed: (dismissed: boolean) => void
+  quiboSetup: QuiboSetupState
+  updateQuiboSetup: (patch: Partial<QuiboSetupState>) => void
   setupGuideBrowserMilestoneMigrated: boolean
   setupGuideBrowserMilestoneLegacyComplete: boolean
   markSetupGuideBrowserMilestoneMigrated: (legacyComplete: boolean) => void

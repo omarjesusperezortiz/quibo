@@ -7,6 +7,7 @@ import {
   Loader2,
   MessageSquareText,
   RefreshCw,
+  Rocket,
   RotateCw,
   School,
   ScrollText
@@ -25,6 +26,7 @@ import {
 import { openHelpLink } from './help-link-open'
 import type { HelpMenuDividers, SetupMilestones } from './help-menu-controller'
 import { appStoreActions } from '@/store/actions'
+import { openQuiboSetup } from '../../quibo-setup/open-quibo-setup'
 import {
   isUpstreamReportUploadEnabled,
   QUIBO_REPOSITORY_URL
@@ -162,6 +164,10 @@ export function HelpMenuItems({
           {t('auto.components.sidebar.SidebarSettingsHelpMenu.4cf5b868d7', 'Send Feedback')}
         </DropdownMenuItem>
       ) : null}
+      <DropdownMenuItem onSelect={() => openQuiboSetup(undefined, 'help_menu')}>
+        <Rocket className="size-3.5" />
+        {t('quiboSetup.helpMenu', 'Set up Quibo')}
+      </DropdownMenuItem>
       {milestones ? <MilestonesMenuItemContent milestones={milestones} /> : null}
       <DropdownMenuItem
         className="whitespace-nowrap"

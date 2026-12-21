@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type React from 'react'
-import { ChevronDown, ChevronRight, Laptop, Server } from 'lucide-react'
+import { ChevronDown, ChevronRight, Laptop, Plus, Server } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import {
   ownHosts,
@@ -71,7 +71,14 @@ function HostBlock({ host }: { host: HostEntry }): React.JSX.Element {
   )
 }
 
-export function HostsTree({ hosts }: { hosts: HostEntry[] }): React.JSX.Element | null {
+export function HostsTree({
+  hosts,
+  onPairHost
+}: {
+  hosts: HostEntry[]
+  /** Shown as a next action while this machine is the only host. */
+  onPairHost?: () => void
+}): React.JSX.Element | null {
   const visible = ownHosts(hosts)
   if (visible.length === 0) {
     return null
@@ -84,6 +91,16 @@ export function HostsTree({ hosts }: { hosts: HostEntry[] }): React.JSX.Element 
       {visible.map((host) => (
         <HostBlock key={host.id} host={host} />
       ))}
+      {onPairHost && visible.every((host) => host.connection === 'local') ? (
+        <button
+          type="button"
+          onClick={onPairHost}
+          className="flex h-7 w-full items-center gap-1.5 rounded-md px-2 text-left text-xs text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          <Plus className="size-3.5 shrink-0" />
+          <span className="truncate">Pair a remote host</span>
+        </button>
+      ) : null}
     </section>
   )
 }

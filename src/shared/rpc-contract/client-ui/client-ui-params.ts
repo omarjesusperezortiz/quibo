@@ -21,6 +21,7 @@ import {
   THREAD_READ_FILTER_VALUES
 } from '../../agent-status/presentation/agents-view-thread-filters'
 import { isReleaseChannel } from '../../updater/release-channel'
+import { QUIBO_SETUP_STEP_IDS } from '../../quibo-setup/quibo-setup-state'
 import type { ReleaseChannel } from '../../updater/release-channel'
 import { ClientUiWorkspaceFilterFields } from './client-ui-workspace-filter-fields-params'
 import { TaskResumeState } from './task-resume-state-params'
@@ -257,6 +258,15 @@ export const UiUpdateFields = lazyZodSchema(() =>
       setupScriptPromptDismissedRepoIds: StringArray.optional(),
       // Declare renderer one-shot dismissals to avoid whole-payload rejections for paired clients.
       setupGuideSidebarDismissed: z.boolean().optional(),
+      quiboSetup: z
+        .object({
+          wizardShown: z.boolean(),
+          dismissed: z.boolean(),
+          skipped: z.array(z.enum(QUIBO_SETUP_STEP_IDS)),
+          confirmed: z.array(z.enum(QUIBO_SETUP_STEP_IDS)),
+          ticketSource: z.enum(['notion', 'github', 'jira', 'linear']).nullable()
+        })
+        .optional(),
       setupGuideBrowserMilestoneMigrated: z.boolean().optional(),
       setupGuideBrowserMilestoneLegacyComplete: z.boolean().optional(),
       browserImportHintHidden: z.boolean().optional(),

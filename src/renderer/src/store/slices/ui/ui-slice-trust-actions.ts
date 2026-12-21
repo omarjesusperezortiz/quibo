@@ -1,3 +1,4 @@
+import { DEFAULT_QUIBO_SETUP_STATE } from '../../../../../shared/quibo-setup/quibo-setup-state'
 import { findLastVisitedLiveWorkspaceId } from './workspace-navigation-history'
 import type { UISlice, UISliceGet, UISliceSet } from './ui-slice-contract'
 import { getSetupScriptPromptDismissalKey } from '../../../runtime/repo-hooks/setup-script-prompt'
@@ -25,6 +26,13 @@ export function createUiTrustActions(set: UISliceSet, get: UISliceGet): Partial<
         }
         window.api.ui.set({ setupGuideSidebarDismissed: dismissed }).catch(console.error)
         return { setupGuideSidebarDismissed: dismissed }
+      }),
+    quiboSetup: DEFAULT_QUIBO_SETUP_STATE,
+    updateQuiboSetup: (patch) =>
+      set((s) => {
+        const next = { ...s.quiboSetup, ...patch }
+        window.api.ui.set({ quiboSetup: next }).catch(console.error)
+        return { quiboSetup: next }
       }),
     setupGuideBrowserMilestoneMigrated: true,
     setupGuideBrowserMilestoneLegacyComplete: false,

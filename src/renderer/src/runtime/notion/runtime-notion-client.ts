@@ -90,13 +90,26 @@ export function notionGetTaskMappings(target: RuntimeClientTarget): Promise<Noti
     : window.api.notion.getTaskMappings()
 }
 
-export function notionSetTaskMapping(
+const mappingListeners = new Set<() => void>()
+
+export function subscribeNotionMappingChanged(listener: () => void): () => void {
+  mappingListeners.add(listener)
+  return () => {
+    mappingListeners.delete(listener)
+  }
+}
+
+export async function notionSetTaskMapping(
   target: RuntimeClientTarget,
   args: NotionSetTaskMappingArgs
 ): Promise<NotionSetTaskMappingResult> {
-  return target.kind === 'environment'
-    ? callRuntimeRpc(target, 'notion.setTaskMapping', args, TIMEOUT)
-    : window.api.notion.setTaskMapping(args)
+  const result = await (target.kind === 'environment'
+    ? callRuntimeRpc<NotionSetTaskMappingResult>(target, 'notion.setTaskMapping', args, TIMEOUT)
+    : window.api.notion.setTaskMapping(args))
+  for (const listener of mappingListeners) {
+    listener()
+  }
+  return result
 }
 
 export function notionListTasks(

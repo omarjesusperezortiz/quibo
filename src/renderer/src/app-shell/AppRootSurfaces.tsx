@@ -20,6 +20,7 @@ import { LanguagePackDiscoveryHost } from '../components/languages/LanguagePackD
 import { PluginInstallTrustDialogHost } from '../components/plugins/dialogs/PluginInstallTrustDialogHost'
 import { TelemetryFirstLaunchSurface } from '../components/onboarding/telemetry/TelemetryFirstLaunchSurface'
 import { ZoomOverlay } from './chrome/ZoomOverlay'
+import { QuiboSetupRoot } from '../components/quibo-setup/QuiboSetupRoot'
 import { HistorySwipeIndicator } from './chrome/HistorySwipeIndicator'
 import { WslMoveDialogHost } from '../components/wsl-move/WslMoveDialog'
 import { AgentCliUpdateFailedDialogHost } from '../components/agent-cli-update/AgentCliUpdateFailedDialogHost'
@@ -259,6 +260,7 @@ export const AppRootSurfaces = memo(function AppRootSurfaces({
           <SetupGuideTelemetryObserver />
         </Suspense>
       )}
+      <QuiboSetupRoot onboardingGate={onboardingGate} />
       {activeContextualTourId !== null && (
         <Suspense fallback={null}>
           <ContextualTourOverlay />

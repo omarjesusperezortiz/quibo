@@ -3,6 +3,7 @@ import { RailPageHeader } from '@/components/rail-page/RailPageHeader'
 import PluginPanel from '@/components/right-sidebar/plugin-panels/PluginPanel'
 import { useTranslate } from '@/i18n/use-translate'
 import { appStoreActions } from '@/store/actions'
+import { QuiboSetupNextAction } from '@/components/quibo-setup/QuiboSetupNextAction'
 import { FACTORY_MAIN_TAB_KEY } from './quibo-factory-view'
 
 export default function FactoryPage(): React.JSX.Element {
@@ -17,6 +18,7 @@ export default function FactoryPage(): React.JSX.Element {
           onClose: appStoreActions.closeFactoryPage
         }}
       />
+      <QuiboSetupNextAction />
       <PluginPanel tabKey={FACTORY_MAIN_TAB_KEY} surface="main" />
     </RailPage>
   )
