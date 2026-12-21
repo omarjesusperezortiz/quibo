@@ -223,13 +223,21 @@ export async function stopSessionLeftovers(
     }
     const starts = own.flatMap(({ startedAt }) => (startedAt === undefined ? [] : [startedAt]))
     const since = starts.length === own.length ? Math.min(...starts) : undefined
-    // A person's own folder: without a start time, their processes cannot be told from the run's.
-    if (record.kind === 'folder' && since === undefined) {
-      return
-    }
     const excluding = others
       .map((other) => other.workspacePath)
       .filter((path) => path !== record.workspacePath && contains(record.workspacePath, path))
+    // A person's own folder: what they started themselves looks the same, so only report it.
+    if (record.kind === 'folder') {
+      if (since !== undefined && process.platform !== 'win32') {
+        const { orphaned } = await scan(exec, { path: record.workspacePath, excluding, since })
+        if (orphaned.length > 0) {
+          console.warn(
+            `[runner] left running in folder ${record.workspacePath} (not stopped): ${orphaned.map(({ pid }) => pid).join(', ')}`
+          )
+        }
+      }
+      return
+    }
     await stopLeftoverProcesses(exec, { path: record.workspacePath, excluding, since })
   } catch (error) {
     console.error(`[runner] could not stop processes left in ${record.workspacePath}`, error)
