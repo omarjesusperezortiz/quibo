@@ -299,8 +299,7 @@ export function createOrcaRunnerWith(
     },
 
     async sessions() {
-      const records = await setup().records.all()
-      return records.filter((record) => !record.cleaned).map(toSession)
+      return (await setup().records.all()).filter((record) => !record.cleaned).map(toSession)
     },
 
     async stop(session) {
@@ -321,8 +320,6 @@ export function createOrcaRunnerWith(
       })
     },
 
-    async cleanup(session) {
-      return cleanupSession(session, { ...setup(), exec, probe, close })
-    }
+    cleanup: (session) => cleanupSession(session, { ...setup(), exec, probe, close })
   }
 }
