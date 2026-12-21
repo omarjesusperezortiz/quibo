@@ -1,12 +1,12 @@
 # Orca wrap: phases and tasks
 
-> **Status: proposed.** Task IDs Q-400..Q-415 are placeholders, not real tickets yet. Phases 2 and 3 are shrunk because our fork already includes Orca Bots, multi-account quota auto-switch, and Slack connectors.
+> **Status: proposed.** Task IDs Q-400..Q-417 are placeholders, not real tickets yet. Phases 2 and 3 are shrunk because our fork already includes Orca Bots, multi-account quota auto-switch, and Slack connectors.
 
 Constraints: Mac mini 16 GB RAM (max 5 Quibo workers, free RAM > 30%), Omar's human gates (approves specs, merges, deploys), Notion is LH's source of truth, Git + DB hybrid config, 0 edits to Orca core.
 
 ```mermaid
 flowchart LR
-  P0["Phase 0<br/>Cleanup"] --> P1["Phase 1<br/>orcad + adapter + RBAC + spike"] --> P2["Phase 2<br/>Profiles, org limits, Notion"] --> P3["Phase 3<br/>Plugin UI + Needs-you Slack + E2E"] --> P4["Phase 4<br/>Multi-machine + mobile"]
+  P0["Phase 0<br/>Cleanup"] --> P1["Phase 1<br/>orcad + adapter + RBAC + spike"] --> P2["Phase 2<br/>Profiles, org limits, Notion"] --> P3["Phase 3<br/>Plugin UI + Needs-you Slack + E2E"] --> P4["Phase 4<br/>Multi-machine + mobile"] --> P5["Phase 5 (later)<br/>Goal-based agents"]
 ```
 
 ## Phase 0: Cleanup
@@ -53,3 +53,23 @@ flowchart LR
 |---|---|---|---|---|---|
 | Q-414 | Pair the MacBook as a second Tailscale host with a 2-worker cap | `src/main/managed-server/`, `src/packages/quibo-engine/src/machines/` | All Machines shows Mac mini + MacBook and opens remote sessions over Tailscale | 1.5 d | Q-413 |
 | Q-415 | Enable mobile direct Tailscale WS (or relay) + push to approve Needs you from the phone | `mobile/`, `src/main/runtime/push/` | Push arrives when a spec or merge gate opens | 2 d | Q-413 |
+
+## Phase 5: Goal-based agents (later — not for building now)
+
+*Depends on Phases 1–3.* Each organization can define a **Goal** (desired outcome, measurable metric, hard budget) owned by a long-running **Goal Bot** (an Orca Bot inside that org's isolated profile, e.g. `lh-prod`). The bot breaks the goal into Notion tickets, dispatches workers (worktree + PR), measures progress from CI, metrics and Notion, and loops until the goal is met or the budget is spent. All human gates stay unchanged: Omar approves specs, merges and deploys through **Needs you**.
+
+```mermaid
+flowchart LR
+  G["Org Goal<br/>outcome + metric + budget"] --> GB["Goal Bot (Orca Bot in org profile)"]
+  GB --> N["Create / update Notion tickets"]
+  N --> W["Workers (worktree + PR)"]
+  W --> NY["Needs you (Omar gates:<br/>spec, merge, deploy)"]
+  NY --> M["Measure CI + metrics + Notion"]
+  M -->|Not met & budget left| GB
+  M -->|Met or budget used| D["Stop & report to Omar"]
+```
+
+| ID (proposed) | Goal | Paths | Acceptance check | Estimate | Depends on |
+|---|---|---|---|---|---|
+| Q-416 | Define per-org Goal schema (outcome, metric, budget) in Postgres and link it to a dedicated Orca Goal Bot | `src/packages/quibo-engine/src/goals/`, `orca-adapter/` | Creating a Goal registers/configures a scoped Goal Bot in that org's profile with hard budget enforcement | 2 d | Q-413 |
+| Q-417 | Implement Goal Bot measure-and-loop cycle (Notion tickets -> workers -> Needs-you gates -> CI/metrics check) | `src/packages/quibo-engine/src/goals/`, `src/packages/quibo/src/tickets/notion-sync.ts` | Goal Bot pauses automatically on Omar's gates and stops cleanly when metric is reached or budget hits 100% | 2.5 d | Q-416 |

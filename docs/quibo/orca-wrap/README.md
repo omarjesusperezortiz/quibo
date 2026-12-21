@@ -10,7 +10,7 @@ This folder holds the plan for making Quibo the outer layer that wraps Orca. Orc
 | File | What it covers |
 |---|---|
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | Final architecture diagrams, per-org profile scoping, Orca Bots wrapping, data ownership, adapter contract, least-privilege RBAC, upstream sync |
-| [PLAN.md](./PLAN.md) | Phases 0–4 and proposed tasks Q-400..Q-415 (shrunk Phases 2–3 by reusing Orca Bots & quota auto-switch) |
+| [PLAN.md](./PLAN.md) | Phases 0–5 and proposed tasks Q-400..Q-417 (shrunk Phases 2–3 by reusing Orca Bots & quota auto-switch) |
 | [CLOUD-RELAY-SPIKE.md](./CLOUD-RELAY-SPIKE.md) | Verified code spike: running Orca Bots and `orcad` over Tailscale without Orca's cloud relay |
 | [UI.md](./UI.md) | Proposed UI screens (mockups) |
 | [screens/](./screens/) | Proposal mockup PNGs |
@@ -30,3 +30,4 @@ This folder holds the plan for making Quibo the outer layer that wraps Orca. Orc
 | 2 | Per-org profiles, usage limits, Notion trigger, browser & AI Vault | Proposed |
 | 3 | Quibo UI as Orca plugin + Needs-you Slack routing + E2E | Proposed |
 | 4 | Multi-machine and mobile | Proposed |
+| 5 | Goal-based agents (later) | Proposed (after Phases 1–3) |
