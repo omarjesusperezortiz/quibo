@@ -50,10 +50,14 @@ export function useRuntimeEnvironmentMutationActions({
     setAddServerFailure(null)
   }
 
-  const addEnvironment = async (allowLoopback: boolean): Promise<void> => {
-    const trimmedPairingCode = pairingCode.trim()
+  /** `link` adds an offer fetched for the user (tailnet pairing); a failure reopens the paste dialog with it. */
+  const addEnvironment = async (
+    allowLoopback: boolean,
+    link?: { name: string; pairingCode: string }
+  ): Promise<void> => {
+    const trimmedPairingCode = (link?.pairingCode ?? pairingCode).trim()
     const trimmedName =
-      name.trim() ||
+      (link?.name ?? name).trim() ||
       defaultServerNameForAccessLink(trimmedPairingCode, useAppStore.getState().runtimeEnvironments)
     if (!trimmedName || !trimmedPairingCode) {
       toast.error(
@@ -76,6 +80,11 @@ export function useRuntimeEnvironmentMutationActions({
       if (!result.ok) {
         if (mountedRef.current) {
           setAddServerFailure(result)
+          if (link) {
+            setName(trimmedName)
+            setPairingCode(trimmedPairingCode)
+            setAddServerFormOpen(true)
+          }
         }
         return
       }

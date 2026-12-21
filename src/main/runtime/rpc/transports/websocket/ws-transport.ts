@@ -3,7 +3,7 @@ import { createServer as createHttpServer, type Server as HttpServer } from 'nod
 import type { Socket } from 'node:net'
 import { WebSocketServer, type WebSocket } from 'ws'
 import type { RpcTransport } from '../../transport'
-import { answerWithoutWebClient, createStaticWebClientHandler } from './static-web-client-handler'
+import { createStaticWebClientHandler, type RuntimeHttpRouter } from './static-web-client-handler'
 import {
   attachNodeWebSocketLifecycle,
   clearNodeWebSocketPreAuthTimer,
@@ -62,6 +62,7 @@ export type WebSocketTransportOptions = {
   requirePinnedPort?: boolean
   // Deterministic rungs precede port 0 to keep fallbacks stable across reboots.
   fallbackLadder?: readonly number[]
+  httpRouter?: RuntimeHttpRouter
 }
 
 export class WebSocketTransport implements RpcTransport {
@@ -75,6 +76,7 @@ export class WebSocketTransport implements RpcTransport {
   private readonly preferPinnedPort: boolean
   private readonly requirePinnedPort: boolean
   private readonly fallbackLadder: readonly number[]
+  private readonly httpRouter: RuntimeHttpRouter | undefined
   private persistedFallbackBindFailed = false
   private httpServer: HttpServer | null = null
   private wss: WebSocketServer | null = null
@@ -100,7 +102,8 @@ export class WebSocketTransport implements RpcTransport {
     fallbackPort,
     preferPinnedPort,
     requirePinnedPort,
-    fallbackLadder
+    fallbackLadder,
+    httpRouter
   }: WebSocketTransportOptions) {
     this.host = host
     this.port = port
@@ -116,6 +119,7 @@ export class WebSocketTransport implements RpcTransport {
     this.preferPinnedPort = preferPinnedPort === true
     this.requirePinnedPort = requirePinnedPort === true
     this.fallbackLadder = fallbackLadder ?? []
+    this.httpRouter = httpRouter
   }
 
   // True when the persisted fallback was tried and refused, so the caller can drop it.
@@ -227,7 +231,7 @@ export class WebSocketTransport implements RpcTransport {
     await assertPortNotShadowingListener(this.host, port)
     // Without an HTTP request listener, plain HTTP hangs instead of receiving 404 (#30100).
     const httpServer = createHttpServer(
-      this.staticRoot ? createStaticWebClientHandler(this.staticRoot) : answerWithoutWebClient
+      createStaticWebClientHandler(this.staticRoot, this.httpRouter)
     )
 
     await new Promise<void>((resolve, reject) => {

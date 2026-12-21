@@ -27,7 +27,30 @@ export const answerWithoutWebClient: RequestListener = (_request, response) => {
   writeHttpStatus(response, 404)
 }
 
-export function createStaticWebClientHandler(staticRoot: string): RequestListener {
+/** Plain-HTTP routes tried before static assets; returns true when it answered. */
+export type RuntimeHttpRouter = (request: IncomingMessage, response: ServerResponse) => boolean
+
+function withRuntimeHttpRouter(
+  fallback: RequestListener,
+  router: RuntimeHttpRouter | undefined
+): RequestListener {
+  return router
+    ? (request, response) => {
+        if (!router(request, response)) {
+          fallback(request, response)
+        }
+      }
+    : fallback
+}
+
+/** No root answers 404 to plain HTTP; `router` gets first look at every request either way. */
+export function createStaticWebClientHandler(
+  staticRoot: string | undefined,
+  router?: RuntimeHttpRouter
+): RequestListener {
+  if (!staticRoot) {
+    return withRuntimeHttpRouter(answerWithoutWebClient, router)
+  }
   const resolvedRoot = resolve(staticRoot)
   let files: ReadonlySet<string> | undefined
   try {
@@ -35,14 +58,14 @@ export function createStaticWebClientHandler(staticRoot: string): RequestListene
   } catch (error) {
     // Damaged web installs must not disable the runtime server.
     console.warn(`[ws-transport] browser client disabled: ${String(error)}`)
-    return answerWithoutWebClient
+    return withRuntimeHttpRouter(answerWithoutWebClient, router)
   }
   if (basename(resolvedRoot) === 'renderer' && !files) {
-    return answerWithoutWebClient
+    return withRuntimeHttpRouter(answerWithoutWebClient, router)
   }
-  return (request, response) => {
+  return withRuntimeHttpRouter((request, response) => {
     void handleStaticRequest(resolvedRoot, files, request, response)
-  }
+  }, router)
 }
 
 async function handleStaticRequest(

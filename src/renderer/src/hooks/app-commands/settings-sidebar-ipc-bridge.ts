@@ -20,6 +20,7 @@ import { emitProviderAccountOrderChanged } from '@/lib/provider-account-order-wi
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { registerMobilePairingIpcBridge } from '@/components/settings/mobile/pairing/mobile-qr-auto-generate'
 import { createLazyEventBridge } from '@/hooks/ipc-events/lazy-event-bridge'
+import { subscribeToTailnetPairingPrompts } from '@/components/settings/runtime-environments/tailnet/tailnet-pairing-prompt-toasts'
 
 export function openSettingsFromShortcut(): void {
   useAppStore.getState().openSettingsPage()
@@ -160,6 +161,11 @@ export function registerSettingsAndSidebarIpcBridge(unsubs: (() => void)[]): voi
       })
     )
   )
+
+  // Main sends tailnet pairing prompts only to the main window, so only it shows them.
+  if (isMainWindow()) {
+    unsubs.push(subscribeToTailnetPairingPrompts(window.api.quiboTailnet))
+  }
 
   unsubs.push(
     window.api.ui.onOpenFeatureTour(() => {

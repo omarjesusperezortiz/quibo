@@ -1,5 +1,16 @@
 // Why: the single security boundary for the bundled CLI — auth-token enforcement, metadata publication, transport orchestration.
+import type { IncomingMessage, ServerResponse } from 'node:http'
 import { RuntimeRpcMobilePairing } from './runtime-rpc-mobile-pairing'
+import {
+  createTailnetPairingHttpRouter,
+  type TailnetPairingHttpRouter
+} from '../../../quibo/tailnet-pairing/tailnet-pairing-http-router'
+import { localTailnetDeviceName } from '../../../quibo/tailnet-pairing/tailnet-pairing-client'
+import { readTailnetStatus, whoisTailnetPeer } from '../../../quibo/tailnet-pairing/tailscale-cli'
+import {
+  TAILNET_PAIRING_OFFER_TTL_MS,
+  type TailnetPairingPrompt
+} from '../../../../shared/quibo/tailnet-discovery/tailnet-pairing-protocol'
 import { publishHostDescriptor } from '../../hosts/platform-probe/host-descriptor'
 import type { OrcaRuntimeRpcServerOptions } from './runtime-rpc-pairing-types'
 import { peerViewEnded } from '../../../bots/team-share/teammate-peer-view-request'
@@ -19,6 +30,10 @@ export type RuntimeRpcClientActivity = {
 
 export class OrcaRuntimeRpcServer extends RuntimeRpcMobilePairing {
   private readonly stopFollowingSharing: () => void
+  private tailnetPairing: TailnetPairingHttpRouter | null = null
+  private tailnetApprover:
+    | ((prompt: TailnetPairingPrompt, signal: AbortSignal) => Promise<boolean>)
+    | undefined
 
   constructor(options: OrcaRuntimeRpcServerOptions) {
     super(options)
@@ -41,6 +56,37 @@ export class OrcaRuntimeRpcServer extends RuntimeRpcMobilePairing {
         )
       }
     })
+  }
+
+  /** Desktop only: lets the owner approve tailnet peers that aren't their own devices. */
+  setTailnetPairingApprover(
+    approver: (prompt: TailnetPairingPrompt, signal: AbortSignal) => Promise<boolean>
+  ): void {
+    this.tailnetApprover = approver
+  }
+
+  protected override routeQuiboHttp(req: IncomingMessage, res: ServerResponse): boolean {
+    this.tailnetPairing ??= createTailnetPairingHttpRouter({
+      pinnedBindHost: () => this.pinnedBindHost,
+      hostName: localTailnetDeviceName,
+      whois: whoisTailnetPeer,
+      selfLoginName: async () => (await readTailnetStatus())?.self?.loginName ?? null,
+      // The router only answers when the listener is pinned to the tailnet IP, so this never widens it.
+      mintOffer: async (address, deviceName) => {
+        const offer = this.createPairingOffer({
+          address,
+          name: deviceName,
+          scope: 'runtime',
+          reach: 'network',
+          offerTtlMs: TAILNET_PAIRING_OFFER_TTL_MS
+        })
+        return offer.available
+          ? { ok: true, pairingUrl: offer.pairingUrl }
+          : { ok: false, reason: offer.reason }
+      },
+      ...(this.tailnetApprover ? { askApproval: this.tailnetApprover } : {})
+    })
+    return this.tailnetPairing.handle(req, res)
   }
 
   /** Each bot's teammates with a share device on it: who already accepted its share. */
@@ -89,6 +135,8 @@ export class OrcaRuntimeRpcServer extends RuntimeRpcMobilePairing {
 
   async stop(): Promise<void> {
     this.stopFollowingSharing()
+    this.tailnetPairing?.dispose()
+    this.tailnetPairing = null
     // Fence new exposure and await pending rebind before snapshotting transports, or late wide listeners can leak into cleared arrays (STA-2370).
     this.stopping = true
     const pendingExposure = this.networkExposurePromise

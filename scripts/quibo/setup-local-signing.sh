@@ -5,8 +5,13 @@
 set -euo pipefail
 NAME="Quibo Local Signing"
 KC="$HOME/Library/Keychains/login.keychain-db"
-if security find-certificate -c "$NAME" "$KC" >/dev/null 2>&1; then
+# A certificate without its private key can't sign; only a full identity counts as set up.
+if security find-identity -p codesigning "$KC" 2>/dev/null | grep -Fq "\"$NAME\""; then
   echo "Identity already present: $NAME"; exit 0
+fi
+if security find-certificate -c "$NAME" "$KC" >/dev/null 2>&1; then
+  echo "Found a \"$NAME\" certificate without its private key. Delete it in Keychain Access, then rerun." >&2
+  exit 1
 fi
 dir="$(mktemp -d)"; trap 'rm -rf "$dir"' EXIT
 cat > "$dir/cfg" <<EOF
@@ -27,4 +32,13 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -keyout "$dir/key.pem" -out
 pw="$(openssl rand -hex 16)"
 openssl pkcs12 -export -legacy -inkey "$dir/key.pem" -in "$dir/cert.pem" -name "$NAME" -out "$dir/id.p12" -passout "pass:$pw" 2>/dev/null   || openssl pkcs12 -export -inkey "$dir/key.pem" -in "$dir/cert.pem" -name "$NAME" -out "$dir/id.p12" -passout "pass:$pw"
 security import "$dir/id.p12" -k "$KC" -P "$pw" -T /usr/bin/codesign -T /usr/bin/security
-echo "Created $NAME. Use: QUIBO_SIGN_IDENTITY=\"$NAME\" scripts/build-local-mac.sh"
+# Prove codesign can use it now rather than on the next build.
+probe="$dir/probe"
+cp /usr/bin/true "$probe"
+if ! codesign --force --sign "$NAME" "$probe" >/dev/null 2>&1; then
+  echo "Created $NAME, but codesign can't use it yet. Open Keychain Access, find its private key," >&2
+  echo "and under Access Control allow codesign; then run scripts/build-local-mac.sh." >&2
+  exit 1
+fi
+echo "Created $NAME. scripts/build-local-mac.sh now signs with it automatically."
+echo "The first launch of the next build asks for \"Quibo Safe Storage\" once: choose Always Allow."

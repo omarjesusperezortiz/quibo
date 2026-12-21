@@ -36317,6 +36317,25 @@
         "factoryLayout": "factory layout",
         "threePanel": "three panel layout"
       }
+    },
+    "tailnetPairing": {
+      "approve": "Approve",
+      "cancel": "Cancel",
+      "caption": "Found on your tailnet",
+      "denied": "{{name}} declined the pairing request.",
+      "deny": "Deny",
+      "expired": "Nobody approved the request on {{name}} in time. Try again.",
+      "none": "No other Quibo is reachable on your tailnet.",
+      "pair": "Pair",
+      "promptDescription": "{{node}} ({{ip}}), owned by {{who}}, wants full access to this Quibo. Approve only if you recognize it.",
+      "promptTitle": "{{name}} asks to pair over Tailscale",
+      "rateLimited": "Too many pairing requests. Wait a minute and try again.",
+      "rescan": "Rescan",
+      "unavailable": "{{name}} couldn’t create an access link ({{reason}}).",
+      "unknownOwner": "another user",
+      "unreachable": "Couldn’t reach Quibo on {{name}}. Paste an access link instead.",
+      "waiting": "Waiting for approval on {{name}}…",
+      "yourDevice": "Your device"
     }
   }
 }

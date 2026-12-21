@@ -71,6 +71,7 @@ import type { ShellApi } from './api/terminal/shell-api'
 import type { BotChangesApi } from './api/bot-changes-api'
 import type { GoogleSetupApi } from './api/google-setup-api'
 import type { OauthLoopbackApi } from '../shared/oauth-loopback-ipc'
+import type { QuiboTailnetApi } from '../shared/quibo/tailnet-discovery/tailnet-pairing-protocol'
 import type { SlackHandOffApi } from './api/slack-hand-off-api'
 import type { SharedBotHostsApi } from './api/shared-bot-hosts-api'
 import type { AvatarGenerationApi } from '../shared/avatar-generation/avatar-generation-contract'
@@ -165,6 +166,8 @@ export type PreloadApi = {
   googleSetup: GoogleSetupApi
   /** Desktop only: catches local loopback OAuth redirects and relays them to remote hosts. */
   oauthLoopback?: OauthLoopbackApi
+  /** Desktop only: Tailscale peer discovery and one-click pairing. */
+  quiboTailnet?: QuiboTailnetApi
   slackHandOff: SlackHandOffApi
   sharedBotHosts: SharedBotHostsApi
   avatarGeneration: AvatarGenerationApi

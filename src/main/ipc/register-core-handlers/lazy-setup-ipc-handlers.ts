@@ -4,6 +4,7 @@ import type { KeybindingService } from '../../keybindings/keybinding-service'
 import type { Store } from '../../persistence/loading-store/store'
 import { registerLazyIpcHandleGroup } from '../lazy-ipc-handle-group'
 import { abortWhenRendererGone } from '../renderer-requests/renderer-lifetime-abort'
+import { QUIBO_TAILNET_IPC } from '../../../shared/quibo/tailnet-discovery/tailnet-pairing-protocol'
 
 export const CLI_IPC_CHANNELS = [
   'cli:getInstallStatus',
@@ -69,6 +70,14 @@ export const OAUTH_LOOPBACK_IPC_CHANNELS = [
   'oauthLoopback:cancel'
 ] as const
 
+export const QUIBO_TAILNET_IPC_CHANNELS = [
+  QUIBO_TAILNET_IPC.discover,
+  QUIBO_TAILNET_IPC.requestPairing,
+  QUIBO_TAILNET_IPC.cancelPairing,
+  QUIBO_TAILNET_IPC.listPrompts,
+  QUIBO_TAILNET_IPC.decidePrompt
+] as const
+
 export function registerLazySetupIpcHandlers(
   store: Store,
   codexAccounts: CodexAccountService,
@@ -120,6 +129,11 @@ export function registerLazySetupIpcHandlers(
       registerOauthLoopbackHandlers(ipc)
     }
   )
+  registerLazyIpcHandleGroup(QUIBO_TAILNET_IPC_CHANNELS, async (ipc) => {
+    const { registerQuiboTailnetHandlers } =
+      await import('../../quibo/tailnet-pairing/tailnet-pairing-ipc')
+    registerQuiboTailnetHandlers(ipc)
+  })
   registerLazyIpcHandleGroup(DASHBOARD_POPOUT_IPC_CHANNELS, async (ipc) => {
     const { registerDashboardPopoutHandlers } = await import('../dashboard/dashboard-popout')
     registerDashboardPopoutHandlers(store, keybindings, ipc)

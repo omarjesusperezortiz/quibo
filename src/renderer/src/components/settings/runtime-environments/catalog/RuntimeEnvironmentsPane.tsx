@@ -20,6 +20,7 @@ import { RuntimeAddServerDialog } from '../pairing/runtime-add-server-dialog'
 import { RuntimeDefaultHostFallback } from './runtime-default-host-fallback'
 import { RuntimeInstallServerDialog } from '../managed-servers/runtime-install-server-dialog'
 import { RuntimeServerList } from '../server-rows/runtime-server-list'
+import { TailnetDiscoveredServers } from '../tailnet/TailnetDiscoveredServers'
 import { RuntimeServerListHeader } from '../server-rows/runtime-server-list-header'
 import { RuntimeShareComputerSection } from '../pairing/runtime-share-computer-section'
 import { useRuntimeServersPage } from '../runtime-servers-page-context'
@@ -251,6 +252,16 @@ export function RuntimeEnvironmentsPane({
           onUseThisComputer={(trigger) => requestSwitch(LOCAL_RUNTIME_VALUE, trigger)}
         />
       </div>
+
+      {window.api.quiboTailnet ? (
+        <TailnetDiscoveredServers
+          api={window.api.quiboTailnet}
+          busy={isBusy}
+          onPaired={(link) =>
+            addEnvironment(false, { name: link.name, pairingCode: link.pairingUrl })
+          }
+        />
+      ) : null}
 
       {managedCatalog.loadFailed ? (
         <p className="text-xs text-destructive">

@@ -7,7 +7,7 @@ const LATENCY_TIMEOUT_MS = 800
 const MAX_LATENCY_PROBES = 32
 
 // GUI apps often start with a minimal PATH, so also try the usual install locations.
-function tailscaleCandidates(): string[] {
+export function tailscaleCandidates(): string[] {
   if (process.platform === 'win32') {
     const programFiles = process.env.ProgramFiles ?? 'C:\\Program Files'
     return ['tailscale.exe', win32.join(programFiles, 'Tailscale', 'tailscale.exe')]

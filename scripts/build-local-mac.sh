@@ -69,11 +69,33 @@ run pnpm exec electron-builder --config config/electron-builder.config.cjs \
 # arm64 refuses to launch a bundle without at least an ad-hoc signature.
 # QUIBO_SIGN_IDENTITY (see scripts/quibo/setup-local-signing.sh) keeps one stable signer across
 # rebuilds, so macOS Keychain stops asking again for "Quibo Safe Storage" after every build.
+# find-identity (not find-certificate) also proves the private key is there, so codesign can use it.
+has_signing_identity() {
+  security find-identity -p codesigning 2>/dev/null | grep -Fq "\"$1\""
+}
 sign_identity="${QUIBO_SIGN_IDENTITY:--}"
-if [[ "$sign_identity" == - ]] && security find-certificate -c "Quibo Local Signing" >/dev/null 2>&1; then
+if [[ "$sign_identity" != - ]] && ! has_signing_identity "$sign_identity"; then
+  echo "QUIBO_SIGN_IDENTITY=\"$sign_identity\" has no certificate with a private key in your keychains." >&2
+  echo "Run scripts/quibo/setup-local-signing.sh, or unset QUIBO_SIGN_IDENTITY to sign ad-hoc." >&2
+  exit 1
+fi
+if [[ "$sign_identity" == - ]] && has_signing_identity "Quibo Local Signing"; then
   sign_identity="Quibo Local Signing"
 fi
+if [[ "$sign_identity" == - ]]; then
+  echo "Signing ad-hoc: macOS will ask again for \"Quibo Safe Storage\" after this build." >&2
+  echo "Run scripts/quibo/setup-local-signing.sh once to stop that." >&2
+fi
 run codesign --force --deep --sign "$sign_identity" "$built_app"
+if ((!dry_run)) && [[ "$sign_identity" != - ]]; then
+  # A requirement pinned to the certificate is what keeps Keychain access across rebuilds.
+  requirement="$(codesign -d -r- "$built_app" 2>&1 || true)"
+  if ! grep -q 'certificate' <<<"$requirement"; then
+    echo "Signed app has no certificate-based requirement; Keychain will keep prompting:" >&2
+    echo "$requirement" >&2
+    exit 1
+  fi
+fi
 
 if ((package)); then
   run pnpm exec electron-builder --config config/electron-builder.config.cjs \
