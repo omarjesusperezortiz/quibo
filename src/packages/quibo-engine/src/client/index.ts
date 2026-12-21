@@ -6,6 +6,7 @@ import {
   RPC_PATH,
   type StreamMessage
 } from '../api/protocol'
+import { parseEngineBuild } from '../api/engine-build'
 import {
   EngineError,
   type ClientOptions,
@@ -16,6 +17,8 @@ import {
   type TicketEvent
 } from '../contracts'
 import { refusal, request, requestHeaders, EngineRefusal } from './request'
+
+export * from './engine-build-drift'
 
 const ACTOR_KINDS: unknown[] = ['person', 'agent', 'machine', 'engine', 'doctor']
 
@@ -318,6 +321,10 @@ export function createEngineClient(options: ClientOptions): EngineClient {
         throw new EngineError('offline', 'The engine did not say who is signed in')
       }
       return actor
+    },
+    async build() {
+      const { engine } = await request(options, CONNECT_PATH, CONNECT_TIMEOUT_MS)
+      return parseEngineBuild(engine) ?? null
     },
     onState: (listener) => subscribe(stateListeners, listener),
     onEvent: (listener) => subscribe(eventListeners, listener)
