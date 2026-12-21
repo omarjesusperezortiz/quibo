@@ -133,6 +133,7 @@ export function QuiboSidebar({
               key={item.id}
               type="button"
               data-testid={`quibo-nav-${item.id}`}
+              aria-current={isActive ? 'page' : undefined}
               onClick={() => onSelectSection(item.id)}
               className={`flex w-full items-center gap-2 rounded-md px-2.5 py-[7px] text-left text-[13px] transition-colors ${
                 isActive
