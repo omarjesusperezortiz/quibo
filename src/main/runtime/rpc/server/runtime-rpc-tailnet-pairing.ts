@@ -1,6 +1,6 @@
 import { hostname } from 'node:os'
 import type { PairingAdminRpcContext } from '../core'
-import { isTailnetIPv4 } from '../../../../shared/quibo/tailnet-discovery'
+import { isTailnetIPv4 } from '../../../quibo-tailnet/tailnet-discovery'
 import {
   createQuiboTailnetHttpHandler,
   type HttpPreHandler,

@@ -16999,6 +16999,17 @@
         },
         "TaskSourceNotionSetup": {
           "connectTitle": "Connect Notion"
+        },
+        "tailnet": {
+          "title": "Found on your tailnet",
+          "refresh": "Refresh",
+          "empty": "No other Quibo found. On the other machine, set its runtime to listen on its Tailscale address.",
+          "waiting": "Waiting for {{value0}}… Approve there if asked.",
+          "pair": "Pair",
+          "denied": "{{value0}} declined the request.",
+          "rateLimited": "Too many requests. Try again in a minute.",
+          "unreachable": "Couldn’t reach {{value0}}.",
+          "wrongAddress": "{{value0}} returned a link for a different address."
         }
       },
       "right": {

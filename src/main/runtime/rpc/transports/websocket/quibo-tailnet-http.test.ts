@@ -1,7 +1,7 @@
 import { createServer, request, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it } from 'vitest'
-import { isTailnetIPv4, tailnetPairingVerdict } from '../../../../../shared/quibo/tailnet-discovery'
+import { isTailnetIPv4, tailnetPairingVerdict } from '../../../../quibo-tailnet/tailnet-discovery'
 import { createQuiboTailnetHttpHandler, type QuiboTailnetHttpOptions } from './quibo-tailnet-http'
 
 let server: Server | null = null

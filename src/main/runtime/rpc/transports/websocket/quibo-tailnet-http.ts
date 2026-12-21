@@ -8,7 +8,7 @@ import {
   tailnetPairingVerdict,
   whoisTailnetPeer,
   type TailnetWhois
-} from '../../../../../shared/quibo/tailnet-discovery'
+} from '../../../../quibo-tailnet/tailnet-discovery'
 
 export type TailnetPairingPrompt = {
   deviceName: string

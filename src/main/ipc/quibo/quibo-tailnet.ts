@@ -6,7 +6,7 @@ import {
   isTailnetIPv4,
   readTailnetStatus,
   requestTailnetPairing
-} from '../../../shared/quibo/tailnet-discovery'
+} from '../../quibo-tailnet/tailnet-discovery'
 import type {
   QuiboTailnetDiscovery,
   QuiboTailnetPairResult

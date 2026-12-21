@@ -15,6 +15,41 @@ type ScanState =
   | { phase: 'done'; servers: QuiboTailnetServer[] }
   | { phase: 'no-tailscale' }
 
+type Translate = ReturnType<typeof useTranslate>
+
+/** Returns a message to show when pairing did not complete, null once the link was handed off. */
+async function requestServerPairing(
+  api: QuiboTailnetApi,
+  server: QuiboTailnetServer,
+  onPaired: (server: QuiboTailnetServer, pairingUrl: string) => Promise<boolean>,
+  t: Translate
+): Promise<string | null> {
+  const unreachable = (): string =>
+    t('auto.components.settings.tailnet.unreachable', 'Couldn’t reach {{value0}}.', {
+      value0: server.name
+    })
+  const result = await api.requestPairing({ ip: server.ip }).catch(() => null)
+  if (!result) {
+    return unreachable()
+  }
+  if (result.status === 'approved') {
+    await onPaired(server, result.pairingUrl).catch(() => false)
+    return null
+  }
+  if (result.status === 'denied') {
+    return t('auto.components.settings.tailnet.denied', '{{value0}} declined the request.', {
+      value0: server.name
+    })
+  }
+  if (result.status === 'rate_limited') {
+    return t(
+      'auto.components.settings.tailnet.rateLimited',
+      'Too many requests. Try again in a minute.'
+    )
+  }
+  return result.message ?? unreachable()
+}
+
 /** Desktop only: Quibo servers on this tailnet, each paired with one click. */
 export function RuntimeTailnetServersSection({
   api,
@@ -46,31 +81,12 @@ export function RuntimeTailnetServersSection({
 
   const pair = async (server: QuiboTailnetServer): Promise<void> => {
     setPairingIp(server.ip)
-    try {
-      const result = await api.requestPairing({ ip: server.ip })
-      if (result.status === 'approved') {
-        await onPaired(server, result.pairingUrl)
-        return
-      }
-      toast.error(
-        result.status === 'denied'
-          ? t('auto.components.settings.tailnet.denied', '{{value0}} declined the request.', {
-              value0: server.name
-            })
-          : result.status === 'rate_limited'
-            ? t(
-                'auto.components.settings.tailnet.rateLimited',
-                'Too many requests. Try again in a minute.'
-              )
-            : (result.message ??
-              t('auto.components.settings.tailnet.unreachable', 'Couldn’t reach {{value0}}.', {
-                value0: server.name
-              }))
-      )
-    } finally {
-      if (mountedRef.current) {
-        setPairingIp(null)
-      }
+    const failure = await requestServerPairing(api, server, onPaired, t)
+    if (failure) {
+      toast.error(failure)
+    }
+    if (mountedRef.current) {
+      setPairingIp(null)
     }
   }
 

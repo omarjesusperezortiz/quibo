@@ -1,7 +1,9 @@
-import { execFile } from 'node:child_process'
-import { existsSync } from 'node:fs'
-import type { QuiboTailnetPairResult, QuiboTailnetServer } from './tailnet-discovery-contract'
-import { pairingUrlTargetsPeer } from './tailnet-pairing-url'
+import { runProcess } from '@orca/process-host'
+import type {
+  QuiboTailnetPairResult,
+  QuiboTailnetServer
+} from '../../shared/quibo/tailnet-discovery-contract'
+import { pairingUrlTargetsPeer } from '../../shared/quibo/tailnet-pairing-url'
 
 export const QUIBO_TAILNET_PORT = 6768
 export const QUIBO_TAILNET_HELLO_PATH = '/quibo/tailnet/hello'
@@ -129,35 +131,22 @@ function tailscaleBinaries(): string[] {
   return ['tailscale']
 }
 
-function execJson(binary: string, args: string[]): Promise<unknown> {
-  return new Promise((resolve, reject) => {
-    execFile(
-      binary,
-      args,
-      { timeout: 5_000, maxBuffer: 8 * 1024 * 1024, windowsHide: true },
-      (error, stdout) => {
-        if (error) {
-          reject(error)
-          return
-        }
-        try {
-          resolve(JSON.parse(stdout))
-        } catch (parseError) {
-          reject(parseError)
-        }
-      }
-    )
+async function execJson(binary: string, args: string[]): Promise<unknown> {
+  const result = await runProcess({
+    program: binary,
+    args,
+    timeoutMs: 5_000,
+    maxOutputBytes: 8 * 1024 * 1024
   })
+  if (result.timedOut || result.code !== 0) {
+    throw new Error(`tailscale ${args[0]} failed (exit ${result.code ?? 'timeout'})`)
+  }
+  return JSON.parse(result.stdout)
 }
 
 export async function runTailscaleJson(args: string[]): Promise<unknown> {
   let lastError: unknown = new Error('tailscale CLI not found')
   for (const binary of tailscaleBinaries()) {
-    if (binary.includes('/') || binary.includes('\\')) {
-      if (!existsSync(binary)) {
-        continue
-      }
-    }
     try {
       return await execJson(binary, args)
     } catch (error) {
