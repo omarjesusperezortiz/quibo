@@ -50,6 +50,7 @@ export function useQuiboFleet(
 ): {
   fleet: readonly QuiboMachineOverview[]
   refreshFleet: () => Promise<readonly QuiboMachineOverview[]>
+  refreshFleetComputer: (computerId: string) => Promise<void>
 } {
   const [fleet, setFleet] = useState<QuiboMachineOverview[]>([])
 
@@ -61,6 +62,18 @@ export function useQuiboFleet(
     return next
   }, [physicalComputers, preferredOrgName])
 
+  const refreshFleetComputer = useCallback(
+    async (computerId: string) => {
+      const computer = physicalComputers.find((c) => c.id === computerId)
+      if (!computer) {
+        return
+      }
+      const next = await fetchMachineOverview(computer, preferredOrgName)
+      setFleet((prev) => prev.map((entry) => (entry.computer.id === computerId ? next : entry)))
+    },
+    [physicalComputers, preferredOrgName]
+  )
+
   useEffect(() => {
     void refreshFleet()
     const uninstall = installWindowVisibilityInterval({
@@ -71,7 +84,7 @@ export function useQuiboFleet(
     return () => uninstall()
   }, [refreshFleet])
 
-  return { fleet, refreshFleet }
+  return { fleet, refreshFleet, refreshFleetComputer }
 }
 
 export function buildAllMachinesOption(
