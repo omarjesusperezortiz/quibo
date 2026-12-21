@@ -31,3 +31,8 @@
 | **Google** | No (direct) | No | Allowed if needed (direct). |
 | **`orcad` WebSocket RPC (Tailscale)** | No (local / Tailscale) | No | **Used** by `quibo-engine` adapter. |
 | **Orca Bots (`SOUL.md`/`MEMORY.md`), local cron automations, worktrees, terminals, browser, AI Vault** | No (local) | No | **Used** per org profile (`lh-prod`, `qb-personal`). |
+
+## Self-hostable components & Option C note
+
+- In the Orca repo, `cloud/apps/relay` (plus `relay-edge`, `relay-ingress`, `relay-fence-broker`), `cloud/apps/push`, and `cloud/apps/connector-wake` are open source and self-hostable (Node/Hono + Postgres or Cloudflare Workers), while the hosted `connector-cloud` and auth (`login.onorca.dev`) services are private.
+- We also evaluated **Option C** (pointing `ORCA_CLOUD_*` env vars at a local `quibo-engine` shim implementing `cloud/packages/connector-contract`); see [`SLACK-SOCKET-MODE.md`](./SLACK-SOCKET-MODE.md) for the full trade-off comparison. **Option A remains the chosen architecture.**
