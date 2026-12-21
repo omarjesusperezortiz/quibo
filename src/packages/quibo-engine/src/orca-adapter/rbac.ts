@@ -28,7 +28,7 @@ export const ROLE_PERMISSIONS: Readonly<Record<OrcaRole, ReadonlySet<OrcaOperati
   ])
 }
 
-export interface PermissionCheckInput {
+export type PermissionCheckInput = {
   readonly caller: OrcaCaller
   readonly targetOrgId: string
   readonly operation: OrcaOperation

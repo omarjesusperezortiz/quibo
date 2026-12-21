@@ -40,31 +40,31 @@ export type OrcaOperation =
 
 export type HumanGateKind = 'spec' | 'merge' | 'deploy'
 
-export interface OrcaCaller {
+export type OrcaCaller = {
   readonly memberId: string
   readonly orgId: string
   readonly role: OrcaRole
   readonly source: 'app' | 'engine' | 'slack' | 'bot'
 }
 
-export interface OrgOrcaProfile {
+export type OrgOrcaProfile = {
   readonly orgId: string
   readonly profileId: string
   readonly endpoint: string
   readonly maxWorkers: number
 }
 
-export interface OrcaRpcRequest {
+export type OrcaRpcRequest = {
   readonly profileId: string
   readonly method: OrcaRpcMethod
   readonly params: Record<string, unknown>
 }
 
-export interface OrcaRpcTransport {
+export type OrcaRpcTransport = {
   call<TResult = unknown>(request: OrcaRpcRequest): Promise<TResult>
 }
 
-export interface OrcaAuditEntry {
+export type OrcaAuditEntry = {
   readonly at: string
   readonly orgId: string
   readonly profileId: string

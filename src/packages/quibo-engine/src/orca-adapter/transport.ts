@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import WebSocket from 'ws'
 import { OrcaAdapterError, type OrcaRpcRequest, type OrcaRpcTransport } from './types'
 
-export interface WebSocketTransportOptions {
+export type WebSocketTransportOptions = {
   readonly endpointForProfile: (profileId: string) => string
   readonly tokenForProfile?: (profileId: string) => string | undefined
   readonly timeoutMs?: number
@@ -33,7 +33,7 @@ export function createWebSocketOrcaTransport(
         let settled = false
 
         const finish = (err: Error | null, value?: TResult) => {
-          if (settled) return
+          if (settled) {return}
           settled = true
           clearTimeout(timer)
           try {
@@ -41,8 +41,8 @@ export function createWebSocketOrcaTransport(
           } catch {
             // ignore close errors on already-closed socket
           }
-          if (err) reject(err)
-          else resolve(value as TResult)
+          if (err) {reject(err)}
+          else {resolve(value as TResult)}
         }
 
         const timer = setTimeout(() => {
@@ -72,7 +72,7 @@ export function createWebSocketOrcaTransport(
               result?: TResult
               error?: { message?: string }
             }
-            if (parsed.id !== id) return
+            if (parsed.id !== id) {return}
             if (parsed.error) {
               finish(
                 new OrcaAdapterError(
@@ -106,7 +106,7 @@ export function createWebSocketOrcaTransport(
   }
 }
 
-export interface InMemoryOrcaState {
+export type InMemoryOrcaState = {
   readonly botsByProfile: Map<string, Map<string, { id: string; name: string; soul?: string }>>
   readonly automationsByProfile: Map<
     string,

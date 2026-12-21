@@ -1,4 +1,4 @@
-import { OrgProfileRegistry } from './profile-registry'
+import type { OrgProfileRegistry } from './profile-registry'
 import { assertOrcaPermission } from './rbac'
 import {
   ORCA_RPC_METHODS,
@@ -10,14 +10,14 @@ import {
   type OrcaRpcTransport
 } from './types'
 
-export interface OrcaAdapterOptions {
+export type OrcaAdapterOptions = {
   readonly registry: OrgProfileRegistry
   readonly transport: OrcaRpcTransport
   readonly onAudit?: (entry: OrcaAuditEntry) => void
   readonly now?: () => Date
 }
 
-export interface OrcaAdapter {
+export type OrcaAdapter = {
   listBots(caller: OrcaCaller, orgId: string): Promise<unknown[]>
   createBot(
     caller: OrcaCaller,
