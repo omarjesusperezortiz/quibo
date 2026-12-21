@@ -79,19 +79,20 @@ export function QuiboControlRoomHome({
   onRefresh
 }: QuiboControlRoomHomeProps): React.JSX.Element {
   const t = useTranslate()
-  const aggregatedTickets =
-    activeComputer.isAllMachines && fleet && fleet.length > 0
-      ? fleet.flatMap((entry) => entry.snapshot?.tickets ?? [])
-      : (snapshot?.tickets ?? [])
-  const aggregatedApprovals =
-    activeComputer.isAllMachines && fleet && fleet.length > 0
-      ? fleet.flatMap((entry) =>
-          (entry.snapshot?.approvals ?? []).map((a) => ({
-            ...a,
-            machineLabel: formatComputerName(entry.health?.hostname || entry.computer.label)
-          }))
-        )
-      : (snapshot?.approvals ?? []).map((a) => ({ ...a, machineLabel: null as string | null }))
+  // Until a machine's snapshot arrives, the selected computer's own snapshot is the best known.
+  const fleetLoaded =
+    activeComputer.isAllMachines && fleet?.some((entry) => entry.snapshot) ? fleet : null
+  const aggregatedTickets = fleetLoaded
+    ? fleetLoaded.flatMap((entry) => entry.snapshot?.tickets ?? [])
+    : (snapshot?.tickets ?? [])
+  const aggregatedApprovals = fleetLoaded
+    ? fleetLoaded.flatMap((entry) =>
+        (entry.snapshot?.approvals ?? []).map((a) => ({
+          ...a,
+          machineLabel: formatComputerName(entry.health?.hostname || entry.computer.label)
+        }))
+      )
+    : (snapshot?.approvals ?? []).map((a) => ({ ...a, machineLabel: null as string | null }))
   const tickets = aggregatedTickets
   const approvals = aggregatedApprovals
   const needsHumanTickets = tickets.filter(

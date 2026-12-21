@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Translate } from '@/i18n/use-translate'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import {
@@ -24,24 +24,28 @@ const EMPTY_LIMITS: QuiboClaudeLimits = {
   weeklyReset: null
 }
 
-async function fetchMachineOverview(
-  computer: QuiboComputerOption,
+type MachineReadings = Omit<QuiboMachineOverview, 'computer' | 'healthChecking'> & {
+  healthChecked: boolean
+}
+
+const NO_READINGS: MachineReadings = {
+  health: null,
+  healthChecked: false,
+  orgs: [],
+  snapshot: null,
+  claudeLimits: EMPTY_LIMITS
+}
+
+function pickFleetOrg(
+  orgs: readonly QuiboOrgSummary[],
   preferredOrgName: string | null
-): Promise<QuiboMachineOverview> {
-  const [health, orgs, claudeLimits] = await Promise.all([
-    getQuiboMachineHealthRpc(computer.target).catch(() => null),
-    listQuiboOrgsRpc(computer.target).catch(() => []),
-    getQuiboClaudeLimitsRpc(computer.target).catch(() => EMPTY_LIMITS)
-  ])
-  const chosenOrg =
+): string | null {
+  return (
     (preferredOrgName && orgs.find((o) => o.name === preferredOrgName)?.name) ??
     orgs.find((o) => o.name.toLowerCase().includes('learning heroes'))?.name ??
     orgs[0]?.name ??
     null
-  const snapshot = chosenOrg
-    ? await getQuiboOrgSnapshotRpc(computer.target, chosenOrg).catch(() => null)
-    : null
-  return { computer, health, orgs, snapshot, claudeLimits }
+  )
 }
 
 export function useQuiboFleet(
@@ -49,16 +53,42 @@ export function useQuiboFleet(
   preferredOrgName: string | null
 ): {
   fleet: readonly QuiboMachineOverview[]
-  refreshFleet: () => Promise<readonly QuiboMachineOverview[]>
+  refreshFleet: () => Promise<void>
 } {
-  const [fleet, setFleet] = useState<QuiboMachineOverview[]>([])
+  const [readings, setReadings] = useState<Readonly<Record<string, MachineReadings>>>({})
+  const preferredOrgRef = useRef(preferredOrgName)
+  useEffect(() => {
+    preferredOrgRef.current = preferredOrgName
+  }, [preferredOrgName])
 
   const refreshFleet = useCallback(async () => {
-    const next = await Promise.all(
-      physicalComputers.map((computer) => fetchMachineOverview(computer, preferredOrgName))
+    // Each reading lands on its own, so one slow computer never holds back the others.
+    await Promise.all(
+      physicalComputers.map(async ({ id, target }) => {
+        const apply = (patch: Partial<MachineReadings>): void =>
+          setReadings((prev) => ({ ...prev, [id]: { ...(prev[id] ?? NO_READINGS), ...patch } }))
+        const readOrgs = async (): Promise<void> => {
+          const orgs = await listQuiboOrgsRpc(target).catch(() => [])
+          apply({ orgs })
+          const orgName = pickFleetOrg(orgs, preferredOrgName)
+          const snapshot = orgName
+            ? await getQuiboOrgSnapshotRpc(target, orgName).catch(() => null)
+            : null
+          if (preferredOrgRef.current === preferredOrgName) {
+            apply({ snapshot })
+          }
+        }
+        await Promise.all([
+          getQuiboMachineHealthRpc(target)
+            .catch(() => null)
+            .then((health) => apply({ health, healthChecked: true })),
+          readOrgs(),
+          getQuiboClaudeLimitsRpc(target)
+            .catch(() => EMPTY_LIMITS)
+            .then((claudeLimits) => apply({ claudeLimits }))
+        ])
+      })
     )
-    setFleet(next)
-    return next
   }, [physicalComputers, preferredOrgName])
 
   useEffect(() => {
@@ -70,6 +100,17 @@ export function useQuiboFleet(
     })
     return () => uninstall()
   }, [refreshFleet])
+
+  const fleet = useMemo<QuiboMachineOverview[]>(
+    () =>
+      physicalComputers.map((computer) => {
+        const { healthChecked, ...reading } = readings[computer.id] ?? NO_READINGS
+        // A failed read while the computer is still connecting does not mean its engine is offline.
+        const pending = !healthChecked || computer.connection === 'connecting'
+        return { computer, ...reading, healthChecking: reading.health === null && pending }
+      }),
+    [physicalComputers, readings]
+  )
 
   return { fleet, refreshFleet }
 }
