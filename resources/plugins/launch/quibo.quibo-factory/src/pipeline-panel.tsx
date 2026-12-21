@@ -4,7 +4,7 @@ import { COLUMNS, type ColumnId } from './columns'
 import type { Board, TicketCard } from './protocol'
 import { startLiveReload } from './live-reload'
 import { SampleNotice } from './sample-notice'
-import { openTicket } from './ticket-detail'
+import { openTicket, openTicketId, TicketPage } from './ticket-detail'
 import { OutageBanner, watchOutage } from './outage-banner'
 
 const POLL_MS = 10_000
@@ -143,6 +143,9 @@ function Line({ card, phase }: Entry) {
 export default function Panel() {
   const current = read(board)
   const rows = current?.columns ? rowsOf(current.columns) : []
+  if (openTicketId() !== null) {
+    return <TicketPage />
+  }
   return (
     <Stack gap="md">
       <Row justify="between">
