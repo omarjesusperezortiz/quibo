@@ -1,5 +1,19 @@
 [
   {
+    "filePath": "src/renderer/src/components/quibo-sidebars/RightBar.tsx",
+    "kind": "jsx-attribute:aria-label",
+    "text": "Details",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/quibo-sidebars/RightBar.tsx",
+    "kind": "jsx-attribute:aria-label",
+    "text": "Close details",
+    "dynamic": false,
+    "count": 1
+  },
+  {
     "filePath": "src/renderer/src/components/settings/appearance/appearance-search.ts",
     "kind": "object-property:keywords",
     "text": "Idioma",
@@ -652,16 +666,65 @@
     "count": 1
   },
   {
-    "filePath": "src/renderer/src/components/quibo-sidebars/RightBar.tsx",
+    "filePath": "src/renderer/src/components/quibo-sidebars/OrgSwitcher.tsx",
     "kind": "jsx-attribute:aria-label",
-    "text": "Details",
+    "text": "Organisation:",
+    "dynamic": true,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/quibo-sidebars/OrgSwitcher.tsx",
+    "kind": "jsx-text",
+    "text": "Sample",
     "dynamic": false,
     "count": 1
   },
   {
-    "filePath": "src/renderer/src/components/quibo-sidebars/RightBar.tsx",
+    "filePath": "src/renderer/src/components/quibo-sidebars/OrgSwitcher.tsx",
+    "kind": "jsx-text",
+    "text": "Organisations",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/quibo-sidebars/OrgSwitcher.tsx",
+    "kind": "jsx-text",
+    "text": "Add org",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/quibo-hosts/HostsTree.tsx",
+    "kind": "jsx-expression",
+    "text": "Tailscale",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/quibo-hosts/HostsTree.tsx",
+    "kind": "jsx-expression",
+    "text": "Offline",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/quibo-hosts/HostsTree.tsx",
+    "kind": "jsx-text",
+    "text": "working",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/quibo-hosts/HostsTree.tsx",
     "kind": "jsx-attribute:aria-label",
-    "text": "Close details",
+    "text": "Hosts",
+    "dynamic": false,
+    "count": 1
+  },
+  {
+    "filePath": "src/renderer/src/components/quibo-hosts/HostsTree.tsx",
+    "kind": "jsx-text",
+    "text": "Hosts",
     "dynamic": false,
     "count": 1
   }
