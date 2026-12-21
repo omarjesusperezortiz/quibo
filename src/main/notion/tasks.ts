@@ -97,6 +97,7 @@ async function resolveAccess(
 
 const UNMAPPED = 'No Notion database is mapped. Choose one in Settings.'
 
+<<<<<<< HEAD
 /** Title search and the "my tickets" assignee filter, combined with AND. */
 export function buildTaskFilter(
   source: NotionTaskSource,
@@ -117,6 +118,31 @@ export function buildTaskFilter(
     return {}
   }
   return { filter: clauses.length === 1 ? clauses[0] : { and: clauses } }
+||||||| c9223a4f3ca
+=======
+/** Title search and the mapping's assignee filter, combined when both apply. */
+export function notionTaskFilter(
+  source: NotionTaskSource,
+  query: string | undefined
+): { filter?: Record<string, unknown> } {
+  const parts: Record<string, unknown>[] = []
+  if (query) {
+    // 'title' is the fixed id of every database's title property.
+    parts.push({ property: 'title', title: { contains: query } })
+  }
+  const userIds = source.assigneePropertyId ? (source.assigneeUserIds ?? []) : []
+  if (userIds.length > 0) {
+    const byUser = userIds.map((id) => ({
+      property: source.assigneePropertyId,
+      people: { contains: id }
+    }))
+    parts.push(byUser.length === 1 ? byUser[0] : { or: byUser })
+  }
+  if (parts.length === 0) {
+    return {}
+  }
+  return { filter: parts.length === 1 ? parts[0] : { and: parts } }
+>>>>>>> origin/main
 }
 
 export async function listTasks(args: NotionListTasksArgs): Promise<NotionListTasksResult> {
@@ -133,7 +159,15 @@ export async function listTasks(args: NotionListTasksArgs): Promise<NotionListTa
         body: {
           page_size: NOTION_TASK_PAGE_SIZE,
           sorts: [{ timestamp: 'last_edited_time', direction: 'descending' }],
+<<<<<<< HEAD
           ...buildTaskFilter(source, args.query?.trim() ?? ''),
+||||||| c9223a4f3ca
+          // 'title' is the fixed id of every database's title property.
+          ...(query ? { filter: { property: 'title', title: { contains: query } } } : {}),
+=======
+          // 'title' is the fixed id of every database's title property.
+          ...notionTaskFilter(source, query),
+>>>>>>> origin/main
           ...(args.cursor ? { start_cursor: args.cursor } : {})
         }
       }
