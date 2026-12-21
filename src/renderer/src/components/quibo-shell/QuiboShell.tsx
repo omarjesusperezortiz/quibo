@@ -7,6 +7,7 @@ import type { TopLevelView } from '../../../../shared/ui-chrome/ui-chrome-types'
 import { QuiboAgentsView, type QuiboSessionTab } from './QuiboAgentsView'
 import { QuiboControlRoomHome } from './QuiboControlRoomHome'
 import { QuiboNeedsYouView } from './QuiboNeedsYouView'
+import { QuiboNoOrgWelcome } from './QuiboNoOrgWelcome'
 import { QuiboOrgRail } from './QuiboOrgRail'
 import { QuiboSidebar } from './QuiboSidebar'
 import { QuiboStatusBar } from './QuiboStatusBar'
@@ -229,7 +230,13 @@ export function QuiboShell({
     handleSelectSession
   ])
 
-  const agentsVisible = !state.orgsError && state.section === 'agents'
+  // No organization on the selected computer: show the welcome screen instead of the org views.
+  const hasNoOrgs =
+    !state.orgsLoading &&
+    !state.orgsError &&
+    state.orgs.length === 0 &&
+    state.section !== 'settings'
+  const agentsVisible = !hasNoOrgs && !state.orgsError && state.section === 'agents'
 
   // Keep the underlying workspace view in sync so Terminal sees clean hidden -> visible transitions.
   useEffect(() => {
@@ -301,7 +308,7 @@ export function QuiboShell({
           settingsActive={state.section === 'settings'}
         />
 
-        {!sidebarCollapsed && state.section !== 'settings' ? (
+        {!sidebarCollapsed && !hasNoOrgs && state.section !== 'settings' ? (
           <QuiboSidebar
             activeOrg={state.activeOrg}
             snapshot={state.snapshot}
@@ -334,6 +341,13 @@ export function QuiboShell({
                 Retry
               </button>
             </div>
+          ) : hasNoOrgs ? (
+            <QuiboNoOrgWelcome
+              computerLabel={state.activeComputer.label}
+              onCreateOrg={() => openSettingsForActiveHost('general')}
+              onJoinWithInvite={() => openSettingsForActiveHost('general')}
+              onConnectMachine={() => openSettingsForActiveHost('general')}
+            />
           ) : state.section === 'home' ? (
             <QuiboControlRoomHome
               activeComputer={state.activeComputer}
