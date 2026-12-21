@@ -10,12 +10,8 @@ import { QuiboNeedsYouView } from './QuiboNeedsYouView'
 import { QuiboOrgRail } from './QuiboOrgRail'
 import { QuiboSidebar } from './QuiboSidebar'
 import { QuiboStatusBar } from './QuiboStatusBar'
-import { useNotionTaskList } from '../task-page/notion/use-notion-tasks'
-import {
-  QUIBO_SHELL_THEME_VARS,
-  type QuiboSectionId,
-  type QuiboSprintCounts
-} from './quibo-shell-types'
+import { useLhSprintCounts } from './use-lh-sprint-counts'
+import { QUIBO_SHELL_THEME_VARS, type QuiboSectionId } from './quibo-shell-types'
 import { QuiboTasksView } from './QuiboTasksView'
 import { QuiboTopBar } from './QuiboTopBar'
 import { useQuiboShellState } from './use-quibo-shell-state'
@@ -263,69 +259,12 @@ export function QuiboShell({
 
   const runningAgentsCount = Math.max(state.activeOrg?.runningAgentsCount ?? 0, sessionTabs.length)
 
-  const isLearningHeroes = Boolean(state.activeOrg?.name.toLowerCase().includes('learning heroes'))
-  const homeNotion = useNotionTaskList(state.target, null, '')
-  const { loadMore: loadMoreHomeNotion } = homeNotion
-  const reloadHomeNotionRef = useRef(homeNotion.reload)
-  reloadHomeNotionRef.current = homeNotion.reload
-  const notionConnected = Boolean(state.health?.notionConnected)
-  const homeNotionEmpty = homeNotion.tasks.length === 0 && !homeNotion.loading
-  // Re-fetch Sprint counts once Notion connects, and on every shell sync while still empty.
-  useEffect(() => {
-    if (notionConnected && isLearningHeroes && homeNotionEmpty) {
-      reloadHomeNotionRef.current()
-    }
-  }, [notionConnected, isLearningHeroes, homeNotionEmpty, state.lastSyncedAt])
-  useEffect(() => {
-    if (
-      isLearningHeroes &&
-      !homeNotion.unmapped &&
-      !homeNotion.error &&
-      homeNotion.tasks.length > 0 &&
-      homeNotion.tasks.length < 100 &&
-      Boolean(homeNotion.nextCursor) &&
-      !homeNotion.loading &&
-      !homeNotion.loadingMore
-    ) {
-      loadMoreHomeNotion()
-    }
-  }, [
-    isLearningHeroes,
-    homeNotion.unmapped,
-    homeNotion.error,
-    homeNotion.tasks.length,
-    homeNotion.nextCursor,
-    homeNotion.loading,
-    homeNotion.loadingMore,
-    loadMoreHomeNotion
-  ])
-
-  const lhSprintCounts = useMemo<QuiboSprintCounts | null>(() => {
-    if (
-      !isLearningHeroes ||
-      homeNotion.unmapped ||
-      homeNotion.error ||
-      homeNotion.tasks.length === 0
-    ) {
-      return null
-    }
-    let inProgress = 0
-    let review = 0
-    let notStarted = 0
-    let done = 0
-    for (const task of homeNotion.tasks) {
-      if (task.bucket === 'in_progress') {
-        inProgress += 1
-      } else if (task.bucket === 'done') {
-        done += 1
-      } else if (task.status?.toLowerCase().includes('review')) {
-        review += 1
-      } else {
-        notStarted += 1
-      }
-    }
-    return { total: homeNotion.tasks.length, inProgress, review, notStarted, done }
-  }, [isLearningHeroes, homeNotion.unmapped, homeNotion.error, homeNotion.tasks])
+  const lhSprintCounts = useLhSprintCounts(
+    state.target,
+    state.activeOrg?.name,
+    Boolean(state.health?.notionConnected),
+    state.lastSyncedAt
+  )
 
   return (
     <div
