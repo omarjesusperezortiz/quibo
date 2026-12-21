@@ -188,19 +188,13 @@ function FilterBar() {
 
 export default function Panel() {
   const current = read(board)
-<<<<<<< HEAD
-  const rows = current?.columns ? rowsOf(current.columns) : []
-  if (openTicketId() !== null) {
-    return <TicketPage />
-  }
-||||||| 8fc1ad8c8e5
-  const rows = current?.columns ? rowsOf(current.columns) : []
-=======
   const entries = current?.columns ? rowsOf(current.columns) : []
   const filter = read(pipelineFilter)
   const rows = filterPipeline(entries, filter)
   const filtered = filter.status !== 'all' || filter.search.trim() !== ''
->>>>>>> origin/main
+  if (openTicketId() !== null) {
+    return <TicketPage />
+  }
   return (
     <Stack gap="md">
       <Row justify="between">
