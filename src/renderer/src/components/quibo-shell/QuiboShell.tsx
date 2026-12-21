@@ -149,7 +149,23 @@ export function QuiboShell({
   return (
     <div
       data-quibo-shell=""
-      className="flex h-screen w-screen flex-col overflow-hidden bg-[#0b0b0c] text-[#ececef]"
+      className="dark flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#0b0b0c] text-[#ececef]"
+      style={
+        {
+          '--background': '#0b0b0c',
+          '--foreground': '#ececef',
+          '--card': '#131316',
+          '--card-foreground': '#ececef',
+          '--popover': '#171719',
+          '--popover-foreground': '#ececef',
+          '--muted': '#1c1c20',
+          '--muted-foreground': '#a1a1aa',
+          '--accent': '#222226',
+          '--accent-foreground': '#ececef',
+          '--border': '#232327',
+          '--input': '#232327'
+        } as React.CSSProperties
+      }
     >
       <QuiboTopBar
         computers={state.computers}

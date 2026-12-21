@@ -164,7 +164,7 @@ export function QuiboTasksView({
   return (
     <div
       data-testid="quibo-tasks-view"
-      className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[#0b0b0c]"
+      className="dark flex min-h-0 flex-1 flex-col overflow-hidden bg-[#0b0b0c] text-[#ececef]"
     >
       <TaskSplitList
         title="Tasks"
