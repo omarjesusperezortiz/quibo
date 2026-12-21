@@ -31,9 +31,9 @@ const WAITING_TO_SYNC = 0
 
 /**
  * The Engine's own item and the legacy `health` item both say "Engine": only one may show.
- * @param {{ configured: boolean, view?: { label: string, tone: string, tooltip: string }, problem: string }} input
+ * @param {{ configured: boolean, view?: { label: string, tone: string, tooltip: string }, problem: string, details?: string }} input
  */
-export function engineStatusPatches({ configured, view, problem }) {
+export function engineStatusPatches({ configured, view, problem, details }) {
   if (!configured) {
     return [
       { id: 'engine-connection', visible: false },
@@ -51,7 +51,7 @@ export function engineStatusPatches({ configured, view, problem }) {
       visible: true,
       text: `● Mac mini · ${view.label} · ${WAITING_TO_SYNC} to sync`,
       tone: view.tone,
-      tooltip: `${problem || view.tooltip} · ${WAITING_TO_SYNC} changes waiting to sync`.slice(0, 256)
+      tooltip: `${details ? `${details} · ` : ''}${problem || view.tooltip} · ${WAITING_TO_SYNC} changes waiting to sync`.slice(0, 256)
     }
   ]
 }
@@ -73,40 +73,16 @@ export function startEngineConnectionStatus(orca, engine) {
 
   async function paint() {
     const configured = await engine.configured()
-    for (const patch of engineStatusPatches({ configured, view: VIEWS[state], problem })) {
-      await orca.host.call('statusBar.update', patch)
-    }
-<<<<<<< HEAD
-||||||| 8fc1ad8c8e5
-    const patch = configured
-      ? {
-          visible: true,
-          text: `● Mac mini · ${view.label} · ${WAITING_TO_SYNC} to sync`,
-          tone: view.tone,
-          tooltip: `${problem || view.tooltip} · ${WAITING_TO_SYNC} changes waiting to sync`.slice(
-            0,
-            256
-          )
-        }
-      : { visible: false }
-    await orca.host.call('statusBar.update', { id: 'engine-connection', ...patch })
-=======
+    const view = VIEWS[state]
     const org = configured ? await engine.active() : null
     const details = describeConnection({ url: org?.engineUrl ?? '', machine })
     tooltip = `${details} · ${problem || view?.tooltip} · ${WAITING_TO_SYNC} changes waiting to sync`.slice(
       0,
       256
     )
-    const patch = configured
-      ? {
-          visible: true,
-          text: `● Mac mini · ${view.label} · ${WAITING_TO_SYNC} to sync`,
-          tone: view.tone,
-          tooltip
-        }
-      : { visible: false }
-    await orca.host.call('statusBar.update', { id: 'engine-connection', ...patch })
->>>>>>> origin/main
+    for (const patch of engineStatusPatches({ configured, view, problem, details })) {
+      await orca.host.call('statusBar.update', patch)
+    }
   }
 
   // A refused update is retried on the next check.
