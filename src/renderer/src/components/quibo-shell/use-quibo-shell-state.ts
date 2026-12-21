@@ -2,11 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import type {
-  QuiboMachineHealth,
-  QuiboOrgSnapshot,
-  QuiboOrgSummary
-} from '../../../../shared/quibo/control-room-types'
+import type { QuiboOrgSnapshot, QuiboOrgSummary } from '../../../../shared/quibo/control-room-types'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import {
   computerConnectionSignature,
@@ -14,31 +10,14 @@ import {
   computerTransport,
   parseComputerConnectionSignature
 } from './quibo-computer-connection'
-import {
-  getQuiboClaudeLimitsRpc,
-  getQuiboMachineHealthRpc,
-  getQuiboOrgSnapshotRpc,
-  listQuiboAutomationsRpc,
-  listQuiboOrgsRpc
-} from './quibo-runtime-client'
-import type {
-  QuiboAutomationSummary,
-  QuiboClaudeLimits,
-  QuiboComputerOption,
-  QuiboSectionId
-} from './quibo-shell-types'
+import { getQuiboOrgSnapshotRpc, listQuiboOrgsRpc } from './quibo-runtime-client'
+import type { QuiboComputerOption, QuiboSectionId } from './quibo-shell-types'
 import { buildAllMachinesOption, mergeFleetOrgs, useQuiboFleet } from './use-quibo-fleet'
+import { useQuiboMachineDetails } from './use-quibo-machine-details'
 import { useQuiboShellActions } from './use-quibo-shell-actions'
 
 const POLL_MS = 10_000
 const LOCAL_ID = 'local'
-
-const EMPTY_CLAUDE_LIMITS: QuiboClaudeLimits = {
-  fiveHourPercent: null,
-  fiveHourReset: null,
-  weeklyPercent: null,
-  weeklyReset: null
-}
 
 function pickDefaultOrg(orgs: readonly QuiboOrgSummary[], current: string | null): string | null {
   if (current && orgs.some((o) => o.name === current)) {
@@ -77,9 +56,6 @@ export function useQuiboShellState() {
   const [orgsLoading, setOrgsLoading] = useState(true)
   const [orgsFailed, setOrgsFailed] = useState(false)
   const [snapshot, setSnapshot] = useState<QuiboOrgSnapshot | null>(null)
-  const [health, setHealth] = useState<QuiboMachineHealth | null>(null)
-  const [automations, setAutomations] = useState<QuiboAutomationSummary[]>([])
-  const [claudeLimits, setClaudeLimits] = useState<QuiboClaudeLimits>(EMPTY_CLAUDE_LIMITS)
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null)
   const autoSwitchedRemoteRef = useRef(false)
 
@@ -146,23 +122,15 @@ export function useQuiboShellState() {
   useEffect(() => {
     computersRef.current = computers
   }, [computers])
+  const { health, automations, claudeLimits, refreshMachineDetails, resetMachineDetails } =
+    useQuiboMachineDetails(target)
 
   const refreshAll = useCallback(async () => {
     try {
       const { controlTarget, orgs: nextOrgs } = await listOrgsWithLocalFallback(target)
-      const [nextHealth, nextAutomations, nextLimits] = await Promise.all([
-        getQuiboMachineHealthRpc(controlTarget).catch(() => null),
-        listQuiboAutomationsRpc(target).catch(() => []),
-        getQuiboClaudeLimitsRpc(target).catch(() => EMPTY_CLAUDE_LIMITS)
-      ])
       setOrgs(nextOrgs)
       setOrgsFailed(false)
       setOrgsLoading(false)
-      if (nextHealth) {
-        setHealth(nextHealth)
-      }
-      setAutomations(nextAutomations)
-      setClaudeLimits(nextLimits)
       setLastSyncedAt(Date.now())
 
       // If local Mac has no orgs configured but a paired remote host exists, auto-select it once.
@@ -174,6 +142,9 @@ export function useQuiboShellState() {
           return
         }
       }
+
+      // Why: not awaited, so a slow health check never holds back the orgs or the snapshot.
+      refreshMachineDetails(controlTarget)
 
       const chosenOrg = pickDefaultOrg(nextOrgs, selectedOrgName)
       if (chosenOrg !== selectedOrgName) {
@@ -191,7 +162,7 @@ export function useQuiboShellState() {
       setOrgsLoading(false)
       setOrgsFailed(true)
     }
-  }, [target, selectedHostId, selectedOrgName])
+  }, [target, selectedHostId, selectedOrgName, refreshMachineDetails])
 
   useEffect(() => {
     setOrgsLoading(true)
@@ -205,13 +176,17 @@ export function useQuiboShellState() {
     return () => uninstall()
   }, [refreshAll])
 
-  const selectComputer = useCallback((hostId: string) => {
-    setSelectedHostId(hostId)
-    setSelectedOrgName(null)
-    setSnapshot(null)
-    setOrgs([])
-    setOrgsFailed(false)
-  }, [])
+  const selectComputer = useCallback(
+    (hostId: string) => {
+      setSelectedHostId(hostId)
+      setSelectedOrgName(null)
+      setSnapshot(null)
+      setOrgs([])
+      setOrgsFailed(false)
+      resetMachineDetails()
+    },
+    [resetMachineDetails]
+  )
 
   const selectOrg = useCallback(
     (orgName: string) => {
