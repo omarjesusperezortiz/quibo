@@ -3897,6 +3897,18 @@ async function request(options, path, timeoutMs, call) {
   throw new EngineError("offline", "The engine did not answer");
 }
 
+// src/packages/quibo-engine/src/client/machine-cap.ts
+function dispatcherCap(machines, machineId) {
+  if (!machineId || !Array.isArray(machines)) {
+    return null;
+  }
+  const machine = machines.find(
+    (entry) => typeof entry === "object" && entry !== null && "id" in entry && entry.id === machineId
+  );
+  const cap = typeof machine === "object" && machine !== null && "maxConcurrent" in machine ? machine.maxConcurrent : null;
+  return typeof cap === "number" && Number.isInteger(cap) && cap > 0 ? cap : null;
+}
+
 // src/packages/quibo-engine/src/client/index.ts
 var ACTOR_KINDS = ["person", "agent", "machine", "engine", "doctor"];
 var isActor = (value) => typeof value === "object" && value !== null && "kind" in value && ACTOR_KINDS.includes(value.kind);
@@ -4145,5 +4157,6 @@ function createEngineClient(options) {
   };
 }
 export {
-  createEngineClient
+  createEngineClient,
+  dispatcherCap
 };

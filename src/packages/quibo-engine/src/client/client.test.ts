@@ -5,7 +5,7 @@ import {
   type TemporaryDatabase
 } from '../db/__fixtures__/temporary-database'
 import { createEngine, type Engine } from '../engine'
-import { createEngineClient } from '.'
+import { createEngineClient, dispatcherCap } from '.'
 
 const engineActor: Actor = { kind: 'engine', memberId: null, machineId: null, role: 'owner' }
 
@@ -17,6 +17,7 @@ describe.skipIf(!process.env[TEST_DSN_ENV])('engine client', () => {
   let token: string
   let person: Actor
   let projectId: string
+  let laptopId: string
 
   beforeAll(async () => {
     temp = await createTemporaryDatabase()
@@ -26,6 +27,7 @@ describe.skipIf(!process.env[TEST_DSN_ENV])('engine client', () => {
     const boss = await engine.members.add(engineActor, 'Owner', 'owner')
     person = { kind: 'person', memberId: boss.id, machineId: null, role: 'owner' }
     const laptop = await engine.machines.register(person, { name: 'laptop', kind: 'computer' })
+    laptopId = laptop.id
     token = (await engine.machines.issueToken(person, laptop.id)).token
     projectId = (await engine.members.addProject(person, { name: 'P', repo: null, folder: null }))
       .id
@@ -76,6 +78,23 @@ describe.skipIf(!process.env[TEST_DSN_ENV])('engine client', () => {
     })
     await expect(again).rejects.toMatchObject({ code: 'unauthorized' })
     expect(client.state()).toBe('unauthorized')
+    client.close()
+  })
+
+  it("serves each machine's reported dispatcher cap, and reads none from an older engine", async () => {
+    const client = createEngineClient({ url, token, version: '1.0.0' })
+    await client.connect()
+    expect(dispatcherCap(await client.machines.list(), laptopId)).toBeNull()
+    await engine.machines.seen(engineActor, laptopId, { maxConcurrent: 4 })
+    const machines = await client.machines.list()
+    expect(machines.find((machine) => machine.id === laptopId)?.maxConcurrent).toBe(4)
+    expect(dispatcherCap(machines, laptopId)).toBe(4)
+    expect(dispatcherCap(machines, 'another')).toBeNull()
+    // An engine that predates the field, or a malformed value, leaves the caller's fallback.
+    const old = machines.map((machine) => ({ ...machine, maxConcurrent: undefined }))
+    expect(dispatcherCap(old, laptopId)).toBeNull()
+    expect(dispatcherCap([{ id: laptopId, maxConcurrent: 0 }], laptopId)).toBeNull()
+    expect(dispatcherCap([{ id: laptopId, maxConcurrent: '4' }], laptopId)).toBeNull()
     client.close()
   })
 })

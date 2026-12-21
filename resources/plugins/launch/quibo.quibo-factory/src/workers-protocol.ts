@@ -1,3 +1,5 @@
+export type CapSource = 'engine' | 'org' | 'default'
+
 export type WorkerStatus = 'running' | 'waiting' | 'error' | 'idle'
 
 export type Worker = {
@@ -68,9 +70,10 @@ export type Workers = {
     idle: number
     hidden: number
   } | null
-  /** The active org's `maxConcurrent`, or the default when `capSet` is false. */
+  /** The working-agent cap, from `capSource`. */
   max: number
-  capSet: boolean
+  /** `engine`: this machine's dispatcher; `org`: the org's `maxConcurrent`; `default`: neither is set. */
+  capSource: CapSource
   architect: Architect | null
   context: Record<string, ContextRow>
   /** Workers idle past the threshold, including any over the list cap. */

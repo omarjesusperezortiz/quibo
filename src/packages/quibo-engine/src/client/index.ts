@@ -17,6 +17,8 @@ import {
 } from '../contracts'
 import { refusal, request, requestHeaders, EngineRefusal } from './request'
 
+export { dispatcherCap } from './machine-cap'
+
 const ACTOR_KINDS: unknown[] = ['person', 'agent', 'machine', 'engine', 'doctor']
 
 const isActor = (value: unknown): value is Actor =>

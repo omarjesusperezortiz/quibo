@@ -82,6 +82,8 @@ export type Machine = {
   secretNames: string[]
   /** Set when the machine stops claiming: low RAM or disk, or a subscription limit. */
   blockedReason: string | null
+  /** The dispatcher's run cap on this machine; absent from engines that predate it, null until reported. */
+  maxConcurrent?: number | null
 }
 
 export type RunnerRule =

@@ -84,7 +84,7 @@ const DATA = {
     hidden: 0
   },
   max: 10,
-  capSet: true,
+  capSource: 'engine',
   architect: {
     paneId: 'arch',
     agent: { name: 'architect', status: 'running' },
@@ -171,7 +171,7 @@ export const preset = defineFixture({
 /** Four working agents against an org cap of three. */
 export const overCap = defineFixture({
   width: 360,
-  render: () => <WorkersPanel data={{ ...DATA, max: 3 }} />,
+  render: () => <WorkersPanel data={{ ...DATA, max: 3, capSource: 'org' }} />,
   interact: waitForLastWorker
 })
 

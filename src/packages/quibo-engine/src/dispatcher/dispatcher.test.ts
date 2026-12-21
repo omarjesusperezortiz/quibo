@@ -145,6 +145,15 @@ describe.skipIf(!process.env[TEST_DSN_ENV])('dispatcher', () => {
     }
   })
 
+  it('reports its run cap on the host machine, and again when it changes', async () => {
+    hostOptions.maxConcurrent = 3
+    await dispatcher.start()
+    const cap = async () => (await context.machines.get(owner, 'host')).maxConcurrent
+    await expect.poll(cap, { timeout: 5_000 }).toBe(3)
+    hostOptions.maxConcurrent = 5
+    await expect.poll(cap, { timeout: 5_000 }).toBe(5)
+  })
+
   it('claims nothing while the machine is out of room, and resumes after', async () => {
     hostOptions.minFreeDiskBytes = Number.MAX_SAFE_INTEGER
     const ticket = await createTicket()
