@@ -48,12 +48,12 @@ export function QuiboSidebar({
   const agentsCount = Math.max(activeOrg?.runningAgentsCount ?? 0, runningSessionsCount)
   const tasksCount = Math.max(activeOrg?.openTasksCount ?? 0, openTasksCount)
   const subtitleParts: string[] = []
-  if (snapshot?.notionConnected) {
-    subtitleParts.push('Notion connected')
-  } else if (activeOrg?.online) {
-    subtitleParts.push('Engine connected')
-  } else if (activeOrg) {
+  if (activeOrg && !activeOrg.online) {
     subtitleParts.push('Engine offline')
+  } else if (snapshot?.notionConnected) {
+    subtitleParts.push('Notion connected')
+  } else if (activeOrg) {
+    subtitleParts.push('Engine connected')
   }
   if (projects.length > 0) {
     subtitleParts.push(`${projects.length} repos`)
