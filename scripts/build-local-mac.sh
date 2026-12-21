@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build a locally signed (not notarized) Quibo.app from this checkout; install it, or package a .dmg and .zip.
+# Build an unsigned Quibo.app from this checkout; install it, or package a .dmg and .zip.
 set -euo pipefail
 
 usage="Usage: scripts/build-local-mac.sh [--package] [--dry-run]"
@@ -41,17 +41,9 @@ check_not_running() {
   fi
 }
 
-# No Apple identity: release modes off. Sign with the stable local identity from
-# scripts/setup-local-codesign.sh when present, so Keychain grants survive rebuilds; else ad-hoc.
+# No Apple identity: release modes off, helpers signed ad-hoc ("-").
 unset ORCA_MAC_RELEASE ORCA_MAC_HOURLY ORCA_MAC_ADHOC CSC_LINK
-sign_identity=-
-local_identity="${QUIBO_LOCAL_SIGN_IDENTITY:-Quibo Local Code Signing}"
-if security find-certificate -c "$local_identity" >/dev/null 2>&1; then
-  sign_identity="$local_identity"
-else
-  echo "Signing ad-hoc: every rebuild re-triggers Keychain prompts. Run scripts/setup-local-codesign.sh once to fix." >&2
-fi
-export CSC_NAME="$sign_identity" CSC_IDENTITY_AUTO_DISCOVERY=false
+export CSC_NAME=- CSC_IDENTITY_AUTO_DISCOVERY=false
 
 ((package)) || check_not_running
 
@@ -74,7 +66,13 @@ fi
 run rm -rf "$built_app"
 run pnpm exec electron-builder --config config/electron-builder.config.cjs \
   --mac dir "--$arch" --publish never -c.mac.identity=null
-# arm64 refuses to launch an unsigned bundle; a stable identity keeps Keychain ACLs valid.
+# arm64 refuses to launch a bundle without at least an ad-hoc signature.
+# QUIBO_SIGN_IDENTITY (see scripts/quibo/setup-local-signing.sh) keeps one stable signer across
+# rebuilds, so macOS Keychain stops asking again for "Quibo Safe Storage" after every build.
+sign_identity="${QUIBO_SIGN_IDENTITY:--}"
+if [[ "$sign_identity" == - ]] && security find-certificate -c "Quibo Local Signing" >/dev/null 2>&1; then
+  sign_identity="Quibo Local Signing"
+fi
 run codesign --force --deep --sign "$sign_identity" "$built_app"
 
 if ((package)); then

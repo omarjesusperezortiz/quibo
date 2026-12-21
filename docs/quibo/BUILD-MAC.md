@@ -1,6 +1,6 @@
 # Build a macOS .dmg and .zip
 
-Not notarized and no Apple account needed. Signed ad-hoc, or with a stable local identity (see the end of this page).
+Unsigned: ad-hoc signed only, not notarized, no Apple account and no Keychain access.
 
 ## Prerequisites
 
@@ -28,12 +28,11 @@ Intel Macs produce the `x64` equivalents.
 
 macOS may block a copy downloaded onto another Mac; see the "damaged" note in [LOCAL-INSTALL.md](LOCAL-INSTALL.md).
 
-## Stop the Keychain prompt after every rebuild
 
-An ad-hoc signature changes with every build, so macOS asks again for Keychain access each time. On 21 Dec that prompt blocked the runtime. Create a stable local signing identity once:
+## Stable local signing (no Keychain prompt after rebuilds)
 
-```sh
-scripts/setup-local-codesign.sh
-```
+An ad-hoc signature changes with every build, so macOS treats each build as a new app and asks again for access to "Quibo Safe Storage". While that prompt waits, the main process blocks and the CLI times out. Run once per Mac:
 
-It makes a self-signed "Quibo Local Code Signing" certificate in your login keychain and asks for your password once to trust it for code signing. From then on, `scripts/build-local-mac.sh` signs with it. The next launch asks for Keychain access one more time: choose **Always Allow**. Later rebuilds keep that permission. Without the identity, the script signs ad-hoc and prints a warning.
+    scripts/quibo/setup-local-signing.sh
+
+It creates a self-signed "Quibo Local Signing" identity in the login keychain. `build-local-mac.sh` uses it automatically (or the identity in `QUIBO_SIGN_IDENTITY`). The first launch of a build signed this way asks once; choose Always Allow, and later rebuilds keep that access.
