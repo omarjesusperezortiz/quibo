@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { appStoreActions } from '@/store/actions'
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import type { OrgSwitcherProps } from './OrgSwitcher'
 
 const PLUGIN_COMMAND = { pluginKey: 'quibo.quibo-factory', commandId: 'switch-organisation' }
@@ -11,7 +12,9 @@ function parseOrganisations(value: unknown): Organisations | null {
   if (typeof value !== 'object' || value === null) {
     return null
   }
-  const { names, active, sample } = value as Record<string, unknown>
+  const names: unknown = Reflect.get(value, 'names')
+  const active: unknown = Reflect.get(value, 'active')
+  const sample: unknown = Reflect.get(value, 'sample')
   if (!Array.isArray(names) || typeof active !== 'string') {
     return null
   }
@@ -47,10 +50,14 @@ export function useFactoryOrganisations(enabled: boolean): OrgSwitcherProps | un
       }
     }
     void refresh()
-    const timer = setInterval(() => void refresh(), POLL_MS)
+    const uninstall = installWindowVisibilityInterval({
+      run: () => void refresh(),
+      intervalMs: POLL_MS,
+      slowWhileUnfocused: true
+    })
     return () => {
       cancelled = true
-      clearInterval(timer)
+      uninstall()
     }
   }, [enabled])
 
