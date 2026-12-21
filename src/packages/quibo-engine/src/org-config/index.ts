@@ -4,6 +4,7 @@ import { parse as parseYaml } from 'yaml'
 import { z } from 'zod'
 import { EngineError } from '../contracts'
 import { nameSchema } from '../definitions'
+import type { WorkflowRegistry } from '../router'
 
 const stepSchema = z.strictObject({
   id: nameSchema,
@@ -12,7 +13,9 @@ const stepSchema = z.strictObject({
 })
 export const workflowSchema = z.strictObject({
   name: nameSchema,
-  steps: z.array(stepSchema).min(1)
+  steps: z.array(stepSchema).min(1),
+  /** The role that triages this workflow's failed runs; false turns triage off. */
+  triage: z.union([nameSchema, z.literal(false)]).optional()
 })
 export const rolePackSchema = z.strictObject({
   role: nameSchema,
@@ -131,4 +134,10 @@ export async function loadMergedConfig(roots: {
 }): Promise<ConfigLayer> {
   const dirs = [roots.org, roots.repo, roots.personal].filter((dir): dir is string => !!dir)
   return mergeConfigLayers(...(await Promise.all(dirs.map(loadConfigLayer))))
+}
+
+/** The router's view of a loaded config: only workflows the loader accepted can be routed to. */
+export function workflowRegistry(config: ConfigLayer): WorkflowRegistry {
+  const names = new Set(config.workflows.map((workflow) => workflow.name))
+  return { has: (name) => names.has(name) }
 }

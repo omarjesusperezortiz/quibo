@@ -21812,6 +21812,107 @@ function replaceFile(from, to) {
   }
 }
 
+// src/packages/quibo/src/workers/worker-list.ts
+var MAX_WORKERS = 10;
+var WORKER_ROLES = ["worker", "tester", "coordinator", "retro"];
+var WORKER_STATUSES = ["running", "waiting", "error", "idle"];
+var STATUS_BY_HOST_STATUS = {
+  working: "running",
+  blocked: "waiting",
+  idle: "idle",
+  done: "idle",
+  unknown: "error"
+};
+var PROVIDER_BY_RUNTIME = /* @__PURE__ */ new Map([
+  ["claude", "anthropic"],
+  ["codex", "openai"],
+  ["gemini", "google"]
+]);
+var ENGINE_WORKSPACE = /^quibo-(ticket-(\d+)-[a-z0-9]{1,8})(?:-\d+)?$/;
+function parseEngineWorkspace(name) {
+  const match = ENGINE_WORKSPACE.exec(name.toLowerCase());
+  return match ? { slug: match[1], ticketId: `T-${match[2]}` } : null;
+}
+function engineTicketSlug(ticket) {
+  return `ticket-${ticket.number}-${ticket.id.replace(/[^A-Za-z0-9]/g, "").slice(0, 8).toLowerCase()}`;
+}
+function parseWorkerName(name) {
+  const [head = "", ...rest] = name.toLowerCase().split("-");
+  const role = WORKER_ROLES.find((candidate) => candidate === head);
+  if (!role) {
+    return null;
+  }
+  const ticket = /^([a-z][a-z0-9]*-\d+|\d+)(?:-|$)/.exec(rest.join("-"))?.[1];
+  return { role, ticketId: ticket?.toUpperCase() ?? null };
+}
+function normalizePath(path2) {
+  const slashed = path2.replace(/\\/g, "/").replace(/\/+$/, "");
+  return /^[a-z]:\//i.test(slashed) ? slashed.toLowerCase() : slashed;
+}
+function insideFolders(cwd, folders) {
+  if (!cwd) {
+    return false;
+  }
+  const path2 = normalizePath(cwd);
+  return folders.some((folder) => {
+    const root = normalizePath(folder);
+    return root !== "" && (path2 === root || path2.startsWith(`${root}/`));
+  });
+}
+function roleOf(agent, scope) {
+  if (!agent.name) {
+    return null;
+  }
+  const engine = parseEngineWorkspace(agent.name);
+  if (engine) {
+    return scope.engineTickets?.has(engine.slug) ? { role: "engine", ticketId: engine.ticketId } : null;
+  }
+  const folders = scope.projectFolders ?? [];
+  if (folders.length > 0 && !insideFolders(agent.cwd, folders)) {
+    return null;
+  }
+  return parseWorkerName(agent.name);
+}
+function isListedWorker(agent, scope = {}) {
+  return roleOf(agent, scope) !== null;
+}
+function toWorker(agent, scope) {
+  const parsed = roleOf(agent, scope);
+  if (!agent.name || !parsed) {
+    return null;
+  }
+  return {
+    paneId: agent.paneId,
+    seatId: agent.seatId,
+    name: agent.name,
+    ...parsed,
+    runtime: agent.kind,
+    provider: PROVIDER_BY_RUNTIME.get(agent.kind ?? "") ?? null,
+    model: null,
+    status: agent.alive ? STATUS_BY_HOST_STATUS[agent.status] : "error",
+    cwd: agent.cwd
+  };
+}
+function buildWorkerList(agents, options = {}) {
+  const max = options.max ?? MAX_WORKERS;
+  const workers = agents.map((agent) => toWorker(agent, options)).filter((worker) => worker !== null).sort(
+    (a, b) => WORKER_STATUSES.indexOf(a.status) - WORKER_STATUSES.indexOf(b.status) || a.name.localeCompare(b.name)
+  );
+  const working = workers.filter((worker) => worker.status === "running").length;
+  const shown = Math.max(max, working);
+  const groups = { running: [], waiting: [], error: [], idle: [] };
+  for (const worker of workers.slice(0, shown)) {
+    groups[worker.status].push(worker);
+  }
+  return {
+    groups,
+    total: workers.length,
+    working,
+    idle: workers.filter((worker) => worker.status === "idle").length,
+    hidden: Math.max(0, workers.length - shown)
+  };
+}
+
 // src/packages/quibo/src/adapters/orca-reply.ts
 var AGENT_NAME2 = /^[a-z][a-z0-9_-]{0,31}$/;
 var terminalListSchema = external_exports.looseObject({
@@ -21897,6 +21998,10 @@ function agentStatus(state) {
   }
   return state === "blocked" || state === "waiting" ? "blocked" : "unknown";
 }
+function engineWorkspaceName(worktreePath) {
+  const folder = /[^\\/]+(?=[\\/]*$)/.exec(worktreePath)?.[0] ?? "";
+  return parseEngineWorkspace(folder) ? folder.toLowerCase() : null;
+}
 function parseOrcaAgents(terminalsStdout, worktreesStdout, namesByPtyId = /* @__PURE__ */ new Map()) {
   const { terminals } = parseOrcaResult("orca terminal list", terminalsStdout, terminalListSchema);
   const { worktrees } = parseOrcaResult("orca worktree ps", worktreesStdout, worktreeListSchema);
@@ -21916,7 +22021,7 @@ function parseOrcaAgents(terminalsStdout, worktreesStdout, namesByPtyId = /* @__
       {
         paneId: terminal.handle,
         seatId: terminal.worktreeId,
-        name: registered ?? titled ?? null,
+        name: registered ?? engineWorkspaceName(terminal.worktreePath) ?? titled ?? null,
         kind: row?.agentType ?? terminal.agentIdentity ?? null,
         cwd: terminal.worktreePath,
         status: agentStatus(row?.state),
@@ -21935,7 +22040,7 @@ var SHELL_SAFE_ARG = /^[A-Za-z0-9_.:=/@+-]+$/;
 var HANDLE_PREFIX = "term_";
 var createdSchema = external_exports.looseObject({ terminal: external_exports.looseObject({ handle: external_exports.string() }) });
 function orcaCliName(platform) {
-  return platform === "linux" ? "orca-ide" : platform === "win32" ? "orca.cmd" : "orca";
+  return platform === "linux" ? "orca-ide" : platform === "win32" ? "orca.cmd" : "quibo";
 }
 function isOrcaPaneId(target) {
   return target.startsWith(HANDLE_PREFIX);
@@ -22191,59 +22296,6 @@ function createTransitionAdapter(daemon, legacy) {
     // Pane IDs alone say which host they belong to, so an exited pane still closes.
     close: (paneId2) => (isOrcaPaneId(paneId2) ? daemon : legacy).close(paneId2)
   };
-}
-
-// src/packages/quibo/src/workers/worker-list.ts
-var MAX_WORKERS = 10;
-var WORKER_ROLES = ["worker", "tester", "coordinator", "retro"];
-var WORKER_STATUSES = ["running", "waiting", "error", "idle"];
-var STATUS_BY_HOST_STATUS = {
-  working: "running",
-  blocked: "waiting",
-  idle: "idle",
-  done: "idle",
-  unknown: "error"
-};
-var PROVIDER_BY_RUNTIME = /* @__PURE__ */ new Map([
-  ["claude", "anthropic"],
-  ["codex", "openai"],
-  ["gemini", "google"]
-]);
-function parseWorkerName(name) {
-  const [head = "", ...rest] = name.toLowerCase().split("-");
-  const role = WORKER_ROLES.find((candidate) => candidate === head);
-  if (!role) {
-    return null;
-  }
-  const ticket = /^([a-z][a-z0-9]*-\d+|\d+)(?:-|$)/.exec(rest.join("-"))?.[1];
-  return { role, ticketId: ticket?.toUpperCase() ?? null };
-}
-function toWorker(agent) {
-  const parsed = agent.name ? parseWorkerName(agent.name) : null;
-  if (!agent.name || !parsed) {
-    return null;
-  }
-  return {
-    paneId: agent.paneId,
-    seatId: agent.seatId,
-    name: agent.name,
-    ...parsed,
-    runtime: agent.kind,
-    provider: PROVIDER_BY_RUNTIME.get(agent.kind ?? "") ?? null,
-    model: null,
-    status: agent.alive ? STATUS_BY_HOST_STATUS[agent.status] : "error",
-    cwd: agent.cwd
-  };
-}
-function buildWorkerList(agents) {
-  const workers = agents.map(toWorker).filter((worker) => worker !== null).sort(
-    (a, b) => WORKER_STATUSES.indexOf(a.status) - WORKER_STATUSES.indexOf(b.status) || a.name.localeCompare(b.name)
-  );
-  const groups = { running: [], waiting: [], error: [], idle: [] };
-  for (const worker of workers.slice(0, MAX_WORKERS)) {
-    groups[worker.status].push(worker);
-  }
-  return { groups, total: workers.length, hidden: Math.max(0, workers.length - MAX_WORKERS) };
 }
 
 // src/packages/quibo/src/workers/session-context.ts
@@ -22647,7 +22699,9 @@ export {
   createIdleTracker,
   createOrcaAdapter,
   createTransitionAdapter,
+  engineTicketSlug,
   findStaleSessions,
+  isListedWorker,
   parseWorkerName,
   runWorkerAction,
   sessionTicketIds,

@@ -20,6 +20,23 @@ export type TicketRun = {
   endedAt: number | null
 }
 
+/** The run whose result sync refused because another machine had claimed the ticket since. */
+export type TicketSyncConflict = {
+  /** The claim that outran the refused run; null when no conflict event names it. */
+  claimNumber: number | null
+  /** What the ticket kept, and what the outrun machine wanted. */
+  kept: string
+  rejected: string
+  at: number
+}
+
+/** The engine's top-level ci/review/merged, else what the PR entries' own states say. */
+export type TicketPipeline = {
+  ci: 'passing' | 'failing' | 'pending' | null
+  review: 'approved' | 'changes' | 'pending' | null
+  merged: boolean
+}
+
 export type TicketDetail = {
   id: string
   title: string
@@ -30,12 +47,16 @@ export type TicketDetail = {
   reason: string
   spec: string
   prs: TicketPr[]
+  /** Absent from workers older than this panel. */
+  pipeline?: TicketPipeline
   runs: TicketRun[]
   /** The Herdr runner's branch, `quibo/ticket-<N>-<id8>`; empty when no run recorded one. */
   branch: string
   events: TicketEvent[]
   /** True when older events were left out. */
   truncated: boolean
+  /** Null unless the ticket waits for a person to settle a sync conflict. */
+  conflict: TicketSyncConflict | null
 }
 
 export type TicketDetailResult = {

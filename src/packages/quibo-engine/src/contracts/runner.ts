@@ -31,7 +31,14 @@ export type RunOutcome =
   | { kind: 'blocked'; cost: number; reason: string }
   | { kind: 'crash'; cost: number; reason: string }
   /** The runner's account is out of subscription usage. Null reset when it did not say. */
-  | { kind: 'usage-limit'; cost: number; reason: string; resetsAt: Timestamp | null }
+  | {
+      kind: 'usage-limit'
+      cost: number
+      reason: string
+      resetsAt: Timestamp | null
+      /** IANA zone the reset was stated in (else the runner host's), for showing it as written. */
+      resetZone?: string
+    }
   | { kind: 'unknown'; cost: number; reason: string }
 
 export type RunnerHost = {
@@ -42,6 +49,8 @@ export type RunnerHost = {
   outcome: (session: RunSession) => Promise<RunOutcome>
   state: (session: RunSession) => Promise<SessionState>
   inspect?: (session: RunSession) => Promise<SessionInspection>
+  /** The last lines the agent's terminal printed, or null when they cannot be read. */
+  tail?: (session: RunSession) => Promise<string | null>
   /** Sessions this host still knows about, for recovery after a restart. */
   sessions: () => Promise<RunSession[]>
   stop: (session: RunSession) => Promise<void>

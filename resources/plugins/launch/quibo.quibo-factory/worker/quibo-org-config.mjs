@@ -27151,7 +27151,9 @@ var stepSchema = external_exports.strictObject({
 });
 var workflowSchema = external_exports.strictObject({
   name: nameSchema,
-  steps: external_exports.array(stepSchema).min(1)
+  steps: external_exports.array(stepSchema).min(1),
+  /** The role that triages this workflow's failed runs; false turns triage off. */
+  triage: external_exports.union([nameSchema, external_exports.literal(false)]).optional()
 });
 var rolePackSchema = external_exports.strictObject({
   role: nameSchema,
@@ -27243,10 +27245,15 @@ async function loadMergedConfig(roots) {
   const dirs = [roots.org, roots.repo, roots.personal].filter((dir) => !!dir);
   return mergeConfigLayers(...await Promise.all(dirs.map(loadConfigLayer)));
 }
+function workflowRegistry(config2) {
+  const names = new Set(config2.workflows.map((workflow) => workflow.name));
+  return { has: (name) => names.has(name) };
+}
 export {
   loadConfigLayer,
   loadMergedConfig,
   mergeConfigLayers,
   rolePackSchema,
+  workflowRegistry,
   workflowSchema
 };

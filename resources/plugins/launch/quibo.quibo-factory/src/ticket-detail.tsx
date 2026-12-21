@@ -3,6 +3,7 @@ import {
   Badge,
   Box,
   Button,
+  Callout,
   Heading,
   Link,
   Markdown,
@@ -77,6 +78,33 @@ function PullRequests({ prs }: { prs: TicketDetail['prs'] }) {
         </Row>
       ))}
     </Stack>
+  )
+}
+
+const CI = {
+  passing: { label: 'Checks passing', tone: 'success' },
+  failing: { label: 'Checks failing', tone: 'danger' },
+  pending: { label: 'Checks running', tone: 'warning' }
+} as const
+
+const REVIEW = {
+  approved: { label: 'Review approved', tone: 'success' },
+  changes: { label: 'Changes requested', tone: 'danger' },
+  pending: { label: 'Review pending', tone: 'warning' }
+} as const
+
+// Per-PR states are listed under Pull request; this is their summary.
+function Checks({ ticket }: { ticket: TicketDetail }) {
+  const { ci = null, review = null, merged = false } = ticket.pipeline ?? {}
+  if (!ci && !review && !merged) {
+    return <Text muted>No CI or test results recorded</Text>
+  }
+  return (
+    <Row justify="start" wrap gap="xs">
+      {ci ? <Badge tone={CI[ci].tone}>{CI[ci].label}</Badge> : <Text size="xs" muted>CI status not recorded</Text>}
+      {review ? <Badge tone={REVIEW[review].tone}>{REVIEW[review].label}</Badge> : null}
+      {merged ? <Badge tone="success">Merged</Badge> : null}
+    </Row>
   )
 }
 
@@ -210,6 +238,24 @@ function Branch({ branch }: { branch: string }) {
   )
 }
 
+function SyncConflict({ conflict }: { conflict: NonNullable<TicketDetail['conflict']> }) {
+  const claim = conflict.claimNumber === null ? 'Another machine' : `Run ${conflict.claimNumber}`
+  const outcome =
+    conflict.kept && conflict.rejected
+      ? ` The ticket kept ${conflict.kept}; the offline run's ${conflict.rejected} was set aside.`
+      : ''
+  return (
+    <Callout tone="warning" title="Sync conflict">
+      <Stack gap="xs">
+        <Text size="sm">
+          {`${claim} claimed this ticket while another machine worked on it offline.${outcome} Check the work of both, then keep the result or run the ticket again.`}
+        </Text>
+        {conflict.at ? <RelativeTime at={conflict.at} muted /> : null}
+      </Stack>
+    </Callout>
+  )
+}
+
 function Body({ ticket }: { ticket: TicketDetail }) {
   // The engine's pending approval is the spec's only while the ticket is in its spec phase.
   const approveLabel = /spec/i.test(ticket.phase) ? 'Approve spec' : 'Approve'
@@ -223,7 +269,8 @@ function Body({ ticket }: { ticket: TicketDetail }) {
           <Text size="xs" muted>{`Agent: ${ticket.worker || 'Unassigned'}`}</Text>
         </Row>
       </Stack>
-      {ticket.reason ? (
+      {ticket.conflict ? <SyncConflict conflict={ticket.conflict} /> : null}
+      {ticket.reason && !ticket.conflict ? (
         <Text size="sm" tone="warning">
           {ticket.reason}
         </Text>
@@ -241,7 +288,7 @@ function Body({ ticket }: { ticket: TicketDetail }) {
       </Stack>
       <Stack gap="xs">
         <Heading level={3}>CI and tests</Heading>
-        <Text muted>No CI or test results recorded</Text>
+        <Checks ticket={ticket} />
       </Stack>
     </Stack>
   )

@@ -2,7 +2,7 @@ import { PgReaderError } from './quibo-core.mjs'
 import { MissingDsnError, openReader } from './reader.mjs'
 import { isEngineError } from './engine.mjs'
 import { sampleMode } from './sample-mode.mjs'
-import { isRecord, pullRequest, text } from './ticket-card.mjs'
+import { isRecord, pipelineState, pullRequest, text } from './ticket-card.mjs'
 
 // Matches the board's window, so every card it shows can be opened.
 const TICKET_LIMIT = 500
@@ -76,6 +76,27 @@ function toEvent(row) {
   }
 }
 
+const label = (value) =>
+  typeof value === 'string' || typeof value === 'number' ? clip(String(value), LABEL_LIMIT) : ''
+
+/** The newest lost-claim conflict event, when the engine still holds the ticket for a person. */
+export function syncConflict(body, rows) {
+  if (body.syncConflict !== true) {
+    return null
+  }
+  // Readers differ in row order, so the newest is picked by time.
+  const row = rows
+    .filter((each) => each.kind === 'ticket.conflict' && isRecord(each.body) && each.body.claimLost === true)
+    .sort((a, b) => eventAt(b) - eventAt(a) || b.id - a.id)[0]
+  const data = isRecord(row?.body) ? row.body : {}
+  return {
+    claimNumber: Number.isInteger(data.claimNumber) ? data.claimNumber : null,
+    kept: label(data.kept),
+    rejected: label(data.rejected),
+    at: row ? eventAt(row) : 0
+  }
+}
+
 /** The run branch from the ticket body, else from its newest event that names one. */
 export function branchName(body, rows) {
   const sources = [body, ...rows.map((row) => (isRecord(row.body) ? row.body : null))]
@@ -100,13 +121,15 @@ function toDetail(row, rows) {
     reason: clip(text(body.reason), LABEL_LIMIT),
     spec: clip(specSummary(body), SPEC_LIMIT),
     prs: uniqueByLink(prs.map(toPr).filter(Boolean)).slice(0, PR_LIMIT),
+    pipeline: pipelineState(body, prs),
     runs: runsFromRows(rows.slice(0, EVENT_LIMIT)),
     branch: branchName(body, rows.slice(0, EVENT_LIMIT)),
     events: rows
       .slice(0, EVENT_LIMIT)
       .map(toEvent)
       .sort((a, b) => a.at - b.at || a.id - b.id),
-    truncated: rows.length > EVENT_LIMIT
+    truncated: rows.length > EVENT_LIMIT,
+    conflict: syncConflict(body, rows.slice(0, EVENT_LIMIT))
   }
 }
 
