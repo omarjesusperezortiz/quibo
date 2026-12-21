@@ -11,7 +11,17 @@ export type NotionTaskSource = {
   priorityPropertyId: string | null
   /** Keyed by status option id, so renaming an option in Notion keeps its bucket. */
   statusBuckets: Record<string, NotionStatusBucket>
+  /** Lists only tasks whose assignee property includes this Notion user. */
+  assigneeUserId: string | null
+  /** Hides status changes and comments; tasks still load and search. */
+  readOnly: boolean
 }
+
+export type NotionUser = { id: string; name: string }
+
+export type NotionListUsersResult =
+  | { ok: true; users: NotionUser[]; me: NotionUser | null; truncated: boolean }
+  | { ok: false; error: string }
 
 export type NotionTaskMappings = {
   default: NotionTaskSource | null
@@ -99,7 +109,9 @@ export function normalizeNotionTaskSource(value: unknown): NotionTaskSource | nu
     priorityPropertyId: optionalId(value.priorityPropertyId),
     statusBuckets: Object.fromEntries(
       buckets.filter((entry): entry is [string, NotionStatusBucket] => isStatusBucket(entry[1]))
-    )
+    ),
+    assigneeUserId: optionalId(value.assigneeUserId),
+    readOnly: value.readOnly === true
   }
 }
 

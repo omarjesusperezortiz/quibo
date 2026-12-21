@@ -4,6 +4,7 @@ import type {
 } from '../../../../shared/notion/notion-types'
 import type {
   NotionDataSourceSchemaResult,
+  NotionListUsersResult,
   NotionListDataSourcesResult,
   NotionSetTaskMappingArgs,
   NotionSetTaskMappingResult,
@@ -73,6 +74,12 @@ export function notionListDataSources(
   return target.kind === 'environment'
     ? callRuntimeRpc(target, 'notion.listDataSources', undefined, TIMEOUT)
     : window.api.notion.listDataSources()
+}
+
+export function notionListUsers(target: RuntimeClientTarget): Promise<NotionListUsersResult> {
+  return target.kind === 'environment'
+    ? callRuntimeRpc(target, 'notion.listUsers', undefined, TIMEOUT)
+    : window.api.notion.listUsers()
 }
 
 export function notionGetDataSourceSchema(

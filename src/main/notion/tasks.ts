@@ -97,13 +97,34 @@ async function resolveAccess(
 
 const UNMAPPED = 'No Notion database is mapped. Choose one in Settings.'
 
+/** Title search and the "my tickets" assignee filter, combined with AND. */
+export function buildTaskFilter(
+  source: NotionTaskSource,
+  query: string
+): { filter?: Record<string, unknown> } {
+  const clauses: Record<string, unknown>[] = []
+  if (query) {
+    // 'title' is the fixed id of every database's title property.
+    clauses.push({ property: 'title', title: { contains: query } })
+  }
+  if (source.assigneePropertyId && source.assigneeUserId) {
+    clauses.push({
+      property: source.assigneePropertyId,
+      people: { contains: source.assigneeUserId }
+    })
+  }
+  if (clauses.length === 0) {
+    return {}
+  }
+  return { filter: clauses.length === 1 ? clauses[0] : { and: clauses } }
+}
+
 export async function listTasks(args: NotionListTasksArgs): Promise<NotionListTasksResult> {
   try {
     const { token, source } = await resolveAccess(args.repoId)
     if (!source) {
       return { ok: false, error: UNMAPPED, unmapped: true }
     }
-    const query = args.query?.trim()
     const response = await notionRequest<NotionPagedResponse<NotionPage>>(
       token,
       `/v1/data_sources/${source.dataSourceId}/query`,
@@ -112,8 +133,7 @@ export async function listTasks(args: NotionListTasksArgs): Promise<NotionListTa
         body: {
           page_size: NOTION_TASK_PAGE_SIZE,
           sorts: [{ timestamp: 'last_edited_time', direction: 'descending' }],
-          // 'title' is the fixed id of every database's title property.
-          ...(query ? { filter: { property: 'title', title: { contains: query } } } : {}),
+          ...buildTaskFilter(source, args.query?.trim() ?? ''),
           ...(args.cursor ? { start_cursor: args.cursor } : {})
         }
       }

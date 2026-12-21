@@ -12,6 +12,7 @@ export const NOTION_IPC_CHANNELS = [
   'notion:updateTaskStatus',
   'notion:addTaskComment',
   'notion:getDataSourceSchema',
+  'notion:listUsers',
   'notion:getTaskMappings',
   'notion:setTaskMapping',
   'notion:listBoardTickets',

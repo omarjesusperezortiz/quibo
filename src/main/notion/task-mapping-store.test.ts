@@ -10,7 +10,9 @@ const source = {
   statusPropertyId: 'st',
   assigneePropertyId: null,
   priorityPropertyId: null,
-  statusBuckets: { a: 'todo' as const }
+  statusBuckets: { a: 'todo' as const },
+  assigneeUserId: null,
+  readOnly: false
 }
 
 describe('notion task mapping store', () => {

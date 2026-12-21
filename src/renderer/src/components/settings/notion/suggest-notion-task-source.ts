@@ -28,6 +28,8 @@ export function suggestNotionTaskSource(
     assigneePropertyId: schema.peopleProperties[0]?.id ?? null,
     priorityPropertyId:
       schema.selectProperties.find((property) => /priority/i.test(property.name))?.id ?? null,
-    statusBuckets: suggestedStatusBuckets(status)
+    statusBuckets: suggestedStatusBuckets(status),
+    assigneeUserId: null,
+    readOnly: false
   }
 }

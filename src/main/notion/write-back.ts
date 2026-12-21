@@ -21,6 +21,8 @@ import { NotionApiError } from './notion-api-error'
 import { notionRequest } from './notion-request'
 import { readNotionTaskMappings } from './task-mapping-store'
 
+const READ_ONLY_MESSAGE = 'This Notion database is read-only in Quibo.'
+
 async function requireToken(): Promise<string> {
   const token = await readNotionToken()
   if (!token) {
@@ -64,7 +66,7 @@ export async function readStatusControl(
   },
   source: NotionTaskSource
 ): Promise<NotionTaskStatusControl | null> {
-  if (!source.statusPropertyId) {
+  if (!source.statusPropertyId || source.readOnly) {
     return null
   }
   const property = await readStatusProperty(token, source).catch(() => null)
@@ -97,6 +99,9 @@ export async function updateTaskStatus(
   try {
     const token = await requireToken()
     const source = resolveNotionTaskSource(await readNotionTaskMappings(), args.repoId)
+    if (source?.readOnly) {
+      return { ok: false, error: READ_ONLY_MESSAGE }
+    }
     const property = source?.statusPropertyId ? await readStatusProperty(token, source) : null
     if (!source || !property) {
       return { ok: false, error: 'No status property is mapped. Choose one in Settings.' }
@@ -150,6 +155,10 @@ export async function addTaskComment(
     return { ok: false, error: 'That comment is too long for Notion.' }
   }
   try {
+    const source = resolveNotionTaskSource(await readNotionTaskMappings(), args.repoId)
+    if (source?.readOnly) {
+      return { ok: false, error: READ_ONLY_MESSAGE }
+    }
     await notionRequest(await requireToken(), '/v1/comments', {
       method: 'POST',
       body: {

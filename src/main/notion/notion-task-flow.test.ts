@@ -170,7 +170,9 @@ async function connectAndMap() {
       priorityPropertyId: null,
       statusBuckets: Object.fromEntries(
         status.options.map((option) => [option.id, option.suggestedBucket!])
-      )
+      ),
+      assigneeUserId: null,
+      readOnly: false
     }
   })
   return { api, notion }
@@ -208,7 +210,7 @@ it('takes a task from connect to write-back and disconnect', async () => {
     })
   ).toEqual({ ok: true, status: { id: 'opt-done', name: 'Shipped', bucket: 'done' } })
   expect(
-    await notion.notionAddTaskComment({ pageId: 'task-1', body: 'Synthetic note' })
+    await notion.notionAddTaskComment({ repoId: null, pageId: 'task-1', body: 'Synthetic note' })
   ).toMatchObject({ ok: true })
   expect(api.writes).toEqual([
     { properties: { st: { status: { id: 'opt-done' } } } },
@@ -289,7 +291,7 @@ it('explains a missing capability, a revoked token and an unreachable network', 
 
   api.failNext({ status: 403, code: 'restricted_resource' })
   expect(
-    await notion.notionAddTaskComment({ pageId: 'task-1', body: 'Synthetic note' })
+    await notion.notionAddTaskComment({ repoId: null, pageId: 'task-1', body: 'Synthetic note' })
   ).toMatchObject({ ok: false, error: expect.stringContaining('Insert comments') })
 
   api.failNext({ status: 401, code: 'unauthorized' })

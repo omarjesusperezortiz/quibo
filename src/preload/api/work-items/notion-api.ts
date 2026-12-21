@@ -18,6 +18,7 @@ import type {
 import type {
   NotionDataSourceSchemaResult,
   NotionGetDataSourceSchemaArgs,
+  NotionListUsersResult,
   NotionListDataSourcesResult,
   NotionSetTaskMappingArgs,
   NotionSetTaskMappingResult,
@@ -41,6 +42,7 @@ export type NotionApi = {
   getDataSourceSchema: (
     args: NotionGetDataSourceSchemaArgs
   ) => Promise<NotionDataSourceSchemaResult>
+  listUsers: () => Promise<NotionListUsersResult>
   listBoardTickets: () => Promise<BoardTicket[]>
   syncBoardTickets: () => Promise<NotionBoardResult>
   getTaskMappings: () => Promise<NotionTaskMappings>

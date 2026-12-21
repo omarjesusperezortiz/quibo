@@ -4,9 +4,11 @@ import {
   type NotionDataSourceSchema,
   type NotionDataSourceSummary,
   type NotionStatusBucket,
-  type NotionTaskSource
+  type NotionTaskSource,
+  type NotionUser
 } from '../../../../../shared/notion/notion-task-source'
 import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
 import {
   Select,
   SelectContent,
@@ -65,6 +67,7 @@ export function NotionMappingFields({
   dataSources,
   schema,
   value,
+  people,
   emptyLabel,
   disabled,
   onSelectDataSource,
@@ -73,12 +76,24 @@ export function NotionMappingFields({
   dataSources: readonly NotionDataSourceSummary[]
   schema: NotionDataSourceSchema | null
   value: NotionTaskSource | null
+  people: { users: readonly NotionUser[]; me: NotionUser | null; error: string | null }
   emptyLabel: string
   disabled?: boolean
   onSelectDataSource: (dataSource: NotionDataSourceSummary | null) => void
   onChange: (value: NotionTaskSource) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const readOnlyId = useId()
+  const meLabel = t('components.NotionMappingFields.me', '{{name}} (me)', {
+    name: people.me?.name ?? ''
+  })
+  const personOptions = [
+    ...(people.me && !people.users.some((user) => user.id === people.me?.id) ? [people.me] : []),
+    ...people.users
+  ].map((user) => ({
+    id: user.id,
+    name: user.id === people.me?.id ? meLabel : user.name
+  }))
   const notMapped = t('components.NotionMappingFields.notMapped', 'Not mapped')
   const status = schema?.statusProperties.find((entry) => entry.id === value?.statusPropertyId)
   const bucketNames: Record<NotionStatusBucket, string> = {
@@ -127,8 +142,23 @@ export function NotionMappingFields({
             emptyLabel={notMapped}
             options={schema.peopleProperties}
             disabled={disabled}
-            onChange={(id) => onChange({ ...value, assigneePropertyId: id })}
+            onChange={(id) => onChange({ ...value, assigneePropertyId: id, assigneeUserId: null })}
           />
+          {value.assigneePropertyId ? (
+            <>
+              <FieldSelect
+                label={t('components.NotionMappingFields.myTickets', 'Only tickets assigned to')}
+                value={value.assigneeUserId}
+                emptyLabel={t('components.NotionMappingFields.everyone', 'Everyone')}
+                options={personOptions}
+                disabled={disabled || (personOptions.length === 0 && !value.assigneeUserId)}
+                onChange={(id) => onChange({ ...value, assigneeUserId: id })}
+              />
+              {people.error ? (
+                <p className="text-xs text-muted-foreground">{people.error}</p>
+              ) : null}
+            </>
+          ) : null}
           <FieldSelect
             label={t('components.NotionMappingFields.priority', 'Priority property')}
             value={value.priorityPropertyId}
@@ -137,6 +167,17 @@ export function NotionMappingFields({
             disabled={disabled}
             onChange={(id) => onChange({ ...value, priorityPropertyId: id })}
           />
+          <div className="flex items-center justify-between gap-3">
+            <Label htmlFor={readOnlyId} variant="settings" className="min-w-0">
+              {t('components.NotionMappingFields.readOnly', 'Read only')}
+            </Label>
+            <Switch
+              id={readOnlyId}
+              checked={value.readOnly}
+              disabled={disabled}
+              onCheckedChange={(readOnly) => onChange({ ...value, readOnly })}
+            />
+          </div>
           {status ? (
             <div className="space-y-2 border-l border-border/50 pl-3">
               <p className="text-xs text-muted-foreground">

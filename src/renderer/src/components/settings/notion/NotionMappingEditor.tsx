@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react'
 import type {
   NotionDataSourceSchema,
   NotionDataSourceSummary,
-  NotionTaskSource
+  NotionTaskSource,
+  NotionUser
 } from '../../../../../shared/notion/notion-task-source'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import {
   notionGetDataSourceSchema,
   notionGetTaskMappings,
   notionListDataSources,
+  notionListUsers,
   notionSetTaskMapping
 } from '@/runtime/notion/runtime-notion-client'
 import { useTranslate } from '@/i18n/use-translate'
@@ -36,8 +38,31 @@ export function NotionMappingEditor({
     id: string
     schema: NotionDataSourceSchema
   } | null>(null)
+  const [people, setPeople] = useState<{
+    users: NotionUser[]
+    me: NotionUser | null
+    error: string | null
+  }>({ users: [], me: null, error: null })
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    void notionListUsers(target)
+      .then((result) => {
+        if (!cancelled) {
+          setPeople(
+            result.ok
+              ? { users: result.users, me: result.me, error: null }
+              : { users: [], me: null, error: result.error }
+          )
+        }
+      })
+      .catch((caught) => !cancelled && setPeople({ users: [], me: null, error: errorText(caught) }))
+    return () => {
+      cancelled = true
+    }
+  }, [target])
 
   useEffect(() => {
     let cancelled = false
@@ -123,6 +148,7 @@ export function NotionMappingEditor({
         dataSources={dataSources}
         schema={schema}
         value={value}
+        people={people}
         emptyLabel={emptyLabel}
         disabled={busy}
         onSelectDataSource={selectDataSource}

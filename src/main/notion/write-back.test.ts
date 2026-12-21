@@ -54,7 +54,9 @@ describe('Notion write-back', () => {
         statusPropertyId: 'st',
         assigneePropertyId: null,
         priorityPropertyId: null,
-        statusBuckets: { o1: 'done' }
+        statusBuckets: { o1: 'done' },
+        assigneeUserId: null,
+        readOnly: false
       }
     })
   })

@@ -18,6 +18,7 @@ export const NOTION_ASYNC_COMMAND_NAMES = [
   'notionUpdateTaskStatus',
   'notionAddTaskComment',
   'notionGetDataSourceSchema',
+  'notionListUsers',
   'notionGetTaskMappings',
   'notionSetTaskMapping'
 ] as const satisfies readonly (keyof RuntimeNotionCommands)[]

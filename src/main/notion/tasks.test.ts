@@ -47,7 +47,9 @@ describe('Notion task detail', () => {
         statusPropertyId: null,
         assigneePropertyId: null,
         priorityPropertyId: null,
-        statusBuckets: {}
+        statusBuckets: {},
+        assigneeUserId: null,
+        readOnly: false
       }
     })
     api.requests.length = 0

@@ -12,6 +12,7 @@ import type {
 } from '../../../../shared/notion/notion-task-source'
 import { connect, disconnect, getStatus, testConnection } from '../../../notion/client'
 import { getDataSourceSchema, listDataSources } from '../../../notion/data-sources'
+import { listNotionUsers } from '../../../notion/users'
 import { getTask, listTasks } from '../../../notion/tasks'
 import { listBoardTickets, syncBoardTickets } from '../../../notion/board-sync'
 import { readNotionTaskMappings, setNotionTaskMapping } from '../../../notion/task-mapping-store'
@@ -40,6 +41,10 @@ export class RuntimeNotionCommands {
 
   async notionListDataSources(): ReturnType<typeof listDataSources> {
     return listDataSources()
+  }
+
+  async notionListUsers(): ReturnType<typeof listNotionUsers> {
+    return listNotionUsers()
   }
 
   async notionGetDataSourceSchema(

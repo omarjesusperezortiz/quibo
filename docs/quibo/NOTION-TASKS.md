@@ -26,6 +26,10 @@ When you pick a database, Quibo guesses the mapping and saves it straight away. 
 - **Assignee property** (a people property)
 - **Priority property** (a select property)
 - **Task status for each option**: **To do**, **In progress**, **Done** or **Not mapped**
+- **Only tickets assigned to**: pick a person from the workspace. Choose **Everyone** to turn the
+  filter off. The integration owner is marked **(me)**. Needs the "Read user information" capability
+  in Notion; without it the list stays empty and the reason is shown.
+- **Read only**: when on, Quibo does not change status or add comments. Tasks still load and search.
 
 A project can use a different database: set **Notion database** in the project settings, or choose
 **Use workspace default**.

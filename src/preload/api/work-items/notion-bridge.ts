@@ -24,6 +24,7 @@ export const notionApi = {
     ipcRenderer.invoke('notion:updateTaskStatus', args),
   addTaskComment: (args: NotionAddTaskCommentArgs) =>
     ipcRenderer.invoke('notion:addTaskComment', args),
+  listUsers: () => ipcRenderer.invoke('notion:listUsers'),
   getDataSourceSchema: (args: NotionGetDataSourceSchemaArgs) =>
     ipcRenderer.invoke('notion:getDataSourceSchema', args),
   listBoardTickets: () => ipcRenderer.invoke('notion:listBoardTickets'),

@@ -2269,6 +2269,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'notion.listBoardTickets': null,
   'notion.listDataSources': null,
   'notion.listTasks': ListTasks,
+  'notion.listUsers': null,
   'notion.readStatus': null,
   'notion.setTaskMapping': SetTaskMapping,
   'notion.status': null,

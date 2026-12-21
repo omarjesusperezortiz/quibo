@@ -26,6 +26,6 @@ export type NotionUpdateTaskStatusResult =
   | { ok: true; status: NotionTaskStatusChoice }
   | { ok: false; error: string }
 
-export type NotionAddTaskCommentArgs = { pageId: string; body: string }
+export type NotionAddTaskCommentArgs = { repoId: string | null; pageId: string; body: string }
 
 export type NotionAddTaskCommentResult = { ok: true } | { ok: false; error: string }

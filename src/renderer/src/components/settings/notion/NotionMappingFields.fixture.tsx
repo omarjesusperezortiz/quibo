@@ -30,7 +30,17 @@ export const Mapped = defineFixture({
         statusPropertyId: 'st',
         assigneePropertyId: 'as',
         priorityPropertyId: null,
-        statusBuckets: { a: 'todo', b: 'in_progress', c: 'done' }
+        statusBuckets: { a: 'todo', b: 'in_progress', c: 'done' },
+        assigneeUserId: 'u1',
+        readOnly: false
+      }}
+      people={{
+        users: [
+          { id: 'u1', name: 'Ada Lovelace' },
+          { id: 'u2', name: 'Grace Hopper' }
+        ],
+        me: { id: 'u1', name: 'Ada Lovelace' },
+        error: null
       }}
       emptyLabel="Use workspace default"
       onSelectDataSource={noop}

@@ -58,6 +58,12 @@ export const NOTION_METHODS = [
     handler: async (_params, { runtime }) => runtime.notionListDataSources()
   }),
   defineMethod({
+    name: 'notion.listUsers',
+    ...notShared('workspace'),
+    params: null,
+    handler: async (_params, { runtime }) => runtime.notionListUsers()
+  }),
+  defineMethod({
     name: 'notion.getDataSourceSchema',
     ...notShared('workspace'),
     params: GetDataSourceSchema,

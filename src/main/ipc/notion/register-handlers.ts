@@ -5,6 +5,7 @@ import type {
 } from '../../../shared/notion/notion-task-source'
 import { connect, disconnect, getStatus, testConnection } from '../../notion/client'
 import { getDataSourceSchema, listDataSources } from '../../notion/data-sources'
+import { listNotionUsers } from '../../notion/users'
 import { listBoardTickets, syncBoardTickets } from '../../notion/board-sync'
 import { getTask, listTasks } from '../../notion/tasks'
 import { addTaskComment, updateTaskStatus } from '../../notion/write-back'
@@ -37,6 +38,7 @@ export function registerNotionHandlers(ipc: IpcHandleRegistrar): void {
   ipc.handle('notion:addTaskComment', (_event, args: NotionAddTaskCommentArgs) =>
     addTaskComment(args)
   )
+  ipc.handle('notion:listUsers', () => listNotionUsers())
   ipc.handle('notion:getDataSourceSchema', (_event, args: NotionGetDataSourceSchemaArgs) =>
     getDataSourceSchema(String(args?.dataSourceId))
   )

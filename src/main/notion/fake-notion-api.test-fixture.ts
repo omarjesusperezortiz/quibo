@@ -60,7 +60,19 @@ export function createFakeNotionApi(
           id: 'fake-bot-id',
           type: 'bot',
           name: 'Fake Integration',
-          bot: { workspace_name: 'Fake Workspace' }
+          bot: {
+            workspace_name: 'Fake Workspace',
+            owner: {
+              type: 'user',
+              user: {
+                object: 'user',
+                id: 'fake-owner-id',
+                type: 'person',
+                name: 'Fake Owner',
+                person: { email: 'owner@example.test' }
+              }
+            }
+          }
         })
       }
       const body = route?.(pathname, {
