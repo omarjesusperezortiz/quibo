@@ -8,6 +8,7 @@ import {
   listQuiboOrgsRpc
 } from './quibo-runtime-client'
 import type { QuiboOrgSummary } from '../../../../shared/quibo/control-room-types'
+import { allMachinesTarget, liveReadings } from './quibo-computer-readings'
 import {
   ALL_MACHINES_ID,
   type QuiboClaudeLimits,
@@ -119,9 +120,12 @@ export function useQuiboFleet(
     () =>
       physicalComputers.map((computer) => {
         const { healthChecked, ...reading } = readings[computer.id] ?? NO_READINGS
+        const live = liveReadings(computer.connection, reading)
         // A failed read while the computer is still connecting does not mean its engine is offline.
-        const pending = !healthChecked || computer.connection === 'connecting'
-        return { computer, ...reading, healthChecking: reading.health === null && pending }
+        const pending =
+          computer.connection === 'connecting' ||
+          (computer.connection === 'connected' && !healthChecked)
+        return { computer, ...live, healthChecking: live.health === null && pending }
       }),
     [physicalComputers, readings]
   )
@@ -133,7 +137,6 @@ export function buildAllMachinesOption(
   physicalComputers: readonly QuiboComputerOption[],
   t: Translate
 ): QuiboComputerOption {
-  const primary = physicalComputers.length > 1 ? physicalComputers[1] : physicalComputers[0]
   const anyOnline = physicalComputers.some((c) => c.online)
   const count = physicalComputers.length
   return {
@@ -143,7 +146,7 @@ export function buildAllMachinesOption(
       count,
       defaultValue_one: '{{count}} computer'
     }),
-    target: primary.target,
+    target: allMachinesTarget(physicalComputers),
     online: anyOnline,
     connection: anyOnline ? 'connected' : 'offline',
     transport: 'network',
