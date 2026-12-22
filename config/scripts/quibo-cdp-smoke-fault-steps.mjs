@@ -261,7 +261,6 @@ export const DROP_STEPS = [
   { name: 'Dropped second machine', run: dropSecondMachine, ignoreErrors: UNREACHABLE },
   {
     name: 'Dropped items leave at once',
-    expectedFailure: 'Q-412 not merged: its items stay until the next failed poll',
     ignoreErrors: UNREACHABLE,
     run: async ({ evaluate }) =>
       (await evaluate(`window.__smokeWatch?.name`)) === 'drop'
