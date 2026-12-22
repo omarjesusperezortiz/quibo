@@ -13,11 +13,11 @@ import {
 } from './lark-attachments'
 import { replyLarkNote } from './lark-bridge-delivery'
 import { LarkApiError } from './lark-http-transport'
-import { extractLarkMessageText } from './lark-message-text'
+import { extractLarkCardText, extractLarkMessageText } from './lark-message-text'
 import type { LarkListedMessage, LarkRestClient } from './lark-rest-client'
 import type { LarkRoutedMessage } from './lark-router-types'
 import type { LarkStateStore } from './lark-state-store'
-import { clipTopicText, extractCardTitle } from './lark-topic-history'
+import { clipTopicText } from './lark-topic-history'
 
 export const MAX_FORWARD_CHILDREN = 50
 export const MAX_FORWARD_MESSAGE_CHARS = 2_000
@@ -26,7 +26,7 @@ const LARK_FILE_NOT_IN_MSG_CODE = 234003
 const TRUNCATED_MARKER = '\n... [forwarded content truncated]'
 const UNREADABLE_USER_NOTE = "Couldn't read the forwarded messages."
 const UNREADABLE_AGENT_NOTE =
-  "This message is a merged-forwarded conversation, but Quibo couldn't read the forwarded messages."
+  "This message is a merged-forwarded conversation, but Orca couldn't read the forwarded messages."
 
 const parseMs = (v?: string): number => {
   const ms = v ? Number(v) : Number.NaN
@@ -51,7 +51,7 @@ function formatChildBody(item: LarkListedMessage): string {
   }
   const content = item.bodyContent ?? ''
   if (item.msgType === 'interactive') {
-    return clipTopicText(extractCardTitle(content), MAX_FORWARD_MESSAGE_CHARS)
+    return clipTopicText(extractLarkCardText(content), MAX_FORWARD_MESSAGE_CHARS)
   }
   const text =
     item.msgType === 'text' || item.msgType === 'post'

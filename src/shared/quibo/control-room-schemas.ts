@@ -4,6 +4,8 @@ import { lazyZodSchema } from '../schema/lazy-zod-schema'
 export const QuiboOrgSummarySchema = lazyZodSchema(() =>
   z.object({
     id: z.string(),
+    // Survives a rename, unlike `id`. Null when it cannot be read; older hosts do not send it.
+    stableId: z.string().nullish(),
     name: z.string(),
     initials: z.string(),
     engineUrl: z.string(),
@@ -13,7 +15,31 @@ export const QuiboOrgSummarySchema = lazyZodSchema(() =>
     needsYouMarker: z.string().optional(),
     openTasksCount: z.number(),
     runningAgentsCount: z.number(),
+    // Agents that hold a ticket but wait for a person; older hosts count them as running.
+    waitingAgentsCount: z.number().optional(),
     error: z.string().nullable()
+  })
+)
+
+const known = <T extends z.ZodType>(value: T) => value.nullable().catch(null)
+
+/** Null is unknown, never "no" or 0. A field a newer engine changed reads as unknown too. */
+export const QuiboTicketFactsSchema = lazyZodSchema(() =>
+  z.object({
+    sourceUrl: known(z.string()),
+    branch: known(z.string()),
+    prNumber: known(z.number().int().positive()),
+    prUrl: known(z.string()),
+    prState: known(z.enum(['open', 'draft', 'merged', 'closed'])),
+    ciState: known(z.enum(['passing', 'failing', 'pending'])),
+    ciUrl: known(z.string()),
+    // Older engines do not send it.
+    previewUrl: known(z.string()),
+    ciFirstPassed: known(z.boolean()),
+    reviewRounds: known(z.number().int().nonnegative()),
+    mergedAt: known(z.string()),
+    revertedBy: known(z.number().int().positive()),
+    checkedAt: known(z.string())
   })
 )
 
@@ -27,7 +53,11 @@ export const QuiboEngineTicketSchema = lazyZodSchema(() =>
     status: z.string(),
     reason: z.string().nullable(),
     workflowName: z.string().nullable(),
-    updatedAt: z.string()
+    // Older hosts do not send it.
+    createdAt: z.string().optional(),
+    updatedAt: z.string(),
+    // Older engines and hosts do not send it.
+    facts: QuiboTicketFactsSchema.nullish().catch(null)
   })
 )
 
@@ -63,9 +93,14 @@ export const QuiboMachineSummarySchema = lazyZodSchema(() =>
   z.object({
     id: z.string(),
     name: z.string(),
+    // Older hosts do not send it.
+    kind: z.enum(['computer', 'cloud']).nullish().catch(null),
     runAgents: z.boolean(),
     lastSeenAt: z.string().nullable(),
-    online: z.boolean()
+    online: z.boolean(),
+    // Null when the engine reports none; missing from older hosts.
+    maxConcurrent: z.number().nullable().optional(),
+    blockedReason: z.string().nullable().optional()
   })
 )
 
@@ -93,6 +128,8 @@ export const QuiboOrgSnapshotSchema = lazyZodSchema(() =>
     claims: z.array(QuiboAgentClaimSchema),
     machines: z.array(QuiboMachineSummarySchema),
     projects: z.array(QuiboProjectSummarySchema),
+    // Lists that are empty because reading them failed; older hosts do not send it.
+    unread: z.array(z.string()).optional(),
     syncedAt: z.string()
   })
 )
@@ -116,6 +153,8 @@ export const QuiboMachineHealthSchema = lazyZodSchema(() =>
     memoryFreeGb: z.number(),
     memoryFreePercent: z.number(),
     workerSlotsActive: z.number(),
+    // Older hosts do not send it.
+    workerSlotsWaiting: z.number().optional(),
     workerSlotsMax: z.number(),
     engineOnline: z.boolean(),
     notionConnected: z.boolean(),
@@ -137,4 +176,128 @@ export const QuiboActionResultSchema = lazyZodSchema(() =>
     ok: z.boolean(),
     error: z.string().optional()
   })
+)
+
+const QuiboUsageGroupsSchema = lazyZodSchema(() =>
+  z.array(
+    z.object({
+      /** Ticket id, model, agent, or the week's Monday in UTC (YYYY-MM-DD). Null for an unknown model. */
+      key: z.string().nullable(),
+      sessions: z.number(),
+      /** Sessions the numbers below leave out, in whole or in part. */
+      unknownSessions: z.number(),
+      /** Null, never 0, when no session in the group has a known value. */
+      tokens: z
+        .object({
+          input: z.number(),
+          output: z.number(),
+          cacheRead: z.number(),
+          cacheWrite: z.number()
+        })
+        .nullable(),
+      cost: z.number().nullable()
+    })
+  )
+)
+
+/** One grouping as the engine returns it. */
+export const QuiboEngineUsageSchema = lazyZodSchema(() =>
+  z.object({ currency: z.literal('USD'), totals: QuiboUsageGroupsSchema })
+)
+
+export const QuiboUsageReportSchema = lazyZodSchema(() =>
+  z.discriminatedUnion('status', [
+    z.object({
+      status: z.literal('ready'),
+      currency: z.literal('USD'),
+      ticket: QuiboUsageGroupsSchema,
+      agent: QuiboUsageGroupsSchema,
+      model: QuiboUsageGroupsSchema,
+      week: QuiboUsageGroupsSchema
+    }),
+    /** The engine or the computer does not have this call yet. */
+    z.object({ status: z.literal('needs-update'), part: z.enum(['engine', 'computer']) }),
+    z.object({ status: z.literal('unavailable'), error: z.string() })
+  ])
+)
+
+/** How well a merged change follows its ticket. Its texts come from a model that read untrusted text. */
+export const QuiboTicketEvaluationSchema = lazyZodSchema(() =>
+  z.object({
+    /** From 0 to 1. Null when no requirement could be told. */
+    score: z.number().min(0).max(1).nullable(),
+    requirements: z.array(
+      z.object({
+        requirement: z.string(),
+        verdict: z.enum(['met', 'partly', 'not-met', 'cannot-tell']),
+        evidence: z.string()
+      })
+    ),
+    summary: z.string(),
+    prNumber: z.number(),
+    commitSha: z.string(),
+    model: z.string().nullable(),
+    costUsd: z.number().nullable(),
+    partial: z.boolean(),
+    evaluatedAt: z.string()
+  })
+)
+
+const QuiboEvaluationRunSchema = lazyZodSchema(() =>
+  z.discriminatedUnion('status', [
+    z.object({ status: z.literal('running'), at: z.string() }),
+    z.object({ status: z.enum(['failed', 'over-budget']), at: z.string(), reason: z.string() })
+  ])
+)
+
+/** What the engine recorded about each done ticket, newest first. Null is unknown. */
+export const QuiboTicketOutcomesSchema = lazyZodSchema(() =>
+  z.array(
+    z.object({
+      ticketId: z.string(),
+      closedAt: z.string(),
+      startedAt: known(z.string()),
+      facts: QuiboTicketFactsSchema.nullable(),
+      /** Empty when no session was recorded. */
+      agents: z.array(z.string()),
+      models: z.array(z.string().nullable()),
+      sessions: z.number(),
+      /** Sessions the cost leaves out, in whole or in part. */
+      unknownSessions: z.number(),
+      costUsd: z.number().nullable(),
+      /** Null when never evaluated. Missing from an engine or host that cannot evaluate yet. */
+      evaluation: QuiboTicketEvaluationSchema.nullish().catch(undefined),
+      /** The last attempt, when it has no result. */
+      evaluationRun: QuiboEvaluationRunSchema.nullish().catch(null)
+    })
+  )
+)
+
+export const QuiboEvalsReportSchema = lazyZodSchema(() =>
+  z.discriminatedUnion('status', [
+    z.object({ status: z.literal('ready'), tickets: QuiboTicketOutcomesSchema }),
+    z.object({ status: z.literal('needs-update'), part: z.enum(['engine', 'computer']) }),
+    z.object({ status: z.literal('unavailable'), error: z.string() })
+  ])
+)
+
+export const QuiboRepeatedFailuresSchema = lazyZodSchema(() =>
+  z.array(
+    z.object({
+      ticketId: z.string(),
+      failures: z.number(),
+      lastFailedAt: z.string(),
+      lastStep: z.string().nullable(),
+      lastError: z.string().nullable()
+    })
+  )
+)
+
+export const QuiboFailureReportSchema = lazyZodSchema(() =>
+  z.discriminatedUnion('status', [
+    z.object({ status: z.literal('ready'), failures: QuiboRepeatedFailuresSchema }),
+    /** The engine or the computer does not have this call yet. */
+    z.object({ status: z.literal('needs-update'), part: z.enum(['engine', 'computer']) }),
+    z.object({ status: z.literal('unavailable'), error: z.string() })
+  ])
 )

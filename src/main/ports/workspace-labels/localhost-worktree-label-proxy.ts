@@ -122,7 +122,7 @@ export class LocalhostWorktreeLabelProxy {
     const route = this.routeForRequest(request)
     if (!route) {
       response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' })
-      response.end('Unknown Quibo localhost label.')
+      response.end('Unknown Orca localhost label.')
       return
     }
 
@@ -226,6 +226,10 @@ function requestForTarget(
 }
 
 function targetUrlForRequest(target: URL, request: IncomingMessage): URL {
+  // An HTTP request path can start with //, which URL resolution would read as a new host.
+  if (request.url?.startsWith('/')) {
+    return new URL(target.origin + request.url)
+  }
   const url = new URL(target.toString())
   const incomingUrl = new URL(request.url || '/', target)
   url.pathname = incomingUrl.pathname

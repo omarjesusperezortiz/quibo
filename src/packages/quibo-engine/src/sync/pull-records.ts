@@ -9,10 +9,14 @@ export type Records = {
   doctorRuns: Row[]
   doctorSettings: Row[]
   spend: Row[]
+  usage: Row[]
+  facts: Row[]
+  evaluations: Row[]
+  positions: Row[]
 }
 
 export const RECORD_TABLES =
-  'machines, budgets, approvals, machine_allowances, doctor_runs, doctor_settings'
+  'machines, budgets, approvals, machine_allowances, doctor_runs, doctor_settings, ticket_facts, ticket_positions'
 
 export async function readRecords(tx: Queryable, ticketIds: (Id | null)[]): Promise<Records> {
   const all = async (from: string, params?: unknown[]): Promise<Row[]> => {
@@ -28,7 +32,13 @@ export async function readRecords(tx: Queryable, ticketIds: (Id | null)[]): Prom
     // A running run stays on its own computer: a restart here marks running ones failed.
     doctorRuns: await all(`doctor_runs t WHERE state <> 'running'`),
     doctorSettings: await all('doctor_settings t'),
-    spend: await all('spend t WHERE ticket_id = ANY($1) ORDER BY id', [ticketIds])
+    spend: await all('spend t WHERE ticket_id = ANY($1) ORDER BY id', [ticketIds]),
+    usage: await all('session_usage t WHERE ticket_id = ANY($1) ORDER BY uid', [ticketIds]),
+    facts: await all('ticket_facts t WHERE ticket_id = ANY($1)', [ticketIds]),
+    evaluations: await all('ticket_evaluations t WHERE ticket_id = ANY($1) ORDER BY uid', [
+      ticketIds
+    ]),
+    positions: await all('ticket_positions t WHERE ticket_id = ANY($1)', [ticketIds])
   }
 }
 
@@ -103,6 +113,8 @@ export async function writeRecords(tx: Queryable, records: Records): Promise<voi
     )
   )
   await copy(tx, 'machine_allowances', { key: ['ticket_id'], ticket: true }, records.allowances)
+  await copy(tx, 'ticket_facts', { key: ['ticket_id'], ticket: true }, records.facts)
+  await copy(tx, 'ticket_positions', { key: ['ticket_id'], ticket: true }, records.positions)
   await copy(
     tx,
     'doctor_runs',
@@ -123,5 +135,16 @@ export async function writeRecords(tx: Queryable, records: Records): Promise<voi
      FROM jsonb_populate_recordset(NULL::spend, $1)
      ON CONFLICT (uid) DO NOTHING`,
     [JSON.stringify(records.spend)]
+  )
+  await tx.query(
+    `INSERT INTO session_usage SELECT * FROM jsonb_populate_recordset(NULL::session_usage, $1)
+     ON CONFLICT (uid) DO NOTHING`,
+    [JSON.stringify(records.usage)]
+  )
+  await tx.query(
+    `INSERT INTO ticket_evaluations
+     SELECT * FROM jsonb_populate_recordset(NULL::ticket_evaluations, $1)
+     ON CONFLICT (uid) DO NOTHING`,
+    [JSON.stringify(records.evaluations)]
   )
 }

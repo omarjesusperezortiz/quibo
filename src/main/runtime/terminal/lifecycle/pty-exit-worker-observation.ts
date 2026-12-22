@@ -169,7 +169,7 @@ export abstract class RuntimePtyExitWorkerObservation extends RuntimePtyExitSurf
     const errorContext = describeTerminalExitCause(cause)
     // A person closing the pane leaves the task unowned; any other end is the agent's exit.
     const gone = isDeliberateTerminalExit(cause)
-      ? { reason: 'lost' as const, cause: 'it was closed in Quibo', lastOutput }
+      ? { reason: 'lost' as const, cause: 'it was closed in Orca', lastOutput }
       : { reason: 'exited' as const, cause: errorContext, lastOutput }
     const settledLocally = observeTerminalWorkerExit(
       db,
@@ -288,7 +288,7 @@ export abstract class RuntimePtyExitWorkerObservation extends RuntimePtyExitSurf
           ending.startDecides &&
           (state === 'starting' ||
             state === 'start_unknown' ||
-            (active && this.terminalWorkerRestartResume.isHeld(active.id)))
+            (active && this.terminalWorkerRestartResume.deferAgentExit(active.id)))
         ) {
           return
         }

@@ -54,7 +54,7 @@ export async function previewUninstall(
       error instanceof UnverifiedTerminalDaemonError
         ? translateMain(
             'settings.uninstall.detail.unverifiedDaemon',
-            'Quibo could not verify the process ID. Stop the terminal background process manually.'
+            'Orca could not verify the process ID. Stop the terminal background process manually.'
           )
         : orcaUninstallErrorText(error)
   }
@@ -88,7 +88,11 @@ export async function verifyUninstallDaemon(
     plan.terminalDaemon =
       approved.plan.terminalDaemon?.state === 'error'
         ? approved.plan.terminalDaemon
-        : { ...plan.terminalDaemon, state: 'error', detail: DAEMON_STILL_RUNNING }
+        : {
+            ...plan.terminalDaemon,
+            state: 'error',
+            detail: orcaUninstallErrorText(DAEMON_STILL_RUNNING)
+          }
   }
   return { status: 'committed', preview: { ...approved, plan } }
 }
@@ -207,7 +211,7 @@ export async function commitOrcaUninstall(
         plan = markOrcaUninstallStepFailed(
           plan,
           { step },
-          translateMain('settings.uninstall.stepFailed', 'Quibo could not finish this step.')
+          translateMain('settings.uninstall.stepFailed', 'Orca could not finish this step.')
         )
       }
     }

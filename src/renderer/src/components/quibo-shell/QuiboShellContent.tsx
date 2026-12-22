@@ -1,22 +1,40 @@
 import type React from 'react'
+import { useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { QuiboControlRoomHome } from './QuiboControlRoomHome'
 import { QuiboNeedsYouView } from './QuiboNeedsYouView'
+import { QuiboNoOrgWelcome } from './QuiboNoOrgWelcome'
+import { QuiboWelcomeNotionStep } from './QuiboNotionSetup'
 import { QuiboTasksView } from './QuiboTasksView'
 import { busyTaskId, launchTaskById } from './quibo-work-items'
+import type { useQuiboOrgNotion } from './use-quibo-org-notion'
+import type { QuiboSectionId } from './quibo-shell-types'
+import type { QuiboAddActions } from './use-quibo-add-organisation'
 import type { QuiboShellState } from './use-quibo-shell-state'
 
 type HomeProps = React.ComponentProps<typeof QuiboControlRoomHome>
 
 type QuiboShellContentProps = {
   state: QuiboShellState
+  addActions: QuiboAddActions
+  notion: ReturnType<typeof useQuiboOrgNotion>
   sprintCounts: HomeProps['sprintCounts']
   runningSessions: HomeProps['runningSessions']
   liveAgentCount: HomeProps['liveAgentCount']
+  waitingAgentCount: HomeProps['waitingAgentCount']
+  factorySlot: React.JSX.Element
   automationsSlot: React.ReactNode
   settingsSlot: React.ReactNode
 }
+
+// Agents, Automations and Settings work without an organisation, so they stay reachable.
+const ORGANISATION_SECTIONS: ReadonlySet<QuiboSectionId> = new Set([
+  'home',
+  'needs-you',
+  'tasks',
+  'factory'
+])
 
 // The workspace browser is hidden while Tasks is open, so a link opened there would not be seen.
 const openExternal = (url: string): void => {
@@ -26,13 +44,25 @@ const openExternal = (url: string): void => {
 /** The active section's view. Agents renders nothing here: QuiboShell keeps its terminal mounted. */
 export function QuiboShellContent({
   state,
+  addActions,
+  notion,
   sprintCounts,
   runningSessions,
   liveAgentCount,
+  waitingAgentCount,
+  factorySlot,
   automationsSlot,
   settingsSlot
 }: QuiboShellContentProps): React.JSX.Element | null {
   const t = useTranslate()
+  const showsWelcome = state.noOrganisation && ORGANISATION_SECTIONS.has(state.section)
+  // The welcome screen ends with Notion, for an organisation connected from it.
+  const [welcome, setWelcome] = useState<'none' | 'shown' | 'notion'>('none')
+  if (showsWelcome && welcome !== 'shown') {
+    setWelcome('shown')
+  } else if (welcome === 'shown' && !showsWelcome && state.activeOrg && !notion.checking) {
+    setWelcome(notion.needsConnection ? 'notion' : 'none')
+  }
   return state.orgsError ? (
     <div
       data-quibo-orgs-error=""
@@ -52,6 +82,21 @@ export function QuiboShellContent({
         {t('quibo.shell.retry', 'Retry')}
       </button>
     </div>
+  ) : showsWelcome ? (
+    <QuiboNoOrgWelcome computer={state.activeComputer} actions={addActions} />
+  ) : welcome === 'notion' &&
+    state.section === 'home' &&
+    state.activeOrg &&
+    notion.organisationId &&
+    notion.status ? (
+    <QuiboWelcomeNotionStep
+      key={notion.organisationId}
+      target={state.target}
+      organisationId={notion.organisationId}
+      organisationName={state.activeOrg.name}
+      status={notion.status}
+      onClose={() => setWelcome('none')}
+    />
   ) : state.section === 'home' ? (
     <QuiboControlRoomHome
       activeComputer={state.activeComputer}
@@ -67,6 +112,7 @@ export function QuiboShellContent({
       claudeLimits={state.claudeLimits}
       runningSessions={runningSessions}
       liveAgentCount={liveAgentCount}
+      waitingAgentCount={waitingAgentCount}
       busyActionId={state.busyActionId}
       actionNotice={state.actionNotice}
       onNavigate={state.setSection}
@@ -81,22 +127,28 @@ export function QuiboShellContent({
       showComputer={Boolean(state.activeComputer.isAllMachines) && state.fleet.length > 1}
       busyActionId={state.busyActionId}
       actionNotice={state.actionNotice}
-      onDecide={(item, decision) => void state.decideApproval(item, decision)}
+      onDecide={(item, decision, note) => void state.decideApproval(item, decision, note)}
       onLaunchTicket={(ticket) => void state.launchTicket(ticket)}
       onRefresh={() => void state.refreshAll()}
     />
   ) : state.section === 'tasks' ? (
+    // Remounted per organisation, so no selection, search or late answer carries over.
     <QuiboTasksView
+      key={`${state.activeComputer.id}:${state.activeOrg?.name}`}
+      notion={notion}
       target={state.target}
       activeOrg={state.activeOrg}
       snapshot={state.snapshot}
+      workItems={state.workItems}
       busyActionId={busyTaskId(state.workItems, state.busyActionId)}
       actionNotice={state.actionNotice}
       onLaunchTicket={(id) => launchTaskById(state.workItems, id, state.launchTicket)}
       onOpenExternal={openExternal}
       onRefreshEngine={() => void state.refreshAll()}
     />
-  ) : state.section === 'agents' ? null : state.section === 'automations' ? (
+  ) : state.section === 'agents' ? null : state.section === 'factory' ? (
+    factorySlot
+  ) : state.section === 'automations' ? (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{automationsSlot}</div>
   ) : (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{settingsSlot}</div>

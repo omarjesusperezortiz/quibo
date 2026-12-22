@@ -86,7 +86,7 @@ export function WorkspaceCleanupSettingsPane({
       <p className="px-1 text-sm text-muted-foreground">
         {t(
           'components.settings.workspaceCleanup.unsupportedHost',
-          'This host runs a Quibo version without automatic cleanup. Update Quibo on it to use these settings.'
+          'This host runs an Orca version without automatic cleanup. Update Orca on it to use these settings.'
         )}
       </p>
     )
@@ -128,6 +128,7 @@ export function WorkspaceCleanupSettingsPane({
 
   const showManual = matchesSettingsSearch(query, [search.review])
   const showRuleRows = matchesSettingsSearch(query, [
+    ...(supportsBotWorkspaces ? [search.botWorkspaces] : []),
     search.merged,
     search.unchanged,
     search.inactive,
@@ -140,7 +141,7 @@ export function WorkspaceCleanupSettingsPane({
   const ruleRows = (
     <WorkspaceCleanupRuleRows
       rules={currentRules}
-      botRule={botRuleOnly ? 'only' : 'hidden'}
+      botRule={botRuleOnly ? 'only' : supportsBotWorkspaces ? 'included' : 'hidden'}
       matches={matches}
       previewRule={rulePreviews}
       flushAdvanced

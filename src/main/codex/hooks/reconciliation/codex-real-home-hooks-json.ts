@@ -1,3 +1,4 @@
+import { rethrowFileWriteError } from '../../../filesystem/file-write-error'
 import { mkdirSync } from 'node:fs'
 import {
   observedExistsSync as existsSync,
@@ -38,20 +39,23 @@ function getRealHomeHookStateDir(userDataPath: string): string {
 
 export class HooksJsonChangedError extends Error {
   constructor() {
-    super('Codex hooks.json changed since Quibo read it')
+    super('Codex hooks.json changed since Orca read it')
     this.name = 'HooksJsonChangedError'
   }
 }
 
-export function readRealHomeHooksFileProblem(): string | null {
+export function readRealHomeHooksFileProblem(): { detail: string; unparsable: boolean } | null {
   const hooksJsonPath = getRealHomeHooksJsonPath()
-  const { raw, config } = readHooksJsonWithRaw(hooksJsonPath)
+  const { raw, config, unparsable } = readHooksJsonWithRaw(hooksJsonPath)
   if (raw === null) {
     return null
   }
   return isAddableHooksFile(config)
     ? null
-    : `Quibo cannot add its hook to ${hooksJsonPath}, so Quibo shows no status for ~/.codex`
+    : {
+        detail: `Orca cannot add its hook to ${hooksJsonPath}, so Orca shows no status for ~/.codex`,
+        unparsable: unparsable === true
+      }
 }
 
 // Reject shapes Codex skips so adding Orca hooks cannot clobber unsupported user data.
@@ -89,5 +93,9 @@ export function backupRealHomeHooksJsonOnce(
   }
   // Backup failure must prevent real-home mutation and retain the managed lane.
   mkdirSync(backupDir, { recursive: true })
-  writeFileAtomically(backupPath, previousRaw, { mode: 0o600 })
+  try {
+    writeFileAtomically(backupPath, previousRaw, { mode: 0o600 })
+  } catch (error) {
+    rethrowFileWriteError(error, backupPath)
+  }
 }

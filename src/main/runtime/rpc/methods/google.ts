@@ -6,6 +6,7 @@ import { readGoogleStatus } from './google-status-read'
 import { GOOGLE_OWNER_ONLY, readGoogleRefusal } from '../../../bots/bot-google-access'
 import { botOfToken } from '../../../bots/bot-of-caller'
 import type { GoogleConnect } from '../../../google/google-connect'
+import { googleSetupRuns } from '../../../google/google-setup-runs'
 import { resolveGoogleConnect } from '../../../google/google-connect-slot'
 import type { GoogleStatusView } from '../../../../shared/google/google-connect-types'
 import {
@@ -34,7 +35,7 @@ import { googleCallerAccount } from '../google-caller-api'
 import { botGoogleAccess } from '../../../../shared/google/google-bot-accounts'
 import { tellBotCardAnswer } from './bots-offer-answer'
 
-const GOOGLE_UNAVAILABLE = 'Google is not available on this computer. Update Quibo on it.'
+const GOOGLE_UNAVAILABLE = 'Google is not available on this computer. Update Orca on it.'
 
 async function google(): Promise<GoogleConnect> {
   const installed = await resolveGoogleConnect()
@@ -135,9 +136,16 @@ export const GOOGLE_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: GoogleClientImportParams,
-    handler: async ({ botToken, file }, ctx) => {
+    handler: async ({ botToken, file, setup }, ctx) => {
       refuseFromBot(botToken, ctx)
-      return { client: await (await google()).importClient(file) }
+      const connect = await google()
+      if (setup) {
+        const run = googleSetupRuns().get(setup.botId)
+        if (run?.id !== setup.runId || run.state === 'cancelled' || run.state === 'done') {
+          throw new InvalidArgumentError('This Google setup changed. Use the latest card in Home.')
+        }
+      }
+      return { client: await connect.importClient(file) }
     }
   }),
   defineMethod({

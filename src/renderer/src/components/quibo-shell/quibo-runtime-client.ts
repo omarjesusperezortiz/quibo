@@ -1,18 +1,29 @@
 import { z } from 'zod'
 import {
   QuiboActionResultSchema,
+  QuiboEvalsReportSchema,
+  QuiboFailureReportSchema,
   QuiboMachineHealthSchema,
   QuiboOrgSnapshotSchema,
-  QuiboOrgSummarySchema
+  QuiboOrgSummarySchema,
+  QuiboUsageReportSchema
 } from '../../../../shared/quibo/control-room-schemas'
+import {
+  QuiboCloudSessionSchema,
+  type QuiboCloudSession
+} from '../../../../shared/quibo/cloud-session'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type {
   QuiboActionResult,
+  QuiboEvalsReport,
+  QuiboFailureReport,
   QuiboMachineHealth,
   QuiboOrgSnapshot,
-  QuiboOrgSummary
+  QuiboOrgSummary,
+  QuiboUsageReport
 } from '../../../../shared/quibo/control-room-types'
 import { displayMachineHealth } from '@/lib/smoke-display'
+import { hasRuntimeRpcErrorCode } from '../../../../shared/remote-runtime/rpc/runtime-rpc-error-code'
 import { lazyZodSchema } from '../../../../shared/schema/lazy-zod-schema'
 import { callRuntimeRpc } from '../../runtime/rpc/calls/runtime-rpc-call'
 import type { QuiboAutomationSummary, QuiboClaudeLimits } from './quibo-shell-types'
@@ -24,8 +35,8 @@ const WRITE_TIMEOUT = { timeoutMs: 15_000 }
 const ClaudeLimitWindowSchema = lazyZodSchema(() =>
   z
     .object({
-      utilization: z.number().nullish().catch(null),
-      resetsAt: z.string().nullish().catch(null)
+      usedPercent: z.number().nullish().catch(null),
+      resetsAt: z.number().nullish().catch(null)
     })
     .nullish()
     .catch(null)
@@ -52,6 +63,16 @@ export async function listQuiboOrgsRpc(target: RuntimeClientTarget): Promise<Qui
     .parse(await callRuntimeRpc<unknown>(target, 'quibo.listOrgs', undefined, READ_TIMEOUT))
 }
 
+export async function listQuiboCloudSessionsRpc(
+  target: RuntimeClientTarget
+): Promise<QuiboCloudSession[]> {
+  return z
+    .array(QuiboCloudSessionSchema)
+    .parse(
+      await callRuntimeRpc<unknown>(target, 'quibo.listCloudSessions', undefined, READ_TIMEOUT)
+    )
+}
+
 export async function getQuiboOrgSnapshotRpc(
   target: RuntimeClientTarget,
   orgName: string
@@ -59,6 +80,53 @@ export async function getQuiboOrgSnapshotRpc(
   return QuiboOrgSnapshotSchema.parse(
     await callRuntimeRpc<unknown>(target, 'quibo.getOrgSnapshot', { orgName }, READ_TIMEOUT)
   )
+}
+
+export type QuiboPeriodArgs = { orgName: string; from?: string }
+export type QuiboNoReport = Exclude<QuiboUsageReport, { status: 'ready' }>
+
+async function readPeriodReport<T>(
+  target: RuntimeClientTarget,
+  method: 'quibo.getUsage' | 'quibo.getEvals',
+  schema: z.ZodType<T>,
+  args: QuiboPeriodArgs
+): Promise<T | QuiboNoReport> {
+  try {
+    return schema.parse(await callRuntimeRpc<unknown>(target, method, args, READ_TIMEOUT))
+  } catch (error) {
+    if (hasRuntimeRpcErrorCode(error, 'method_not_found')) {
+      return { status: 'needs-update', part: 'computer' }
+    }
+    throw error
+  }
+}
+
+export const getQuiboUsageRpc = (
+  target: RuntimeClientTarget,
+  args: QuiboPeriodArgs
+): Promise<QuiboUsageReport> =>
+  readPeriodReport(target, 'quibo.getUsage', QuiboUsageReportSchema, args)
+
+export const getQuiboEvalsRpc = (
+  target: RuntimeClientTarget,
+  args: QuiboPeriodArgs
+): Promise<QuiboEvalsReport> =>
+  readPeriodReport(target, 'quibo.getEvals', QuiboEvalsReportSchema, args)
+
+export async function getQuiboRepeatedFailuresRpc(
+  target: RuntimeClientTarget,
+  orgName: string
+): Promise<QuiboFailureReport> {
+  try {
+    return QuiboFailureReportSchema.parse(
+      await callRuntimeRpc<unknown>(target, 'quibo.getRepeatedFailures', { orgName }, READ_TIMEOUT)
+    )
+  } catch (error) {
+    if (hasRuntimeRpcErrorCode(error, 'method_not_found')) {
+      return { status: 'needs-update', part: 'computer' }
+    }
+    throw error
+  }
 }
 
 export async function decideQuiboApprovalRpc(
@@ -76,6 +144,15 @@ export async function launchQuiboTicketRpc(
 ): Promise<QuiboActionResult> {
   return QuiboActionResultSchema.parse(
     await callRuntimeRpc<unknown>(target, 'quibo.launchTicket', args, WRITE_TIMEOUT)
+  )
+}
+
+export async function startQuiboEvaluationRpc(
+  target: RuntimeClientTarget,
+  args: { orgName: string; ticketId: string }
+): Promise<QuiboActionResult> {
+  return QuiboActionResultSchema.parse(
+    await callRuntimeRpc<unknown>(target, 'quibo.startEvaluation', args, WRITE_TIMEOUT)
   )
 }
 
@@ -122,11 +199,11 @@ export async function listQuiboAutomationsRpc(
   }
 }
 
-function formatResetWindow(resetsAt: string | null | undefined): string | null {
+function formatResetWindow(resetsAt: number | null | undefined): string | null {
   if (!resetsAt) {
     return null
   }
-  const ms = Date.parse(resetsAt) - Date.now()
+  const ms = resetsAt - Date.now()
   if (!Number.isFinite(ms) || ms <= 0) {
     return null
   }
@@ -154,10 +231,10 @@ export async function getQuiboClaudeLimitsRpc(
     const weekly = rateLimits?.claude?.weekly
     return {
       fiveHourPercent:
-        typeof session?.utilization === 'number' ? Math.round(session.utilization) : null,
+        typeof session?.usedPercent === 'number' ? Math.round(session.usedPercent) : null,
       fiveHourReset: formatResetWindow(session?.resetsAt),
       weeklyPercent:
-        typeof weekly?.utilization === 'number' ? Math.round(weekly.utilization) : null,
+        typeof weekly?.usedPercent === 'number' ? Math.round(weekly.usedPercent) : null,
       weeklyReset: formatResetWindow(weekly?.resetsAt)
     }
   } catch {

@@ -1,5 +1,6 @@
 import type { Id, Queryable } from '../contracts'
 import type { SyncConflict } from './push'
+import { ticketPosition } from './push-position'
 
 type Row = Record<string, unknown>
 export type RecordTable =
@@ -8,8 +9,12 @@ export type RecordTable =
   | 'machine_allowances'
   | 'budgets'
   | 'spend'
+  | 'session_usage'
   | 'doctor_runs'
   | 'doctor_settings'
+  | 'ticket_facts'
+  | 'ticket_evaluations'
+  | 'ticket_positions'
 
 const idOf = (value: unknown): Id | null => (typeof value === 'string' ? value : null)
 
@@ -68,20 +73,30 @@ async function approval(tx: Queryable, before: Row | null, after: Row): Promise<
   if (!before) {
     // Always asked as pending; a second pending request for the same step is dropped.
     await tx.query(
-      `INSERT INTO approvals (id, ticket_id, step, requested_at)
-       SELECT id, ticket_id, step, requested_at FROM ${record('approvals')}
+      `INSERT INTO approvals (id, ticket_id, step, requested_at, approver, claim_number, round)
+       SELECT id, ticket_id, step, requested_at, approver, claim_number, round
+       FROM ${record('approvals')}
        ON CONFLICT DO NOTHING`,
+      [JSON.stringify(after)]
+    )
+  } else if (after.decision === 'pending') {
+    // A later run took the request over; its rule only ever gets stricter.
+    await tx.query(
+      `UPDATE approvals t SET approver = coalesce(t.approver, x.approver),
+         claim_number = greatest(t.claim_number, x.claim_number),
+         round = greatest(t.round, x.round)
+       FROM ${record('approvals')} x WHERE t.id = x.id AND t.decision = 'pending'`,
       [JSON.stringify(after)]
     )
   }
   if (after.decision === 'pending') {
     return []
   }
-  const columns = ['decision', 'decided_by', 'decided_at', 'decided_by_kind']
+  const columns = ['decision', 'decided_by', 'decided_at', 'decided_by_kind', 'note']
   const pending = { ...after, decision: 'pending' }
-  if (
-    await change(tx, 'approvals', { match: ['id'], guard: ['decision'], columns }, pending, after)
-  ) {
+  // Asked again since, so this answers an earlier round.
+  const guard = ['decision', 'round']
+  if (await change(tx, 'approvals', { match: ['id'], guard, columns }, pending, after)) {
     return []
   }
   const current = await held(tx, 'approvals', ['id'], ['decision'], after)
@@ -225,6 +240,19 @@ async function spend(tx: Queryable, row: Row): Promise<void> {
   )
 }
 
+/** Every computer reads the same GitHub, so the newest answer wins; the source link has no other origin. */
+async function ticketFacts(tx: Queryable, row: Row): Promise<void> {
+  const columns = Object.keys(row).filter((key) => key !== 'ticket_id' && key !== 'source_url')
+  await tx.query(
+    `INSERT INTO ticket_facts AS t SELECT * FROM ${record('ticket_facts')}
+     ON CONFLICT (ticket_id) DO UPDATE SET
+       source_url = coalesce(t.source_url, EXCLUDED.source_url),
+       ${columns.map((column) => `${column} = EXCLUDED.${column}`).join(', ')}
+     WHERE t.checked_at IS NULL OR EXCLUDED.checked_at >= t.checked_at`,
+    [JSON.stringify(row)]
+  )
+}
+
 async function send(
   tx: Queryable,
   table: RecordTable,
@@ -247,6 +275,16 @@ async function send(
       return []
     case 'spend':
       await spend(tx, after)
+      return []
+    case 'session_usage':
+    case 'ticket_evaluations':
+      await insert(tx, table, after)
+      return []
+    case 'ticket_facts':
+      await ticketFacts(tx, after)
+      return []
+    case 'ticket_positions':
+      await ticketPosition(tx, after)
       return []
   }
 }

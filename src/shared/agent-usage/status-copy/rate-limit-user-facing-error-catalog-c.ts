@@ -33,6 +33,35 @@ export const KNOWN_RATE_LIMIT_ERRORS_C: RateLimitKnownError[] = [
       'Copilot CLI login found, but AI credits could not be read yet. Run a Copilot CLI command or sign in to the same account with `gh auth login`.'
   },
   {
+    test: "Showing Copilot CLI's cached usage. Sign in with `gh auth login` to refresh.",
+    key: 'auto.lib.rateLimits.errors.copilotCachedGhSignedOut',
+    fallback: "Showing Copilot CLI's cached usage. Sign in with `gh auth login` to refresh."
+  },
+  {
+    test: "Showing Copilot CLI's cached usage. Install GitHub CLI and sign in to refresh.",
+    key: 'auto.lib.rateLimits.errors.copilotCachedGhMissing',
+    fallback: "Showing Copilot CLI's cached usage. Install GitHub CLI and sign in to refresh."
+  },
+  {
+    test: /^Showing Copilot CLI's cached usage for @(\S+)\. GitHub CLI is signed in as @(\S+)\.$/,
+    key: 'auto.lib.rateLimits.errors.copilotCachedGhMismatch',
+    fallback:
+      "Showing Copilot CLI's cached usage for @{{copilotLogin}}. GitHub CLI is signed in as @{{ghLogin}}.",
+    vars: (m) => ({ copilotLogin: m[1] ?? '', ghLogin: m[2] ?? '' })
+  },
+  {
+    test: "GitHub CLI could not refresh Copilot CLI's cached usage.",
+    key: 'auto.lib.rateLimits.errors.copilotCachedRefreshFailed',
+    fallback: "GitHub CLI could not refresh Copilot CLI's cached usage."
+  },
+  {
+    test: /^Showing Copilot CLI's cached usage from WSL \((.+)\)\. Sign in the Windows GitHub CLI as @(\S+) to refresh\.$/,
+    key: 'auto.lib.rateLimits.errors.copilotCachedWslGhSetup',
+    fallback:
+      "Showing Copilot CLI's cached usage from WSL ({{distro}}). Sign in the Windows GitHub CLI as @{{login}} to refresh.",
+    vars: (m) => ({ distro: m[1] ?? '', login: m[2] ?? '' })
+  },
+  {
     test: 'Grok usage refresh was cancelled.',
     key: 'auto.lib.rateLimits.errors.grokRefreshCancelled',
     fallback: 'Grok usage refresh was cancelled.'
@@ -143,10 +172,10 @@ export const KNOWN_RATE_LIMIT_ERRORS_C: RateLimitKnownError[] = [
       'Antigravity usage is not available right now. The Antigravity API returned a server error.'
   },
   {
-    test: 'Antigravity usage is not available. This version of the Antigravity CLI answers `/usage` as a prompt instead of a command, so Quibo stopped asking rather than spend quota on it. Update `agy` and restart Quibo.',
+    test: 'Antigravity usage is not available. This version of the Antigravity CLI answers `/usage` as a prompt instead of a command, so Orca stopped asking rather than spend quota on it. Update `agy` and restart Orca.',
     key: 'auto.lib.rateLimits.errors.antigravityUsageCommandUnsupported',
     fallback:
-      'Antigravity usage is not available. This version of the Antigravity CLI answers `/usage` as a prompt instead of a command, so Quibo stopped asking rather than spend quota on it. Update `agy` and restart Quibo.'
+      'Antigravity usage is not available. This version of the Antigravity CLI answers `/usage` as a prompt instead of a command, so Orca stopped asking rather than spend quota on it. Update `agy` and restart Orca.'
   },
   {
     test: /^Antigravity usage is not available\. The Antigravity CLI could not be started: (.+)\.$/,

@@ -5,6 +5,7 @@
 // an open ask's context reads muted over the bold question and its reply rows, a Needs you tag by its name.
 // Answered, a one-question ask folds to "Answered <question>", which opens the whole comment again;
 // the owner's answer stays its own card.
+import { brandActorName } from '../../../../../shared/quibo/display-text'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronRight, CircleAlert, CornerDownRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -62,6 +63,7 @@ export function BotItemCommentCard({
   onJump,
   liveAskId,
   notice,
+  offline = false,
   onRetry,
   onDiscard,
   quickReplies,
@@ -75,6 +77,7 @@ export function BotItemCommentCard({
   /** The ask the item waits on now, which a replaced ask leads to. */
   liveAskId?: string | null
   notice?: BotItemPendingCommentNotice | null
+  offline?: boolean
   onRetry?: () => void
   onDiscard?: () => void
   /** On the question the item waits on, until the owner replies. */
@@ -142,7 +145,9 @@ export function BotItemCommentCard({
     (orcaProfileAuthStatus) => orcaProfileAuthStatus?.cloud?.userId
   )
   const showSender = showsBotItemSenderHeader(event.actor)
-  const name = showSender ? botItemActorName(event, item, t, bot, viewerAccountId) : undefined
+  const name = showSender
+    ? brandActorName(botItemActorName(event, item, t, bot, viewerAccountId), event.actor)
+    : undefined
   const fullTime = useNativeChatMessageTimeLabel(event.at)
   const jump =
     'rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring/50'
@@ -291,7 +296,12 @@ export function BotItemCommentCard({
                 'Waiting for upload to finish…'
               )}
             </span>
-            <button type="button" className="hover:underline" onClick={onDiscard}>
+            <button
+              type="button"
+              disabled={offline}
+              className="hover:underline disabled:pointer-events-none disabled:opacity-50"
+              onClick={onDiscard}
+            >
               {t('bots.items.activity.discard', 'Discard')}
             </button>
           </div>
@@ -314,10 +324,22 @@ export function BotItemCommentCard({
                   : t('bots.items.activity.notSent', 'Not sent.')}
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
-              <Button type="button" variant="outline" size="xs" onClick={onRetry}>
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                disabled={offline}
+                onClick={onRetry}
+              >
                 {t('bots.items.activity.retry', 'Retry')}
               </Button>
-              <Button type="button" variant="ghost-muted" size="xs" onClick={onDiscard}>
+              <Button
+                type="button"
+                variant="ghost-muted"
+                size="xs"
+                disabled={offline}
+                onClick={onDiscard}
+              >
                 {t('bots.items.activity.discard', 'Discard')}
               </Button>
             </div>

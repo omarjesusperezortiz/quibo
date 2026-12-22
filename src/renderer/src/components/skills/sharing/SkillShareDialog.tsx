@@ -33,11 +33,11 @@ function operationError(status: string): string {
   return status === 'reconnect-required'
     ? translate(
         'auto.components.skills.SkillShareDialog.reconnect',
-        'Reconnect your Quibo account before sharing.'
+        'Reconnect your Orca account before sharing.'
       )
     : translate(
         'auto.components.skills.SkillShareDialog.unconfigured',
-        'Connect a Quibo Cloud account before sharing.'
+        'Connect an Orca Cloud account before sharing.'
       )
 }
 
@@ -180,13 +180,6 @@ export function SkillShareDialog({
     }
   }, [preview, shareUrl])
 
-  const progressPercent = useMemo(() => {
-    if (!progress || progress.totalBytes === 0) {
-      return 0
-    }
-    return Math.min(100, Math.round((progress.bytesSent / progress.totalBytes) * 100))
-  }, [progress])
-
   const close = async (): Promise<void> => {
     generation.current += 1
     onOpenChange(false)
@@ -249,7 +242,7 @@ export function SkillShareDialog({
       setError(
         t(
           'auto.components.skills.SkillShareDialog.cancelRequestFailed',
-          'Quibo could not send the cancellation request. The upload may still finish.'
+          'Orca could not send the cancellation request. The upload may still finish.'
         )
       )
     }
@@ -299,9 +292,7 @@ export function SkillShareDialog({
         </div>
 
         <div className="space-y-3">
-          {publishing ? (
-            <SkillSharePublishProgress progress={progress} progressPercent={progressPercent} />
-          ) : null}
+          {publishing ? <SkillSharePublishProgress progress={progress} /> : null}
           {error ? (
             <p className="text-xs text-destructive" role="alert">
               {error}

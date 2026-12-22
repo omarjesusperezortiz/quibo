@@ -113,7 +113,7 @@ function writePatchText(configPath: string, text: string): void {
 }
 
 const FLOW_STYLE_DETAIL =
-  'The DSH home patch is a flow-style sequence ([…]); rewrite it as a block sequence (one `- ` entry per line) so Quibo can add its hooks without breaking it'
+  'The DSH home patch is a flow-style sequence ([…]); rewrite it as a block sequence (one `- ` entry per line) so Orca can add its hooks without breaking it'
 
 function status(
   configPath: string,
@@ -124,6 +124,13 @@ function status(
   return { agent: 'dsh', state, configPath, managedHooksPresent, detail }
 }
 
+function unreadablePatch(configPath: string): AgentHookInstallStatus {
+  return {
+    ...status(configPath, 'error', 'Could not read the DSH home patch file'),
+    failureKind: 'read'
+  }
+}
+
 async function buildStatus(
   patchText: string,
   managedHooksPath: string,
@@ -131,7 +138,7 @@ async function buildStatus(
   configPath: string
 ): Promise<AgentHookInstallStatus> {
   if (managedText === null) {
-    return status(configPath, 'error', 'Could not read Quibo managed hooks file')
+    return status(configPath, 'error', 'Could not read Orca managed hooks file')
   }
   // Check refusal first: an absent managed pointer would otherwise hide the actionable error.
   if (isDshPatchFileUnappendable(patchText)) {
@@ -144,7 +151,7 @@ async function buildStatus(
       'not_installed',
       pointer === undefined
         ? null
-        : `The Quibo patch block points at ${pointer}, not the Quibo managed hooks file`
+        : `The Orca patch block points at ${pointer}, not the Orca managed hooks file`
     )
   }
   const present = readManagedDshHookEvents(
@@ -177,7 +184,7 @@ export class DshHookService {
     const configPath = getDshConfigPath()
     const patchText = readTextOrAbsent(configPath)
     if (patchText === null) {
-      return status(configPath, 'error', 'Could not read the DSH home patch file')
+      return unreadablePatch(configPath)
     }
     const managedHooksPath = getDshManagedHooksPath()
     return await buildStatus(
@@ -192,7 +199,7 @@ export class DshHookService {
     const configPath = getDshConfigPath()
     const patchText = readTextOrAbsent(configPath)
     if (patchText === null) {
-      return status(configPath, 'error', 'Could not read the DSH home patch file')
+      return unreadablePatch(configPath)
     }
     const scriptPath = getDshManagedScriptPath()
     const managedHooksPath = getDshManagedHooksPath()
@@ -247,7 +254,7 @@ export class DshHookService {
     const configPath = getDshConfigPath()
     const patchText = readTextOrAbsent(configPath)
     if (patchText === null) {
-      return status(configPath, 'error', 'Could not read the DSH home patch file')
+      return unreadablePatch(configPath)
     }
     const { text: nextText, changed } = removeManagedDshPatch(patchText)
     if (changed) {

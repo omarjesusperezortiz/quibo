@@ -42,6 +42,30 @@ export type Ticket = {
   reason: string | null
   createdAt: Timestamp
   updatedAt: Timestamp
+  /** Only on listed tickets; null when nothing was recorded. */
+  facts?: TicketFacts | null
+}
+
+/** Where a ticket came from and what GitHub last said about its pull request. Null is unknown. */
+export type TicketFacts = {
+  sourceUrl: string | null
+  branch: string | null
+  prNumber: number | null
+  prUrl: string | null
+  prState: 'open' | 'draft' | 'merged' | 'closed' | null
+  ciState: 'passing' | 'failing' | 'pending' | null
+  ciUrl: string | null
+  /** Where the last commit of the open pull request is deployed. */
+  previewUrl: string | null
+  /** Whether the first CI run that finished on the pull request passed. */
+  ciFirstPassed: boolean | null
+  /** Versions of the pull request that someone other than its author reviewed. */
+  reviewRounds: number | null
+  mergedAt: Timestamp | null
+  /** The merged pull request GitHub's Revert button made; null does not mean it was kept. */
+  revertedBy: number | null
+  /** When GitHub last answered; then a null `prNumber` means there is no pull request. */
+  checkedAt: Timestamp | null
 }
 
 /** Append-only. `sequence` is the engine-wide order used by the change stream. */
@@ -92,7 +116,29 @@ export type RunnerRule =
   | { kind: 'any' }
   | { kind: 'machine'; machineId: Id }
 
-export type WorkflowStep = { name: string; needsApproval: boolean }
+export const STEP_KINDS = ['agent', 'person', 'check'] as const
+export type StepKind = (typeof STEP_KINDS)[number]
+
+export type WorkflowStep = {
+  name: string
+  needsApproval: boolean
+  /**
+   * 'person' waits for the owner and 'check' for GitHub's CI and reviews; neither ever starts an
+   * agent. Without a kind it is an agent's.
+   */
+  kind?: StepKind
+  role?: string
+  /** The role pack's prompt, copied here so any machine can run the step. */
+  instructions?: string
+  /** The earlier step to go back to when this one is rejected, reports FAIL or fails its check. */
+  returnsTo?: string
+  /** The agent has to end with one PASS or FAIL line. */
+  verdict?: true
+  /** On a person step: only GitHub saying the pull request is merged passes it, no approval. */
+  passesOn?: 'merge'
+  /** The step is skipped when the ticket got past its merge step without a merge. */
+  requires?: 'merge'
+}
 
 export type Workflow = {
   name: string

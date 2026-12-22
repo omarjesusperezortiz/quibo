@@ -83,6 +83,7 @@ import type {
   RemoteFetchResult,
   RemoteTrackingBase
 } from '../../runtime/repositories/runtime-remote-fetch-controller'
+import { resolveRemoteOnlyBase } from '../../runtime/repositories/remote-tracking-base-resolution'
 import { staleRemoteTrackingBaseWarning } from '../../runtime/repositories/runtime-remote-tracking-base-fetch'
 import { getProjectHostSetupWorktreeMeta } from '../../../shared/project/host-setup/project-host-setup-lookup'
 import { getEffectiveHooksAsync, loadHooksAsync } from '../../workspace-hooks/hooks'
@@ -1236,12 +1237,33 @@ async function performLocalWorktreeCreate(
       const localBase = await probeLocalWorktreeBaseRef(repo.path, baseBranch, localGitExecOptions)
       verifiedBase = localBase.verified
       if (!localBase.usable) {
-        // Local bases retain best-effort origin refresh; verified review SHAs already have their objects.
-        legacyFetchPromise = runtime
-          .fetchRemoteWithCache(repo.path, 'origin', ...localWorktreeGitOptionArgs)
-          .then(() => undefined)
-          .catch(() => undefined)
         emitCreateWorktreeProgress(mainWindow, 'fetching', args.creationId)
+        const refreshBase = (base: RemoteTrackingBase): Promise<RemoteFetchResult> =>
+          runtime.getOrStartRemoteTrackingBaseRefresh(
+            repo.path,
+            base,
+            ...localWorktreeGitOptionArgs
+          )
+        remoteTrackingBase = await resolveRemoteOnlyBase(
+          repo.path,
+          baseBranch,
+          localGitExecOptions,
+          refreshBase
+        )
+        if (remoteTrackingBase) {
+          baseBranch = remoteTrackingBase.base
+          remoteTrackingRefresh = {
+            base: remoteTrackingBase,
+            hadLocalBaseRef: true,
+            promise: refreshBase(remoteTrackingBase)
+          }
+        } else {
+          // Local bases retain best-effort origin refresh; verified review SHAs already have their objects.
+          legacyFetchPromise = runtime
+            .fetchRemoteWithCache(repo.path, 'origin', ...localWorktreeGitOptionArgs)
+            .then(() => undefined)
+            .catch(() => undefined)
+        }
       }
     }
   } else {
@@ -2107,7 +2129,7 @@ async function performLocalWorktreeCreate(
     )
     if (lacksApproval) {
       setupApprovalWarning =
-        'orca.yaml setup skipped because it was not approved; approve it in Quibo or pass --setup run to run it.'
+        'orca.yaml setup skipped because it was not approved; approve it in Orca or pass --setup run to run it.'
     }
     // Only the approved content may run; the client re-prompts with the branch's.
     const setupDecision = setupTrustMismatch || lacksApproval ? 'skip' : args.setupDecision

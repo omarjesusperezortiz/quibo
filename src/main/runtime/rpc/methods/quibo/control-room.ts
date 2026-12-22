@@ -1,7 +1,14 @@
 import {
   QuiboDecideApprovalParams,
   QuiboGetOrgSnapshotParams,
-  QuiboLaunchTicketParams
+  QuiboGetRepeatedFailuresParams,
+  QuiboGetTicketChangesParams,
+  QuiboGetTicketDiagramsParams,
+  QuiboGetUsageParams,
+  QuiboLaunchTicketParams,
+  QuiboMakeTicketDiagramsParams,
+  QuiboPostTicketDiagramsParams,
+  QuiboStartEvaluationParams
 } from '../../../../../shared/rpc-contract/quibo/control-room-params'
 import {
   decideQuiboApproval,
@@ -10,6 +17,16 @@ import {
   listQuiboOrgs,
   launchQuiboTicket
 } from '../../../../quibo-control-room/control-room-service'
+import { listQuiboCloudSessions } from '../../../../quibo-control-room/cloud-sessions/cloud-session-service'
+import { startQuiboEvaluation } from '../../../../quibo-control-room/org-evaluation'
+import { getQuiboRepeatedFailures } from '../../../../quibo-control-room/org-failures'
+import { getQuiboEvals, getQuiboUsage } from '../../../../quibo-control-room/org-usage'
+import {
+  getQuiboTicketChanges,
+  getQuiboTicketDiagrams,
+  makeQuiboTicketDiagrams,
+  postQuiboTicketDiagrams
+} from '../../../../quibo-control-room/ticket-changes/ticket-changes-service'
 import { defineMethod } from '../../core'
 
 export const QUIBO_CONTROL_ROOM_METHODS = [
@@ -28,6 +45,34 @@ export const QUIBO_CONTROL_ROOM_METHODS = [
     handler: async (params, { runtime }) => getQuiboOrgSnapshot(params.orgName, runtime)
   }),
   defineMethod({
+    name: 'quibo.getUsage',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: QuiboGetUsageParams,
+    handler: async (params) => getQuiboUsage(params)
+  }),
+  defineMethod({
+    name: 'quibo.getEvals',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: QuiboGetUsageParams,
+    handler: async (params) => getQuiboEvals(params)
+  }),
+  defineMethod({
+    name: 'quibo.startEvaluation',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: QuiboStartEvaluationParams,
+    handler: async (params) => startQuiboEvaluation(params)
+  }),
+  defineMethod({
+    name: 'quibo.getRepeatedFailures',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: QuiboGetRepeatedFailuresParams,
+    handler: async ({ orgName }) => getQuiboRepeatedFailures(orgName)
+  }),
+  defineMethod({
     name: 'quibo.decideApproval',
     permission: 'workspace',
     share: 'not-shared',
@@ -40,6 +85,41 @@ export const QUIBO_CONTROL_ROOM_METHODS = [
     share: 'not-shared',
     params: QuiboLaunchTicketParams,
     handler: async (params) => launchQuiboTicket(params)
+  }),
+  defineMethod({
+    name: 'quibo.getTicketChanges',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: QuiboGetTicketChangesParams,
+    handler: async (params, { runtime }) => getQuiboTicketChanges(params, runtime)
+  }),
+  defineMethod({
+    name: 'quibo.getTicketDiagrams',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: QuiboGetTicketDiagramsParams,
+    handler: async (params) => getQuiboTicketDiagrams(params)
+  }),
+  defineMethod({
+    name: 'quibo.makeTicketDiagrams',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: QuiboMakeTicketDiagramsParams,
+    handler: async (params, { runtime }) => makeQuiboTicketDiagrams(params, runtime)
+  }),
+  defineMethod({
+    name: 'quibo.postTicketDiagrams',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: QuiboPostTicketDiagramsParams,
+    handler: async (params) => postQuiboTicketDiagrams(params)
+  }),
+  defineMethod({
+    name: 'quibo.listCloudSessions',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: null,
+    handler: async () => listQuiboCloudSessions()
   }),
   defineMethod({
     name: 'quibo.getMachineHealth',

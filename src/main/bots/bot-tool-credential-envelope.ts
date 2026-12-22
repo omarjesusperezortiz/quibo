@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { BotFailureError } from '../../shared/bots/bot-failure-copy'
 import { getSecretStore, hasSecretStore } from '../../shared/secure-storage/secret-store'
+import { decryptOrOpenLegacySync } from '../credentials/legacy-orca-safe-storage'
 
 const ENVELOPE_PATTERN = /^(?:sealed|plain):[A-Za-z0-9+/=]*$/
 const Headers = lazyZodSchema(() => z.record(z.string(), z.string()))
@@ -64,7 +65,7 @@ function unseal(envelope: string): string {
   const [kind, payload = ''] = envelope.split(':', 2)
   const bytes = Buffer.from(payload, 'base64')
   if (kind !== 'plain') {
-    return getSecretStore().decryptString(bytes)
+    return decryptOrOpenLegacySync(bytes, () => getSecretStore().decryptString(bytes)).plaintext
   }
   if (canSeal()) {
     throw new Error('unsealed credential on a host that seals')
@@ -76,7 +77,7 @@ function unseal(envelope: string): string {
 export function refuseUnsealedSecrets(hasSecret: boolean): void {
   if (hasSecret && !canSeal()) {
     throw new Error(
-      'Quibo can’t lock saved tool values on this computer because it has no system keyring, so it won’t save them.'
+      'Orca can’t lock saved tool values on this computer because it has no system keyring, so it won’t save them.'
     )
   }
 }

@@ -17,7 +17,24 @@ export const BOT_CHAT_MENTION_PREFIX = 'bot-chat:'
 // The name is escaped as markdown link text is, so no name can close the token early or carry an
 // id of its own: the id after it is always the one picked.
 const MENTION =
-  /\[Bot: ((?:\\[\\[\]]|[^\\[\]\n])+)\]\((?:bot:([\w-]+)(?:@(client:)?([\w-]+))?|bot-chat:([\w-]+)\/([\w-]+))\)/g
+  /\[Bot: ((?:\\[\\[\]]|[^\\[\]\n])+)\]\((?:bot:([\w-]+)(?:@client:([\w-]+)|@([\w.~%-]+))?|bot-chat:([\w-]+)\/([\w-]+))\)/g
+
+// Parentheses would end the link early; encodeURIComponent leaves them as they are.
+const encodeServer = (server: string): string =>
+  encodeURIComponent(server).replace(
+    /[!'()*]/g,
+    (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`
+  )
+
+// Only an id written as we write it is a mention, so its chip always reads back as the same text.
+function decodeServer(written: string): string | null {
+  try {
+    const server = decodeURIComponent(written)
+    return encodeServer(server) === written ? server : null
+  } catch {
+    return null
+  }
+}
 
 const escapeName = (name: string): string => name.replace(/[\\[\]]/g, '\\$&')
 
@@ -41,7 +58,7 @@ export function botMentionToken(
 ): string {
   const target = chatId
     ? `${BOT_CHAT_MENTION_PREFIX}${bot.id}/${chatId}`
-    : `${BOT_ADDRESS_PREFIX}${bot.id}${server ? `@${server}` : ''}`
+    : `${BOT_ADDRESS_PREFIX}${bot.id}${server ? `@${encodeServer(server)}` : ''}`
   return `[Bot: ${escapeName(bot.name)}](${target})`
 }
 
@@ -91,18 +108,21 @@ export function botMentionTokens(text: string): BotMention[] {
 
 /** Each bot token in `text` with where it sits: `start` and `end` offsets into `text`. */
 export function botMentionsAt(text: string): (BotMention & { start: number; end: number })[] {
-  return [...text.matchAll(MENTION)].map((found) => {
-    const name = found[1].replace(/\\(.)/g, '$1')
-    const at = { start: found.index, end: found.index + found[0].length }
-    if (!found[2]) {
-      return { name, id: found[5], chatId: found[6], ...at }
+  return [...text.matchAll(MENTION)].flatMap((found) => {
+    const [token, escapedName, botId, client, writtenServer, chatBotId, chatId] = found
+    const name = escapedName.replace(/\\(.)/g, '$1')
+    const at = { start: found.index, end: found.index + token.length }
+    if (!botId) {
+      return { name, id: chatBotId, chatId, ...at }
     }
-    if (!found[4]) {
-      return { name, id: found[2], ...at }
+    if (client) {
+      return { name, id: botId, client, ...at }
     }
-    return found[3]
-      ? { name, id: found[2], client: found[4], ...at }
-      : { name, id: found[2], server: found[4], ...at }
+    if (!writtenServer) {
+      return { name, id: botId, ...at }
+    }
+    const server = decodeServer(writtenServer)
+    return server === null ? [] : { name, id: botId, server, ...at }
   })
 }
 
@@ -204,7 +224,7 @@ export type BotMentionChat =
 const REFUSED: Record<BotMentionChatRefusal, string> = {
   ended: 'it was closed',
   'other-host': 'it runs on another computer',
-  unverifiable: "Quibo can't confirm it can take messages",
+  unverifiable: "Orca can't confirm it can take messages",
   'not-its-chat': "it isn't one of this bot's chats",
   self: 'it is this chat'
 }
@@ -249,7 +269,7 @@ export function botMentionContext(
         : `${BOT_ADDRESS_PREFIX}${id}`
     const about = purpose ? inert(purpose) : ''
     const where = server ? ` on their computer ${JSON.stringify(inert(server.name))}` : ''
-    const who = `${shown} is the user's Quibo bot${where}${about ? ` (${JSON.stringify(about)})` : ''}.`
+    const who = `${shown} is the user's Orca bot${where}${about ? ` (${JSON.stringify(about)})` : ''}.`
     if (!chat) {
       return `${who} To ask it, run \`orca orchestration send ${botSendTarget(address, server)} --type question|handoff --subject … --body …\`; don't message it unless asked.`
     }

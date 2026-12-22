@@ -29,6 +29,14 @@ export function claimTaskForStart(
       task
     )
   }
+  if (db.listGates({ taskId: task.id }).some((gate) => gate.status === 'pending')) {
+    throw taskNotStartableError(
+      db,
+      `Task ${task.id} has a pending decision gate; it cannot start until that gate is answered.`,
+      task,
+      start.retryOf
+    )
+  }
   const remotePrior =
     start.retryOf && placement?.dispatch_id === start.retryOf
       ? getRemoteRetryPrior(db, start.retryOf)
@@ -141,7 +149,7 @@ function circuitBrokenError(
 ) {
   return taskNotStartableError(
     db,
-    `Task ${task.id} failed ${failureCount} times, so Quibo will not retry it again (last error: ${lastFailure ?? 'unknown'}). Report the failure to the user instead of retrying.`,
+    `Task ${task.id} failed ${failureCount} times, so Orca will not retry it again (last error: ${lastFailure ?? 'unknown'}). Report the failure to the user instead of retrying.`,
     task,
     retryOf,
     failureCount

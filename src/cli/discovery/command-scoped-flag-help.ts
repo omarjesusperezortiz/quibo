@@ -1,8 +1,9 @@
 import { COMPUTER_WAIT_DEFAULT_TIMEOUT_MS } from '../../shared/computer/computer-wait-timeout'
+import { BROWSER_COMMAND_SCOPED_FLAG_HELP } from './browser-command-flag-help'
 
 // File focus differs from terminal create's shared --focus help.
 const FILE_OPEN_FOCUS_HELP =
-  "--focus                Bring the user to the file (switches Quibo's window to its worktree)"
+  "--focus                Bring the user to the file (switches Orca's window to its worktree)"
 
 const BOT_ITEM_TITLE_HELP = "--title <text>         The item's title"
 
@@ -113,9 +114,9 @@ const COMMAND_SCOPED_FLAG_HELP: Record<string, Record<string, string>> = {
   },
   'plugin create': {
     template: '--template <name>      Template to scaffold from (see Usage)',
-    publisher: '--publisher <name>     Repository owner; only for Quibo older than 1.4.246',
+    publisher: '--publisher <name>     Repository owner; only for Orca older than 1.4.246',
     id: '--id <id>              Plugin id (default: the folder name)',
-    name: '--name <display name>  Plugin name shown in Quibo'
+    name: '--name <display name>  Plugin name shown in Orca'
   },
   'host name': {
     name: '--name <name>          Name reported to clients by the selected runtime'
@@ -183,7 +184,7 @@ const COMMAND_SCOPED_FLAG_HELP: Record<string, Record<string, string>> = {
     item: '--item <n>             With --to bot:<name>, target the chat owning item <n>; with a finished dispatch, start a follow-up for it',
     for: '--for <message_id>     With --to dispatch:<id>, link the worker to a question you are directing it to answer',
     file: '--file <path>          With --to bot:<name> --item <n>, send this file too (repeatable; not with --type status)',
-    on: '--on <server>          Mail a terminal, chat agent or bot:<name> on a paired Quibo server (do not use --environment)',
+    on: '--on <server>          Mail a terminal, chat agent or bot:<name> on a paired Orca server (do not use --environment)',
     'on-client': '--on-client <computer> Mail a bot on a paired computer',
     run: '--run <run_id>         Run ID when not inferred from caller or recipient',
     subject: '--subject <text>       Message subject (required)',
@@ -214,9 +215,9 @@ const COMMAND_SCOPED_FLAG_HELP: Record<string, Record<string, string>> = {
   },
   'worktree rm': {
     force:
-      '--force                Remove anyway: discards uncommitted and untracked files and unpushed submodule work, deletes a folder Git no longer tracks, and continues even if Quibo cannot prove that stopped terminals and agent sessions exited; does not force branch deletion',
+      '--force                Remove anyway: discards uncommitted and untracked files and unpushed submodule work, deletes a folder Git no longer tracks, and continues even if Orca cannot prove that stopped terminals and agent sessions exited; does not force branch deletion',
     'delete-branch':
-      '--delete-branch        Also delete the local branch, only when Quibo proves it is merged',
+      '--delete-branch        Also delete the local branch, only when Orca proves it is merged',
     'run-hooks': "--run-hooks            Run the repo's orca.yaml archive hook before removing",
     'allow-failed-archive-hook':
       '--allow-failed-archive-hook Remove anyway after the archive hook failed (requires --run-hooks)'
@@ -241,59 +242,7 @@ const COMMAND_SCOPED_FLAG_HELP: Record<string, Record<string, string>> = {
   ports: {
     all: '--all                  List every listener on the workspace host, not just this workspace'
   },
-  snapshot: {
-    interactive:
-      '--interactive          Only interactive elements (buttons, inputs, links); no page text',
-    compact: '--compact              Drop empty structural nodes',
-    depth: '--depth <n>            Limit the tree to n levels',
-    selector: '--selector <css>       Snapshot only the element matching this CSS selector',
-    urls: '--urls                 Include link URLs',
-    delta: '--delta                Return only what changed since the last --delta snapshot',
-    full: '--full                 Return the whole tree and reset the --delta baseline'
-  },
-  screenshot: {
-    'if-changed':
-      '--if-changed           Skip saving when the page looks the same as the last capture',
-    annotate: '--annotate             Label interactive elements; label [N] is ref @eN'
-  },
-  exec: {
-    command: '--command <text>       agent-browser command and arguments, e.g. "get text @e3"'
-  },
-  wait: {
-    selector: '--selector <sel>       Wait for an element by ref or CSS selector',
-    timeout: '--timeout <ms>         How long to wait for the condition, or a plain pause',
-    text: '--text <text>          Wait until this text appears on the page',
-    url: '--url <pattern>        Wait until the page URL contains this text or matches a glob',
-    load: '--load <state>         Wait for load or domcontentloaded (networkidle only on quiet pages)',
-    fn: '--fn <js>              Wait until this JavaScript expression is truthy',
-    state: '--state <state>        With --selector, wait for hidden or visible'
-  },
-  download: {
-    selector: '--selector <ref>       Element ref or CSS selector of the download link',
-    path: '--path <path>          File path to save the download to'
-  },
-  highlight: {
-    selector: '--selector <ref|css>   Element ref or CSS selector to highlight'
-  },
-  'mouse click': {
-    x: '--x <n>                Viewport CSS pixel x coordinate (matches getBoundingClientRect())',
-    y: '--y <n>                Viewport CSS pixel y coordinate (matches getBoundingClientRect())',
-    button: '--button <btn>         Mouse button: left (default), right, or middle'
-  },
-  'mouse move': {
-    x: '--x <n>                Viewport CSS pixel x coordinate (matches getBoundingClientRect())',
-    y: '--y <n>                Viewport CSS pixel y coordinate (matches getBoundingClientRect())'
-  },
-  'mouse down': {
-    x: '--x <n>                Optional viewport CSS pixel x coordinate (requires --y)',
-    y: '--y <n>                Optional viewport CSS pixel y coordinate (requires --x)',
-    button: '--button <btn>         Mouse button: left (default), right, middle, back, or forward'
-  },
-  'mouse up': {
-    x: '--x <n>                Optional viewport CSS pixel x coordinate (requires --y)',
-    y: '--y <n>                Optional viewport CSS pixel y coordinate (requires --x)',
-    button: '--button <btn>         Mouse button: left (default), right, middle, back, or forward'
-  }
+  ...BROWSER_COMMAND_SCOPED_FLAG_HELP
 }
 
 export function formatCommandScopedFlagHelp(command: string, flag: string): string | undefined {

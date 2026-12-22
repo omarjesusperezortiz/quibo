@@ -169,7 +169,7 @@ export const ORCHESTRATION_REPLY_METHOD = defineOrchestrationMethod({
     if (params.on !== undefined) {
       throw new OrchestrationError(
         'invalid_argument',
-        `${params.id} did not come from another server, so its reply stays on this Quibo. Drop --on. No reply was sent.`,
+        `${params.id} did not come from another server, so its reply stays on this Orca. Drop --on. No reply was sent.`,
         { effectsApplied: false }
       )
     }
@@ -222,7 +222,7 @@ export const ORCHESTRATION_REPLY_METHOD = defineOrchestrationMethod({
         replyTo: original.id,
         runId: recipient.runId,
         // Refuses a group room's second answer, before the original is marked read.
-        payload: botAnswerPayload(db, original, answerTurn !== null)
+        payload: botAnswerPayload(db, original, answerTurn !== null, recipient)
       })
       db.markAsRead([original.id], { kind: 'reply' })
       return stored

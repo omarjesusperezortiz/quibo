@@ -184,9 +184,12 @@ async function readTopProcesses(): Promise<QuiboTopProcess[]> {
   }
 }
 
-export async function readNotionConnected(runtime: OrcaRuntimeService): Promise<boolean> {
+export async function readNotionConnected(
+  runtime: OrcaRuntimeService,
+  organisationId?: string
+): Promise<boolean> {
   try {
-    const status = await runtime.notionReadStatus()
+    const status = await runtime.notionReadStatus({ organisationId })
     return Boolean(status?.connected)
   } catch {
     return false
@@ -215,6 +218,7 @@ export async function buildMachineHealth(
   const cpuPercent = sampleCpuPercent(load1m, coreCount)
   const toGb = (bytes: number): number => Math.round((bytes / 1024 ** 3) * 10) / 10
   const activeWorkers = orgs.reduce((sum, o) => sum + o.runningAgentsCount, 0)
+  const waitingWorkers = orgs.reduce((sum, o) => sum + (o.waitingAgentsCount ?? 0), 0)
   const firstEngineUrl = orgs[0]?.engineUrl ?? ''
   let address: string | null = null
   if (firstEngineUrl) {
@@ -233,6 +237,7 @@ export async function buildMachineHealth(
     memoryFreeGb: toGb(freeBytes),
     memoryFreePercent: totalBytes > 0 ? Math.round((freeBytes / totalBytes) * 100) : 0,
     workerSlotsActive: activeWorkers,
+    workerSlotsWaiting: waitingWorkers,
     workerSlotsMax,
     engineOnline: orgs.some((o) => o.online),
     notionConnected,

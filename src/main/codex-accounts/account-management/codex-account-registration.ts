@@ -1,3 +1,4 @@
+import { replaceCodexAuth } from '../../codex/structured/launch/codex-auth-epoch'
 import { randomUUID } from 'node:crypto'
 import { copyFileSync, mkdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
@@ -128,7 +129,7 @@ export class CodexAccountRegistration {
     await this.loginThroughStagingHome(managedHomePath, account.id, login)
     const identity = await this.dependencies.readIdentityFromHome(managedHomePath, account.id)
     if (!identity.email) {
-      throw new Error('Codex login completed, but Quibo could not resolve the account email.')
+      throw new Error('Codex login completed, but Orca could not resolve the account email.')
     }
 
     const settings = this.dependencies.store.getSettings()
@@ -196,10 +197,12 @@ export class CodexAccountRegistration {
     }
     try {
       await login(stagingHomePath)
-      await this.dependencies.managedHomes.importAuthFromHome(
-        stagingHomePath,
-        managedHomePath,
-        accountId
+      await replaceCodexAuth(managedHomePath, () =>
+        this.dependencies.managedHomes.importAuthFromHome(
+          stagingHomePath,
+          managedHomePath,
+          accountId
+        )
       )
     } finally {
       try {
@@ -232,7 +235,7 @@ export class CodexAccountRegistration {
       accountId
     )
     if (!identity.email) {
-      throw new Error('Codex login completed, but Quibo could not resolve the account email.')
+      throw new Error('Codex login completed, but Orca could not resolve the account email.')
     }
     const now = Date.now()
     const account: CodexManagedAccount = {

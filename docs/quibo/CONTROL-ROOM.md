@@ -9,12 +9,12 @@ The screenshots use invented data.
 
 ## The window
 
-| Area                | What it does                                                                                                                  |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Top bar             | Switch computer, search with `Cmd+K` (`Ctrl+K` on Windows and Linux; clicking **Jump to…** does nothing yet), CPU and memory. |
-| Org rail (far left) | One tile per organisation. An amber number means that many items need you. **+** and the gear open Settings.                  |
-| Sidebar             | The five screens and the projects. Hide or show it with `Cmd+B` (`Ctrl+B`).                                                   |
-| Status bar (bottom) | Short live facts. Click one to open its screen.                                                                               |
+| Area                | What it does                                                                                                                    |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Top bar             | Switch computer, search with `Cmd+K` (`Ctrl+K` on Windows and Linux; clicking **Jump to…** does nothing yet), CPU and memory.   |
+| Org rail (far left) | One tile per organisation. An amber number means that many items need you. **+** adds an organisation; the gear opens Settings. |
+| Sidebar             | The six screens and the projects. Hide or show it with `Cmd+B` (`Ctrl+B`).                                                      |
+| Status bar (bottom) | Short live facts. Click one to open its screen.                                                                                 |
 
 Data refreshes about every 10 seconds, and more slowly when the window is not in focus. **Refresh**
 updates it now.
@@ -26,7 +26,8 @@ updates it now.
 A summary of the selected organisation:
 
 - **Needs you**: up to three items. **Approve** here, or **Review** to open the full list.
-- **Agents running**: up to three tickets being worked on. With none, it lists your open sessions.
+- **Agents running**: up to three tickets that agents hold, working ones first. When no agent works, it lists
+  the waiting ones, then your open sessions. See [Agents that wait](#agents-that-wait).
 - **Sprint tasks**: ticket counts by status.
 - **Recent automations**: scheduled jobs on this computer.
 - **Machine health**: see [Health card](#health-card).
@@ -49,7 +50,8 @@ All tickets of the organisation, with a preview on the right.
 
 Filter with the tabs and status buttons, or press `/` to search by title or number (`T-101`). Use `j`
 and `k` to move. This screen is for reading: it has no buttons to create or launch a ticket. Tickets
-come from the engine. Only the Learning Heroes organisation also shows Notion tasks.
+come from the engine. An organisation with its own Notion connection also shows its Notion
+tasks ([set up](NOTION-TASKS.md#one-connection-per-organisation)).
 
 ### Agents
 
@@ -67,11 +69,102 @@ its tickets. Click a session to open its terminal.
 | Green `○`     | Running ticket, or a live session  |
 | Green `○` `◆` | An agent has this ticket right now |
 | Amber `○`     | Needs you                          |
+| Amber `○` `◆` | Its agent waits for you            |
 | Grey `·`      | Not started                        |
 | Green `✓`     | Done                               |
 
 **New session** adds a project to work in. **Open terminal** on Home opens this screen. It does not
 connect you to an agent on another computer; for that, see [Remote runners](REMOTE-RUNNERS.md).
+
+### Factory
+
+One screen for the selected organisation and computer. **Pipeline** lists each ticket with its phase, PR,
+CI, review and merged state. **Local** or **Cloud** shows where its agent runs; no badge means the agent
+is not known. **Waiting** means the agent still holds the ticket and waits for you. PR and CI come from the
+open workspace, else from the engine, else from a recorded cloud session (PR only). Review needs an open
+workspace. A dash means there is no data; an engine from before these facts shows more of them.
+
+The row links to what is known, and shows nothing for the rest. Only `https` links open, in your browser:
+
+| Link                      | Comes from                                                                                                                                                                         |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Card                      | The issue linked to the open workspace, else the link given when the ticket was created, else a line of its text such as `Card: <link>`, `Source: <link>` or `Notion page: <link>` |
+| Spec                      | A line of the ticket's text such as `Spec: <link or file>` or `Design: <link or file>`, or a link called Spec. Several different ones show nothing                                 |
+| Branch                    | The open workspace, the cloud session or the engine. It links while the PR is open                                                                                                 |
+| PR, CI run                | The open workspace, else the engine, else the cloud session (PR only)                                                                                                              |
+| Preview                   | The engine: where GitHub says the last commit of the open PR is deployed                                                                                                           |
+| Terminal or Cloud session | The open workspace, and the recorded cloud session                                                                                                                                 |
+
+A spec file such as `docs/specs/cart.md` opens on GitHub, on the PR's branch while it is open and on the
+default branch after. It needs a known repository, from the PR or cloud session. The file is not checked
+to exist.
+
+Click a ticket's title to open it. **Changes** shows what its branch or PR does, in three diagrams:
+
+- **Files by area** comes from the diff, without an agent. An open workspace is compared first, else the PR.
+- **Changed flow** and **Before and after** are written by the agent chosen for pull request text in
+  Settings. It starts only when you press **Make diagrams**. Check them against the code.
+- The page names the commit the diagrams describe, and says when the branch has moved since.
+- **Post to _owner/repo #number_** puts the diagrams in one PR comment, and updates it next time. Only
+  PRs on github.com.
+- A workspace on an SSH host is compared through its PR only.
+
+In **Tasks**, the **Changes** button of a ticket opens the same page.
+
+**Costs** shows the tokens and cost of agent sessions, for this week, the last 4 weeks or all time, by
+ticket, agent, model or week. Click a ticket to find it in **Pipeline**.
+
+- Costs are US dollars at API list prices, not what a subscription charges.
+- **Unknown** counts sessions whose usage or price is missing. The numbers leave that part out.
+- **Needs a newer version** means the engine, or Quibo on that computer, cannot report costs yet.
+- Claude limits show the account in use on each computer, when Quibo knows them.
+
+**Self-evals** shows how done tickets turned out, by week, agent, model or ticket. There is no overall
+score. Cancelled tickets are left out.
+
+| Measure                | How it is worked out                                                                           |
+| ---------------------- | ---------------------------------------------------------------------------------------------- |
+| **CI first pass**      | Tickets whose first finished CI run passed / tickets where that is known                       |
+| **Review rounds**      | Average number of pull request versions that someone other than its author reviewed            |
+| **Reverted**           | Tickets reverted / merged tickets                                                              |
+| **Cost**               | Average of the tickets' recorded sessions. A ticket with a session of unknown cost is left out |
+| **Start to merge**     | Average time from the first agent taking the ticket to the merge                               |
+| **Follows the ticket** | Average score of the tickets an agent evaluated. See below                                     |
+
+- **Covers 8 of 10** means 2 tickets are left out because the fact is not known. It is never counted as 0.
+- A first CI run that a newer push cancelled is skipped, even if a job had already failed. The real share
+  may be lower.
+- Only reverts made with GitHub's **Revert** button are seen.
+- A ticket counts in the week it was last set to done. One that several agents or models worked on counts
+  in full under each.
+
+**Follows the ticket** needs an agent, so it costs money and is off until you start it. Group by **Ticket**,
+open a ticket in the last column and press **Evaluate**. The agent compares the ticket and its comments with
+the merged pull request and lists each requirement it finds as met, partly, not met or cannot tell.
+
+- **Score**: worked out by code, never by the agent. Met counts 1, partly 0.5 and not met 0, then the average.
+  "Cannot tell" is left out of the score and shown.
+- **Evaluate again** replaces the result, once the new one is there.
+- **Over budget** means the engine's evaluation budget, or a full budget for a cloud machine, refused it. The
+  limits, and how to evaluate newly done tickets automatically, are in
+  [ENGINE-SETUP.md](ENGINE-SETUP.md#evaluate-done-tickets).
+- **Partial evaluation** means the ticket or its diff was too long, so the agent saw only a part.
+- A ticket that Quibo knows no merged pull request of cannot be evaluated.
+- The agent can be wrong. Read its evidence before you act on a score.
+
+**Health** shows whether the factory can work. Problems come first, each with what to do. Below them:
+
+- **Computers**: connection, when the engine last saw it, agent slots, memory, disk and load. Agents that
+  wait for you use no slot, so they are counted apart. The list also has computers that only the engine
+  knows.
+- **Queue**: waiting tickets, oldest first, and why each one waits: no free slot, a computer that cannot take
+  it, budget or approval.
+- **Repeated failures**: tickets that failed more than once in the last 7 days, with the last error. A
+  question to you, a rejected step, a usage limit or a used-up budget does not count. Click a ticket to find
+  it in **Pipeline**.
+
+**Not known** means the data is missing, not that all is well. Health only reads; it changes nothing.
+Failures are read when you open the tab or press **Refresh**.
 
 ### Automations
 
@@ -98,9 +191,11 @@ tickets and approvals, and shows one health card per computer. Click a card titl
 
 ![Home with All Machines selected](images/control-room-all-machines.png)
 
-Home, **Needs you**, its badges and the Fleet Tree combine computers. An item that two computers get
+Home, **Needs you**, its badges, **Factory** and the Fleet Tree combine computers. An item that two computers get
 from the same engine is listed and counted once. Approve and Resume act on the computer the item came
-from. **Tasks** uses a single computer: the first remote one, or this one if there is none.
+from. **Health** also lists computers that do not answer. **Costs** and **Self-evals** show each computer on
+its own, because computers that share a database list the same sessions and tickets. **Tasks** uses a single
+computer: the first remote one, or this one if there is none.
 
 ## Status bar and health
 
@@ -112,7 +207,7 @@ from. **Tasks** uses a single computer: the first remote one, or this one if the
 | **40% 5h · 20% 7d**                                     | Claude limits used. Hidden when unknown.  | AI Provider Accounts |
 | Computer name and address                               | The selected computer                     | Home                 |
 | **Engine**, **Checking…**, **Engine offline**           | See below                                 | Home, and refreshes  |
-| **Notion synced**, **Checking Notion…**, **Notion off** | Whether Notion is connected               | Tasks                |
+| **Notion synced**, **Checking Notion…**, **Notion off** | Whether this organisation has Notion      | Tasks                |
 | **2 agents**                                            | Same live count as Workers / Agents badge | Agents               |
 
 ### Health card
@@ -130,6 +225,13 @@ amber at 85%. In **Workers: 2 / 5**, the active count is the same live figure as
 
 With **All Machines**, the cards do not show **Checking…**. They can say **Engine offline** for a
 moment while they load.
+
+### Agents that wait
+
+An agent can keep its ticket while it waits for your answer or approval. The engine gives its slot to
+another ticket, so the counts of running agents leave it out, and so does its open session. It shows as
+**Waiting**, with its own count such as **2 waiting**. Sessions that belong to no ticket count as before.
+A computer with an older Quibo sends one count for both; this app then works the two out from its tickets.
 
 ### Connection dots
 
@@ -153,7 +255,9 @@ its engine does not answer.
 Click its tile in the org rail. Hover over a tile to see the full name, and `(offline)` if its engine
 does not answer.
 
-To add one, open **Settings > Plugins > Quibo Factory** and add it to **Organisations**.
+To add one on this computer, press **+** and choose **Connect an organisation**. It edits the same
+**Organisations** setting as **Settings > Plugins > Quibo Factory**. On a paired computer, do this in
+Quibo on that computer. **+** also has **Connect another computer**.
 
 ### Switch computer
 

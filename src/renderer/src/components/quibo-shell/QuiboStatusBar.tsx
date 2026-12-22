@@ -11,9 +11,12 @@ import type { QuiboClaudeLimits, QuiboComputerOption, QuiboSectionId } from './q
 type QuiboStatusBarProps = {
   activeComputer: QuiboComputerOption
   health: QuiboMachineHealth | null
+  /** Of the selected organisation; an older computer reports one state for all of them. */
+  notionConnected?: boolean
   healthChecking: boolean
   claudeLimits: QuiboClaudeLimits
   runningAgentsCount: number
+  waitingAgentsCount: number
   onNavigate: (section: QuiboSectionId) => void
   onOpenAccounts: () => void
   onRefresh: () => void
@@ -22,9 +25,11 @@ type QuiboStatusBarProps = {
 export function QuiboStatusBar({
   activeComputer,
   health,
+  notionConnected,
   healthChecking,
   claudeLimits,
   runningAgentsCount,
+  waitingAgentsCount,
   onNavigate,
   onOpenAccounts,
   onRefresh
@@ -136,7 +141,7 @@ export function QuiboStatusBar({
           title={t('quibo.shell.statusBar.openTasks', 'Open Tasks board')}
           className={btnCls}
         >
-          {health?.notionConnected
+          {(notionConnected ?? health?.notionConnected)
             ? t('quibo.shell.statusBar.notionSynced', 'Notion synced')
             : healthChecking
               ? t('quibo.shell.statusBar.notionChecking', 'Checking Notion…')
@@ -153,6 +158,14 @@ export function QuiboStatusBar({
             count: runningAgentsCount,
             defaultValue_one: '{{count}} agent'
           })}
+          {waitingAgentsCount > 0 ? (
+            <span className="text-status-warning-text">
+              {'· '}
+              {t('quibo.shell.agents.waitingCount', '{{count}} waiting', {
+                count: waitingAgentsCount
+              })}
+            </span>
+          ) : null}
         </button>
       </div>
     </footer>

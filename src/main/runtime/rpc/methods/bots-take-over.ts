@@ -27,7 +27,7 @@ export const BOT_TAKE_OVER_METHOD = defineMethod({
   handler: async ({ botId, chat, takeOver }, context) => {
     const { runtime } = context
     runtime.bots.assertEnabled()
-    ownerOnly(context, 'Only your owner hands you a workspace, in Quibo.')
+    ownerOnly(context, 'Only your owner hands you a workspace, in Orca.')
     const bot = runtime.bots.list().find((entry) => entry.id === botId)
     if (!bot) {
       throw new InvalidArgumentError('bot_not_found')
@@ -71,8 +71,9 @@ export const BOT_TAKE_OVER_METHOD = defineMethod({
         )
       } catch (error) {
         // No empty chat stays behind for a hand-over that did not happen.
-        await closeBotSession(runtime, sessionId).catch((closeError: unknown) =>
-          console.warn('[bots] could not close a refused hand-over chat', closeError)
+        await closeBotSession(runtime, sessionId, 'bot-take-over-refused').catch(
+          (closeError: unknown) =>
+            console.warn('[bots] could not close a refused hand-over chat', closeError)
         )
         throw refused(error)
       }

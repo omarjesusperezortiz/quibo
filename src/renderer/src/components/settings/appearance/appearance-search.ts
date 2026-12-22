@@ -1,5 +1,6 @@
 import type { SettingsSearchEntry } from '../search/settings-search'
 import { getTerminalAppearanceSearchEntries } from '../terminal/terminal-search'
+import { getAppRailSearchEntry } from '../../app-rail/app-rail-search-entry'
 import { getSidebarEntries, getWorkspaceCardLayoutEntry } from './appearance-sidebar-search'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
@@ -49,13 +50,13 @@ export const getLanguageEntries = createLocalizedCatalog((): SettingsSearchEntry
     title: translate('settings.appearance.language.title', 'Language'),
     description: translate(
       'settings.appearance.language.description',
-      'Choose the language used by the Quibo interface.'
+      'Choose the language used by the Orca interface.'
     ),
     keywords: [
       ...translateSearchKeyword('settings.appearance.language.title', 'Language'),
       ...translateSearchKeyword(
         'settings.appearance.language.description',
-        'Choose the language used by the Quibo interface.'
+        'Choose the language used by the Orca interface.'
       ),
       ...translateSearchKeyword('settings.appearance.language.system', 'System'),
       ...translateSearchKeyword('settings.appearance.language.english', 'English'),
@@ -117,7 +118,7 @@ export const getTypographyEntries = createLocalizedCatalog((): SettingsSearchEnt
     title: translate('auto.components.settings.appearance.search.aff6e6afdf', 'Interface font'),
     description: translate(
       'auto.components.settings.appearance.search.07c7c38fac',
-      'Choose the font used by the Quibo interface.'
+      'Choose the font used by the Orca interface.'
     ),
     keywords: [
       ...translateSearchKeyword('auto.components.settings.appearance.search.24094af355', 'font'),
@@ -213,7 +214,7 @@ export const getTitlebarEntries = createLocalizedCatalog((): SettingsSearchEntry
     ),
     description: translate(
       'auto.components.settings.appearance.search.18b4c4c30b',
-      'Show Quibo in the titlebar.'
+      'Show Orca in the titlebar.'
     ),
     keywords: [
       ...translateSearchKeyword(
@@ -233,7 +234,7 @@ export function getTilingWindowModeEntry(t: Translate = translate): SettingsSear
     title: t('settings.appearance.tilingWindowMode.title', 'Tiling window manager mode'),
     description: t(
       'settings.appearance.tilingWindowMode.description',
-      'Hide minimize and maximize controls and move tabs to the top. Use your window manager to move or resize Quibo.'
+      'Hide minimize and maximize controls and move tabs to the top. Use your window manager to move or resize Orca.'
     ),
     keywords: [
       ...translateSearchKeyword(
@@ -301,6 +302,7 @@ export function getAppearancePaneSearchEntries(
     ...getReduceVisualEffectsEntries(),
     ...getStatusBarEntries(),
     ...getSidebarEntries(),
+    getAppRailSearchEntry(),
     ...(options.showWorkspaceCardLayout ? [getWorkspaceCardLayoutEntry()] : []),
     ...getAppIconEntries(),
     ...getSystemTrayEntries(options),

@@ -10,7 +10,7 @@ export const CLAUDE_AGENT_VIEW_PLUGIN_FILES: Record<string, string> = {
   '.claude-plugin/plugin.json': JSON.stringify({
     name: CLAUDE_AGENT_VIEW_PLUGIN,
     version: '0.2.0',
-    description: 'Open Claude subagents from the Quibo sidebar',
+    description: 'Open Claude subagents from the Orca sidebar',
     author: { name: 'stablyai' },
     license: 'MIT'
   }),
@@ -35,12 +35,16 @@ export function ensureClaudeAgentViewPlugin(
   return root
 }
 
-export async function ensureClaudeAgentViewPluginAsync(userDataPath: string): Promise<string> {
+export function claudeAgentViewPluginDir(userDataPath: string): string {
   const version = createHash('sha256')
     .update(JSON.stringify(CLAUDE_AGENT_VIEW_PLUGIN_FILES))
     .digest('hex')
     .slice(0, 20)
-  const root = join(userDataPath, 'claude-agent-view', version, CLAUDE_AGENT_VIEW_PLUGIN)
+  return join(userDataPath, 'claude-agent-view', version, CLAUDE_AGENT_VIEW_PLUGIN)
+}
+
+export async function ensureClaudeAgentViewPluginAsync(userDataPath: string): Promise<string> {
+  const root = claudeAgentViewPluginDir(userDataPath)
   for (const [path, content] of Object.entries(CLAUDE_AGENT_VIEW_PLUGIN_FILES)) {
     await writeHooksJsonAsync(join(root, path), {}, { serialized: content })
   }

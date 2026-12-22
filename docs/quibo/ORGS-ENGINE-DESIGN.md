@@ -102,12 +102,12 @@ flowchart TB
 
 ## Data model
 
-| Layer                                          | Holds                                                                                                                                   | Never holds                                       |
-| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| Central database (one per org)                 | Members, roles, projects, tickets, events, messages, claims, machines, workflows, budgets, spend, shared secrets (encrypted), audit log | Personal Claude / Codex credentials               |
-| Local database (one per machine, from phase 3) | A copy of the org data you may see, the outbox of unsent changes, the sync position                                                     | Other orgs mixed together: each org is kept apart |
-| App                                            | Which org is open, layout, window state                                                                                                 | Tickets or secrets                                |
-| Your computer                                  | Your own subscriptions, keys and repo secrets                                                                                           | Nothing of this is synced                         |
+| Layer                                          | Holds                                                                                                                                                                                    | Never holds                                       |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Central database (one per org)                 | Members, roles, projects, tickets, events, messages, claims, machines, workflows, budgets, spend, session usage, ticket facts, ticket evaluations, shared secrets (encrypted), audit log | Personal Claude / Codex credentials               |
+| Local database (one per machine, from phase 3) | A copy of the org data you may see, the outbox of unsent changes, the sync position                                                                                                      | Other orgs mixed together: each org is kept apart |
+| App                                            | Which org is open, layout, window state                                                                                                                                                  | Tickets or secrets                                |
+| Your computer                                  | Your own subscriptions, keys and repo secrets                                                                                                                                            | Nothing of this is synced                         |
 
 In phases 1-2 both database rows are one database on the Mac mini.
 
@@ -126,17 +126,20 @@ erDiagram
   MILESTONE ||--o{ TICKET : groups
 ```
 
-| Record         | Main fields                                                                                          |
-| -------------- | ---------------------------------------------------------------------------------------------------- |
-| Member         | id, name, role                                                                                       |
-| Ticket         | id, project, title, status, priority, version                                                        |
-| Event          | unique id, ticket, author, type, data, time, central number                                          |
-| Claim          | ticket, machine, lease id, claim number, expires at                                                  |
-| Machine        | id, owner, name, kind (computer or cloud), run agents on/off, last seen, Quibo version, access token |
-| Workflow       | name, steps, runner rule, required secret names                                                      |
-| Budget         | scope, tiers, spent                                                                                  |
-| Spend          | ticket, machine, amount, time                                                                        |
-| Goal (phase 6) | metric, target, budget, deadline                                                                     |
+| Record             | Main fields                                                                                                      |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| Member             | id, name, role                                                                                                   |
+| Ticket             | id, project, title, status, priority, version                                                                    |
+| Event              | unique id, ticket, author, type, data, time, central number                                                      |
+| Claim              | ticket, machine, lease id, claim number, expires at                                                              |
+| Machine            | id, owner, name, kind (computer or cloud), run agents on/off, last seen, Quibo version, access token             |
+| Workflow           | name, steps (each with an optional kind, role and instructions), runner rule, required secret names              |
+| Budget             | scope, tiers, spent                                                                                              |
+| Spend              | ticket, machine, amount, time                                                                                    |
+| Session usage      | ticket, claim, step, machine, runner, agent session, model, tokens, cost in USD, times                           |
+| Ticket facts       | ticket, source link, branch, pull request, CI result, preview, review rounds, merged at, reverted by             |
+| Ticket evaluations | ticket, machine, pull request, merge commit, model, cost in USD, verdict per requirement, summary, partial, time |
+| Goal (phase 6)     | metric, target, budget, deadline                                                                                 |
 
 Ticket ids are random unique ids, so two offline machines never create the same one. The short number people read is given by the central database.
 
@@ -249,7 +252,7 @@ The **claim number** goes up with every new claim. The central database refuses 
 | Lost or stolen device | Revoke its token and database login centrally, remove it from Tailscale and rotate the secrets it held                                   |
 | Launch and watch      | A direct-only machine launches onto its owner's runners or a cloud runner. Watching a session works only between your own machines       |
 | Cloud runner          | Company API keys only, limited by budgets and tiers (Q-084, Q-127). One container per agent, holding only what that ticket needs         |
-| Approvals             | Only a person can approve. Agents cannot                                                                                                 |
+| Approvals             | Only a person can approve. Agents cannot. A [person step](ARCHITECTURE-ORG-LAYERS.md#workflow-steps) takes the owner role                |
 | Leaving an org        | Access is removed centrally. Data already copied to that computer cannot be taken back, so shared secrets are rotated                    |
 
 An invite (`quibo-engine member invite`) is a single-use, expiring code for one member's database login, stored hashed. Gap: the Tailscale identity is not checked, so whoever holds the code and can reach the database may redeem it.

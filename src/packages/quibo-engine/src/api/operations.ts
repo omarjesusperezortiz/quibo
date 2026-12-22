@@ -18,7 +18,9 @@ const OPERATIONS: { [G in keyof EngineOperations]: Record<keyof EngineOperations
     update: [3, 3],
     comment: [2, 2],
     comments: [1, 1],
-    history: [1, 1]
+    history: [1, 1],
+    outcomes: [0, 1],
+    repeatedFailures: [1, 1]
   },
   members: {
     list: [0, 0],
@@ -48,8 +50,15 @@ const OPERATIONS: { [G in keyof EngineOperations]: Record<keyof EngineOperations
   },
   workflows: { list: [0, 0], get: [1, 1], save: [1, 1], setOverride: [2, 2] },
   definitions: { list: [0, 0], get: [2, 2], save: [1, 1], setDisabled: [3, 3] },
-  approvals: { list: [0, 1], request: [2, 2], decide: [2, 2], allowMachineOnce: [2, 2] },
-  budget: { list: [0, 0], set: [1, 1], record: [1, 1], spend: [1, 1], mayClaim: [2, 2] },
+  approvals: { list: [0, 1], request: [2, 2], decide: [2, 3], allowMachineOnce: [2, 2] },
+  budget: {
+    list: [0, 0],
+    set: [1, 1],
+    record: [1, 1],
+    spend: [1, 1],
+    usage: [1, 1],
+    mayClaim: [2, 2]
+  },
   doctor: { limits: [0, 0], setLimits: [1, 1] },
   goals: {
     list: [0, 0],
@@ -59,6 +68,7 @@ const OPERATIONS: { [G in keyof EngineOperations]: Record<keyof EngineOperations
     measure: [2, 2],
     setClosed: [2, 2]
   },
+  evaluations: { start: [1, 1] },
   dispatcher: { launch: [1, 2], waitingToSync: [0, 0] },
   recovery: { cancel: [1, 1], remove: [1, 1] },
   reconciler: { run: [0, 0] },

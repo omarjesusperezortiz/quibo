@@ -200,7 +200,10 @@ export class RuntimeRpcBinaryRouting extends RuntimeRpcState {
       botShareDevices: new BotShareDeviceStore(
         this.userDataPath,
         // Off, no teammate's device signs in or acts; its row stays stored.
-        (grant) => teamSharingOn() && botSharedWithAccount(this.runtime.bots.list(), grant)
+        (device) =>
+          teamSharingOn() &&
+          botSharedWithAccount(this.runtime.bots.list(), device) &&
+          !this.runtime.phoneAccess?.teammates.hasEnded(device.accountPhone?.sessionId ?? '')
       ),
       e2eeKeypair
     }
@@ -210,13 +213,13 @@ export class RuntimeRpcBinaryRouting extends RuntimeRpcState {
 function logHostIdentityOutcome(outcome: HostIdentityOutcome): void {
   if (outcome.kind === 'kept') {
     console.error(
-      '[runtime] Could not apply ORCA_INSTANCE_ID; serving the existing pairing identity unchanged. Quibo retries on the next start.',
+      '[runtime] Could not apply ORCA_INSTANCE_ID; serving the existing pairing identity unchanged. Orca retries on the next start.',
       outcome.error
     )
   } else if (outcome.kind === 'rotated' && outcome.reason === 'instance_changed') {
     // Loud on purpose: a value that changes on every start would un-pair clients each time.
     console.error(
-      '[runtime] ORCA_INSTANCE_ID differs from the value recorded with this pairing identity, so Quibo created a new identity and removed all paired devices. Clients must pair with this host again. If this host was not copied, set ORCA_INSTANCE_ID to a value that stays the same across restarts.'
+      '[runtime] ORCA_INSTANCE_ID differs from the value recorded with this pairing identity, so Orca created a new identity and removed all paired devices. Clients must pair with this host again. If this host was not copied, set ORCA_INSTANCE_ID to a value that stays the same across restarts.'
     )
   } else if (outcome.kind === 'rotated') {
     console.error(

@@ -208,7 +208,7 @@ export function MobileBotSlackSetup(props: {
                   ? step.unsure
                     ? t(
                         'bots.slack.reconnect.whyNeeded',
-                        'Quibo has no working Slack token for this workspace.'
+                        'Orca has no working Slack token for this workspace.'
                       )
                     : t(
                         'bots.slack.reconnect.stopped',
@@ -217,7 +217,7 @@ export function MobileBotSlackSetup(props: {
                       )
                   : t(
                       'bots.slack.token.kept',
-                      'Quibo Cloud keeps this token encrypted so your next bots in this workspace can reuse it.'
+                      'Orca Cloud keeps this token encrypted so your next bots in this workspace can reuse it.'
                     )
               }
             >
@@ -287,7 +287,7 @@ export function MobileBotSlackSetup(props: {
             title={t('bots.slack.setup.readyTitle', 'Your Slack app is ready')}
             footer={t(
               'bots.slack.setup.readyDetail',
-              'Approve it in Slack to finish. If your workspace needs an admin to approve new apps, {{name}} joins once they do.',
+              'Approve it in Slack to finish. Slack may ask an admin to approve {{name}} first. Once they do, come back here and approve it again.',
               { name: props.botName }
             )}
           >
@@ -340,7 +340,7 @@ export function MobileBotSlackSetup(props: {
             <SettingsNote>
               {t(
                 'bots.slack.setup.uncertain',
-                'Slack may have created an app named {{name}} that Quibo cannot use. Delete it in Slack app settings if it is there, then set up again.',
+                'Slack may have created an app named {{name}} that Orca cannot use. Delete it in Slack app settings if it is there, then set up again.',
                 { name: props.botName }
               )}
             </SettingsNote>

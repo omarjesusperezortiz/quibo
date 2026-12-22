@@ -1,5 +1,6 @@
 import { app, safeStorage } from 'electron'
 import { guardedSafeStorage, safeStorageWithheldReason } from './safe-storage-availability'
+import { decryptOrOpenLegacy } from '../credentials/legacy-orca-safe-storage'
 import type {
   AsyncSecretProtectionAdapter,
   SecretSealing,
@@ -24,8 +25,11 @@ const darwinAsyncProtection: AsyncSecretProtectionAdapter = {
     if (cipher.length === 0) {
       throw new Error('secrets_unseal_failed')
     }
-    const opened = await guardedSafeStorage.decryptStringStrictAsync(cipher)
-    return opened.result
+    // A vault sealed before the Quibo rename opens with the old key; its next save re-seals it.
+    const opened = await decryptOrOpenLegacy(cipher, async () => {
+      return (await guardedSafeStorage.decryptStringStrictAsync(cipher)).result
+    })
+    return opened.plaintext
   }
 }
 
@@ -93,7 +97,7 @@ export function assessSecretProtection(): SecretProtectionAssessment {
       gap:
         readLinuxBackend() === 'basic_text'
           ? // Chromium may leave an installed secret service unselected on unrecognized tiling desktops.
-            `Quibo could not tell which keyring service this desktop uses${describeDesktop()}, so secrets are stored unencrypted — even if a secret service is already running. Start Quibo with --password-store=gnome-libsecret (or --password-store=kwallet6 on KDE) to name one.`
+            `Orca could not tell which keyring service this desktop uses${describeDesktop()}, so secrets are stored unencrypted — even if a secret service is already running. Start Orca with --password-store=gnome-libsecret (or --password-store=kwallet6 on KDE) to name one.`
           : 'The OS keyring is unavailable, so secrets are stored unencrypted. Install and unlock gnome-keyring or kwallet to seal them.'
     }
   }
@@ -101,7 +105,7 @@ export function assessSecretProtection(): SecretProtectionAssessment {
   return readLinuxBackend() === 'basic_text'
     ? {
         level: 'obfuscated',
-        gap: 'Secrets are obfuscated with a built-in key, not protected by the OS keyring. Install and unlock gnome-keyring or kwallet, then restart Quibo, to seal them properly.'
+        gap: 'Secrets are obfuscated with a built-in key, not protected by the OS keyring. Install and unlock gnome-keyring or kwallet, then restart Orca, to seal them properly.'
       }
     : { level: 'os', gap: null }
 }

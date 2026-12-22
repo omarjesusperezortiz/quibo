@@ -27094,6 +27094,7 @@ function date4(params) {
 }
 
 // src/packages/quibo-engine/src/contracts/claims.ts
+var CLAIM_HEARTBEAT_MS = 3e4;
 var CLAIM_LEASE_MS = 5 * 6e4;
 
 // src/packages/quibo-engine/src/contracts/errors.ts
@@ -27105,6 +27106,9 @@ var EngineError = class extends Error {
   }
   code;
 };
+
+// src/packages/quibo-engine/src/contracts/records.ts
+var STEP_KINDS = ["agent", "person", "check"];
 
 // src/packages/quibo-engine/src/contracts/workflows.ts
 var PINNED_OFFLINE_ESCALATION_MS = 30 * 6e4;
@@ -27143,15 +27147,133 @@ var inputSchema = external_exports.strictObject({
   version: external_exports.number().int().positive().optional()
 });
 
-// src/packages/quibo-engine/src/org-config/index.ts
+// src/packages/quibo-engine/src/workflows/rules.ts
+var MACHINE_OFFLINE_AFTER_MS = 3 * CLAIM_HEARTBEAT_MS;
+
+// src/packages/quibo-engine/src/workflows/index.ts
+var runnerRuleSchema = external_exports.discriminatedUnion("kind", [
+  external_exports.strictObject({ kind: external_exports.literal("local-only") }),
+  external_exports.strictObject({ kind: external_exports.literal("cloud-only") }),
+  external_exports.strictObject({ kind: external_exports.literal("any") }),
+  external_exports.strictObject({ kind: external_exports.literal("machine"), machineId: external_exports.string().min(1) })
+]);
+var nameSchema2 = external_exports.string().trim().min(1);
 var stepSchema = external_exports.strictObject({
-  id: nameSchema,
-  role: nameSchema,
-  gate: external_exports.boolean().default(false)
+  name: nameSchema2,
+  needsApproval: external_exports.boolean(),
+  kind: external_exports.enum(STEP_KINDS).optional(),
+  role: nameSchema2.optional(),
+  instructions: external_exports.string().optional(),
+  returnsTo: nameSchema2.optional(),
+  verdict: external_exports.literal(true).optional(),
+  passesOn: external_exports.literal("merge").optional(),
+  requires: external_exports.literal("merge").optional()
+}).refine((step) => step.kind !== "person" || !step.role || step.role === "owner", {
+  message: "A person step is decided by the owner"
+}).transform((step) => step.kind === "person" ? { ...step, needsApproval: true } : step);
+var sharedPersonStep = (steps) => steps.find(
+  (step) => step.kind === "person" && steps.some((other) => other !== step && other.name === step.name)
+)?.name;
+function githubProblem(steps) {
+  const merge2 = steps.findIndex(({ passesOn }) => passesOn);
+  for (const [index, step] of steps.entries()) {
+    const { name, kind, passesOn, requires } = step;
+    if (kind === "check" && (step.role || step.needsApproval)) {
+      return `Step ${name}: a check step has no role and no gate`;
+    }
+    if (kind === "check" && merge2 !== -1 && index > merge2) {
+      return `Step ${name}: a check step comes before the step that passes on the merge`;
+    }
+    if (passesOn && kind !== "person") {
+      return `Step ${name}: only a person step can pass on the merge`;
+    }
+    if (passesOn && index !== merge2) {
+      return `Step ${name}: only one step can pass on the merge`;
+    }
+    if (requires && (merge2 === -1 || index <= merge2)) {
+      return `Step ${name} requires a merge, but no earlier step passes on one`;
+    }
+  }
+  return void 0;
+}
+function stepProblem(steps) {
+  const problem = githubProblem(steps);
+  if (problem) {
+    return problem;
+  }
+  for (const [index, { name, kind, returnsTo, verdict }] of steps.entries()) {
+    if (verdict && kind !== "agent") {
+      return `Step ${name}: only a step with kind agent can give a verdict`;
+    }
+    if (!returnsTo) {
+      continue;
+    }
+    if (kind !== "person" && kind !== "check" && !verdict) {
+      return `Step ${name}: only a person step, a check or one with a verdict can return`;
+    }
+    const named = steps.flatMap((step, at) => step.name === returnsTo ? [at] : []);
+    if (named.length !== 1) {
+      return `Step ${name} returns to ${returnsTo}, which ${named.length ? "is the name of several steps" : "is not a step"}`;
+    }
+    if (named[0] >= index) {
+      return `Step ${name} returns to ${returnsTo}, which is not an earlier step`;
+    }
+    const { kind: target } = steps[named[0]];
+    if (target === "person" || target === "check") {
+      return `Step ${name} returns to ${returnsTo}, which is a ${target} step`;
+    }
+  }
+  return void 0;
+}
+var workflowSchema = external_exports.object({
+  name: nameSchema2,
+  steps: external_exports.array(stepSchema).refine((steps) => !sharedPersonStep(steps), {
+    message: "A person step needs a name no other step has"
+  }).superRefine((steps, issues) => {
+    const message = stepProblem(steps);
+    if (message) {
+      issues.addIssue({ code: "custom", message });
+    }
+  }),
+  runner: runnerRuleSchema,
+  requiredSecrets: external_exports.array(nameSchema2).transform((names) => [...new Set(names)]),
+  disabled: external_exports.boolean().optional()
 });
-var workflowSchema = external_exports.strictObject({
+
+// src/packages/quibo-engine/src/org-config/index.ts
+var stepSchema2 = external_exports.strictObject({
+  id: nameSchema,
+  kind: external_exports.enum(STEP_KINDS).optional(),
+  /** Required, except on a person step, which only the owner decides, and on a check. */
+  role: nameSchema.optional(),
+  gate: external_exports.boolean().default(false),
+  /** The earlier step to go back to when this one is rejected, reports FAIL or fails its check. */
+  returnsTo: nameSchema.optional(),
+  /** The agent has to end with a PASS or FAIL line. */
+  verdict: external_exports.literal(true).optional(),
+  /** On a person step: only a merge on GitHub passes it, or the owner when there is nothing to merge. */
+  passesOn: external_exports.literal("merge").optional(),
+  /** Skipped when the ticket had nothing to merge. */
+  requires: external_exports.literal("merge").optional()
+}).superRefine((step, issues) => {
+  const { kind, role } = step;
+  if (kind === "person" ? role && role !== "owner" : kind !== "check" && !role) {
+    const message = kind === "person" ? "A person step can only be for the owner" : "Required";
+    issues.addIssue({ code: "custom", path: ["role"], message });
+  }
+});
+var workflowSchema2 = external_exports.strictObject({
   name: nameSchema,
-  steps: external_exports.array(stepSchema).min(1),
+  steps: external_exports.array(stepSchema2).min(1).refine((steps) => !sharedPersonStep(steps.map(({ id, kind }) => ({ name: id, kind }))), {
+    message: "A person step needs an id no other step has"
+  }).superRefine((steps, issues) => {
+    const message = stepProblem(
+      steps.map(({ id, gate, ...step }) => ({ name: id, needsApproval: gate, ...step }))
+    );
+    if (message) {
+      issues.addIssue({ code: "custom", message });
+    }
+  }),
   /** The role that triages this workflow's failed runs; false turns triage off. */
   triage: external_exports.union([nameSchema, external_exports.literal(false)]).optional()
 });
@@ -27197,19 +27319,105 @@ async function readAll(dir, schema) {
 }
 async function loadConfigLayer(root) {
   const [workflows, rolePacks] = await Promise.all([
-    readAll(join(root, "workflows"), workflowSchema),
+    readAll(join(root, "workflows"), workflowSchema2),
     readAll(join(root, "roles"), rolePackSchema)
   ]);
   return { ...EMPTY, workflows, rolePacks };
 }
 function mergeWorkflow(base, over) {
   const kept = new Map(over.steps.map((step) => [step.id, step]));
-  for (const gate of base.steps.filter((step) => step.gate)) {
-    if (!kept.get(gate.id)?.gate) {
+  for (const gate of base.steps.filter((step) => step.gate && step.kind !== "person")) {
+    const over2 = kept.get(gate.id);
+    if (!over2?.gate && over2?.kind !== "person") {
       throw new EngineError("invalid", `Workflow ${base.name} cannot drop the ${gate.id} gate`);
     }
   }
+  requireSameMerge(base, over);
+  for (const [index, step] of base.steps.entries()) {
+    if (step.kind === "person" || step.kind === "check") {
+      requireWaitingStep(base, over, index, step.kind);
+    }
+    if (step.returnsTo || step.verdict) {
+      requireReturn(base, over, index);
+    }
+  }
   return over;
+}
+function requireSameMerge(base, over) {
+  const refuse = (problem) => {
+    throw new EngineError("invalid", `Workflow ${base.name} cannot ${problem}`);
+  };
+  for (const { id, passesOn, requires } of base.steps) {
+    const step = over.steps.find((other) => other.id === id);
+    if (step && (step.passesOn !== passesOn || step.requires !== requires)) {
+      refuse(`change whether ${id} passes on or requires the merge`);
+    }
+  }
+  const merge2 = over.steps.findIndex((step) => step.passesOn);
+  const added = over.steps[merge2];
+  if (added && !base.steps.some(({ id }) => id === added.id)) {
+    const gates = base.steps.filter((step) => step.kind === "person" || step.gate);
+    const passed = over.steps.slice(0, merge2).find(({ id }) => gates.some((gate) => gate.id === id));
+    if (passed) {
+      refuse(`add ${added.id}, which passes on the merge, after the approval ${passed.id}`);
+    }
+  }
+}
+function requireWaitingStep(base, over, index, kind) {
+  const { id } = base.steps[index];
+  const refuse = (problem) => {
+    throw new EngineError("invalid", `Workflow ${base.name} cannot ${problem}`);
+  };
+  const at = over.steps.findIndex((step) => step.id === id);
+  if (at === -1) {
+    refuse(`drop the ${kind} step ${id}`);
+  }
+  if (over.steps[at].kind !== kind) {
+    const other = over.steps[at].kind ?? "agent";
+    refuse(`turn the ${kind} step ${id} into ${other === "agent" ? "an" : "a"} ${other} step`);
+  }
+  const agents = (steps) => steps.filter((step) => step.kind !== "person").map((step) => step.id);
+  const after = agents(base.steps.slice(index + 1));
+  const early = agents(over.steps.slice(0, at)).find((step) => after.includes(step));
+  if (early) {
+    refuse(`move ${early} ahead of the ${kind} step ${id}`);
+  }
+  const before = agents(base.steps.slice(0, index));
+  const late = agents(over.steps.slice(at + 1)).find((step) => before.includes(step));
+  if (late) {
+    refuse(`move the ${kind} step ${id} ahead of ${late}`);
+  }
+}
+function requireReturn(base, over, index) {
+  const { id, returnsTo, verdict } = base.steps[index];
+  const refuse = (problem) => {
+    throw new EngineError("invalid", `Workflow ${base.name} cannot ${problem}`);
+  };
+  const step = over.steps.find((other) => other.id === id);
+  if (!step) {
+    return refuse(`drop the step ${id}`);
+  }
+  if (verdict && !step.verdict) {
+    refuse(`drop the verdict of ${id}`);
+  }
+  if (!returnsTo) {
+    return;
+  }
+  if (step.returnsTo !== returnsTo) {
+    refuse(`drop or change the return from ${id} to ${returnsTo}`);
+  }
+  for (const end of [id, returnsTo]) {
+    const sides = ({ steps }) => {
+      const at = steps.findIndex((other) => other.id === end);
+      return [steps.slice(0, at), steps.slice(at + 1)].map((side) => side.map((other) => other.id));
+    };
+    const [before, after] = sides(base);
+    const [nowBefore, nowAfter] = sides(over);
+    const moved = nowBefore.find((other) => after.includes(other)) ?? nowAfter.find((other) => before.includes(other));
+    if (moved) {
+      refuse(`move ${end} past ${moved}`);
+    }
+  }
 }
 function mergeRolePack(base, over) {
   const union2 = (a, b) => [.../* @__PURE__ */ new Set([...a, ...b])];
@@ -27243,7 +27451,21 @@ function mergeConfigLayers(...layers) {
 }
 async function loadMergedConfig(roots) {
   const dirs = [roots.org, roots.repo, roots.personal].filter((dir) => !!dir);
-  return mergeConfigLayers(...await Promise.all(dirs.map(loadConfigLayer)));
+  const config2 = mergeConfigLayers(...await Promise.all(dirs.map(loadConfigLayer)));
+  requireRolePacks(config2);
+  return config2;
+}
+function requireRolePacks({ workflows, rolePacks }) {
+  const known = new Set(rolePacks.map((pack) => pack.role));
+  for (const { name, steps } of workflows) {
+    const step = steps.find(({ kind, role }) => kind !== "person" && role && !known.has(role));
+    if (step) {
+      throw new EngineError(
+        "invalid",
+        `Workflow ${name}: step ${step.id} names the role ${step.role}, which has no role pack`
+      );
+    }
+  }
 }
 function workflowRegistry(config2) {
   const names = new Set(config2.workflows.map((workflow) => workflow.name));
@@ -27255,5 +27477,5 @@ export {
   mergeConfigLayers,
   rolePackSchema,
   workflowRegistry,
-  workflowSchema
+  workflowSchema2 as workflowSchema
 };

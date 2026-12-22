@@ -8,7 +8,8 @@ import {
   type Id,
   type Queryable
 } from '../contracts'
-import { forbid, requireRead, requireText, requireWrite } from '../tickets/access'
+import { forbid, requireMultiLine, requireRead, requireText, requireWrite } from '../tickets/access'
+import { goesBack, isPersonStep, refuseToMerge, TO_MERGE } from './step-rules'
 
 const FINISHED = ['stopping', 'done', 'cancelled']
 
@@ -19,6 +20,10 @@ type ApprovalRow = {
   requested_at: Date
   decision: Approval['decision']
   decided_by: string | null
+  approver: Approval['approver']
+  claim_number: number | null
+  note: string | null
+  round: number | null
 }
 
 function toApproval(row: ApprovalRow): Approval {
@@ -28,8 +33,40 @@ function toApproval(row: ApprovalRow): Approval {
     step: row.step,
     requestedAt: row.requested_at.toISOString(),
     decision: row.decision,
-    decidedBy: row.decided_by
+    decidedBy: row.decided_by,
+    approver: row.approver,
+    claimNumber: row.claim_number,
+    note: row.note,
+    round: row.round
   }
+}
+
+export const waitingReason = (step: string, approver: Approval['approver']): string =>
+  approver === 'owner'
+    ? `Waiting for the owner to approve ${step}`
+    : `Waiting for approval of ${step}`
+
+/** Why a ticket stopped or went back; without a note it says no more than that. */
+export function rejectedReason(step: string, note: string | null): string {
+  const line = note?.split('\n')[0].replaceAll('\t', ' ').slice(0, 200)
+  return line ? `${step} was rejected: ${line}` : `${step} was rejected`
+}
+
+const MAX_NOTE = 8_000
+
+function rejectionNote(decision: string, note: unknown): string | null {
+  if (note === undefined || note === null || note === '') {
+    return null
+  }
+  if (typeof note !== 'string' || note.length > MAX_NOTE) {
+    throw new EngineError('invalid', `The note must be text of at most ${MAX_NOTE} characters`)
+  }
+  const text = note.replace(/\r\n?/g, '\n').trim()
+  if (text && decision !== 'rejected') {
+    throw new EngineError('invalid', 'Only a rejection takes a note')
+  }
+  requireMultiLine(text, 'note')
+  return text || null
 }
 
 /** Locks the ticket, so approval changes and claims on it happen one at a time. */
@@ -52,12 +89,12 @@ async function requireOpenTicket(tx: Queryable, ticketId: Id): Promise<string> {
   return status
 }
 
-async function liveClaimMachine(tx: Queryable, ticketId: Id, now: Date): Promise<Id | null> {
-  const [claim] = await tx.query<{ machine_id: string }>(
-    'SELECT machine_id FROM claims WHERE ticket_id = $1 AND expires_at > $2',
+async function liveClaim(tx: Queryable, ticketId: Id, now: Date) {
+  const [claim] = await tx.query<{ machine_id: string; claim_number: number }>(
+    'SELECT machine_id, claim_number FROM claims WHERE ticket_id = $1 AND expires_at > $2',
     [ticketId, now]
   )
-  return claim?.machine_id ?? null
+  return claim
 }
 
 async function setStatus(
@@ -116,6 +153,8 @@ export function createApprovalService(context: EngineContext): ApprovalService {
       const rows = await context.db.query<ApprovalRow>(
         `SELECT * FROM approvals a
          WHERE ($1::text IS NULL OR a.ticket_id = $1)
+           -- Asked before there was a pull request; nobody can answer it any more.
+           AND NOT (a.decision = 'pending' AND EXISTS (${TO_MERGE}))
            AND ($2::text IS NULL OR EXISTS (SELECT 1 FROM claims c
              WHERE c.ticket_id = a.ticket_id AND c.machine_id = $2 AND c.expires_at > $3))
          ORDER BY a.requested_at, a.id`,
@@ -124,49 +163,65 @@ export function createApprovalService(context: EngineContext): ApprovalService {
       return rows.map(toApproval)
     },
 
-    async request(actor, ticketId, step) {
+    async request(actor, ticketId, step, approver = null, round) {
       requireText(step, 'step')
+      const asking = actor.kind === 'engine' ? (round ?? null) : null
       return context.db.transaction(async (tx) => {
         const now = context.clock.now()
         await requireWrite(tx, actor, ticketId, now)
         await requireOpenTicket(tx, ticketId)
-        const holder = await liveClaimMachine(tx, ticketId, now)
-        if (!holder) {
+        const claim = await liveClaim(tx, ticketId, now)
+        if (!claim) {
           throw new EngineError('claim-lost', 'Only a claimed ticket can wait for approval')
         }
-        if ((actor.kind === 'agent' || actor.kind === 'machine') && actor.machineId !== holder) {
+        if (
+          (actor.kind === 'agent' || actor.kind === 'machine') &&
+          actor.machineId !== claim.machine_id
+        ) {
           forbid('Another machine holds this ticket')
+        }
+        // Asked early by someone else, it could be approved before the run gets there.
+        if (actor.kind !== 'engine' && (await isPersonStep(tx, ticketId, step))) {
+          forbid(`Only the engine asks for ${step}, once the ticket gets there`)
         }
         const [pending] = await tx.query<ApprovalRow>(
           `SELECT * FROM approvals WHERE ticket_id = $1 AND step = $2 AND decision = 'pending'`,
           [ticketId, step]
         )
         if (pending) {
-          return toApproval(pending)
+          // This run asks now, so a restart must not take the request for an earlier run's.
+          const [taken] = await tx.query<ApprovalRow>(
+            `UPDATE approvals SET approver = coalesce(approver, $2), claim_number = $3,
+               round = coalesce($4, round)
+             WHERE id = $1 RETURNING *`,
+            [pending.id, approver, claim.claim_number, asking]
+          )
+          return toApproval(taken)
         }
         const [row] = await tx.query<ApprovalRow>(
-          `INSERT INTO approvals (id, ticket_id, step, requested_at)
-           VALUES ($1, $2, $3, $4) RETURNING *`,
-          [randomUUID(), ticketId, step, now]
+          `INSERT INTO approvals (id, ticket_id, step, requested_at, approver, claim_number, round)
+           VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+          [randomUUID(), ticketId, step, now, approver, claim.claim_number, asking]
         )
-        await setStatus(tx, ticketId, 'needs-approval', `Waiting for approval of ${step}`, now)
+        await setStatus(tx, ticketId, 'needs-approval', waitingReason(step, approver), now)
         await context.events.append(tx, {
           ticketId,
           author: actor,
           type: 'approval.requested',
-          data: { approvalId: row.id, step }
+          data: { approvalId: row.id, step, ...(approver ? { approver } : {}) }
         })
         return toApproval(row)
       })
     },
 
-    async decide(actor, approvalId, decision) {
+    async decide(actor, approvalId, decision, input) {
       if (actor.kind !== 'person' || !['owner', 'admin', 'member'].includes(actor.role)) {
         forbid('Only a person can approve or reject')
       }
       if (decision !== 'approved' && decision !== 'rejected') {
         throw new EngineError('invalid', 'The decision is approved or rejected')
       }
+      const note = rejectionNote(decision, input)
       return context.db.transaction(async (tx) => {
         const now = context.clock.now()
         const [found] = await tx.query<{ ticket_id: string }>(
@@ -178,11 +233,20 @@ export function createApprovalService(context: EngineContext): ApprovalService {
         }
         const ticketId = found.ticket_id
         const status = await requireOpenTicket(tx, ticketId)
+        // Read under the ticket's lock, which a request changing the rule also takes.
+        const [rule] = await tx.query<Pick<ApprovalRow, 'step' | 'approver'>>(
+          'SELECT step, approver FROM approvals WHERE id = $1',
+          [approvalId]
+        )
+        if (rule.approver === 'owner' && actor.role !== 'owner') {
+          forbid(`Only the owner can approve or reject ${rule.step}`)
+        }
+        await refuseToMerge(tx, approvalId, rule.step)
         const [row] = await tx.query<ApprovalRow>(
           `UPDATE approvals
-           SET decision = $2, decided_by = $3, decided_at = $4, decided_by_kind = $5
+           SET decision = $2, decided_by = $3, decided_at = $4, decided_by_kind = $5, note = $6
            WHERE id = $1 AND decision = 'pending' RETURNING *`,
-          [approvalId, decision, actor.memberId, now, actor.kind]
+          [approvalId, decision, actor.memberId, now, actor.kind, note]
         )
         if (!row) {
           throw new EngineError('invalid', 'This approval was already decided')
@@ -192,16 +256,23 @@ export function createApprovalService(context: EngineContext): ApprovalService {
           [ticketId]
         )
         if (decision === 'rejected') {
-          await setStatus(tx, ticketId, 'needs-owner', `${row.step} was rejected`, now)
+          const back = status === 'needs-approval' && (await goesBack(tx, ticketId, row.step))
+          const next = back ? 'needs-approval' : 'needs-owner'
+          await setStatus(tx, ticketId, next, rejectedReason(row.step, note), now)
         } else if (status === 'needs-approval' && others.length === 0) {
-          const running = await liveClaimMachine(tx, ticketId, now)
-          await setStatus(tx, ticketId, running ? 'running' : 'open', null, now)
+          if (row.approver === 'owner') {
+            // Not open: that starts the workflow over, and this approval would be asked again.
+            await setStatus(tx, ticketId, 'needs-approval', `${row.step} was approved`, now)
+          } else {
+            const running = await liveClaim(tx, ticketId, now)
+            await setStatus(tx, ticketId, running ? 'running' : 'open', null, now)
+          }
         }
         await context.events.append(tx, {
           ticketId,
           author: actor,
           type: 'approval.decided',
-          data: { approvalId, step: row.step, decision }
+          data: { approvalId, step: row.step, decision, ...(note ? { note } : {}) }
         })
         return toApproval(row)
       })

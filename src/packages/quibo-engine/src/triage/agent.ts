@@ -1,7 +1,6 @@
-import { tmpdir } from 'node:os'
-import { runProcess } from '@orca/process-host'
 import { z } from 'zod'
-import type { EngineContext, TriageAgent } from '../contracts'
+import { TriageFailedError, type EngineContext, type TriageAgent } from '../contracts'
+import { HeadlessFailedError, askHeadlessClaude, parseSaidJson } from './headless-claude'
 import { triageOptions } from './options'
 
 const text = z.string().trim().min(1).max(4000)
@@ -11,11 +10,6 @@ const verdict = z.object({
   fix: text.optional(),
   leadMessage: z.string().trim().min(1).max(500).optional()
 })
-const output = z.object({
-  is_error: z.boolean().optional(),
-  result: z.string(),
-  total_cost_usd: z.number().nonnegative().optional()
-})
 
 const SYSTEM = `You triage one failed run of a software task queue. The engine already put the
 ticket in Needs you. You cannot run anything: you only answer, and the engine acts on your answer.
@@ -24,52 +18,35 @@ You may choose only one of:
 - "retry": run the ticket again; "fix" says, in one or two sentences, what the next run must do differently.
 - "requeue": run it again unchanged, for a transient failure.
 - "diagnose": a person must decide; "leadMessage" is one concise line for the org lead.
+When "mayRequeue" is false, only "diagnose" is possible. Never answer a question meant for a person.
 Never propose merging, deploying, approving a gate or touching production.
 Reply with only this JSON: {"action": "...", "diagnosis": "...", "fix": "...", "leadMessage": "..."}`
 
-/** Claude Code, headless, with no tools, plugins, hooks or MCP servers, and a spend cap. */
 function createClaudeTriage(options: z.infer<typeof triageOptions>): TriageAgent {
   return {
     async triage(brief, signal) {
       const { guidance, model = options.model, ...facts } = brief
-      const result = await runProcess({
-        program: options.command,
-        args: [
-          '--print',
-          '--safe-mode',
-          '--strict-mcp-config',
-          '--no-session-persistence',
-          '--tools',
-          '',
-          '--output-format',
-          'json',
-          '--max-budget-usd',
-          String(options.maxCostPerRun),
-          '--system-prompt',
-          `${SYSTEM}\n\nYour organisation's triage guidance:\n${guidance}`,
-          ...(model ? ['--model', model] : [])
-        ],
-        cwd: tmpdir(),
+      const { said, cost } = await askHeadlessClaude({
+        name: 'triage',
+        command: options.command,
+        system: `${SYSTEM}\n\nYour organisation's triage guidance:\n${guidance}`,
         input: JSON.stringify(facts),
-        signal,
+        maxCost: options.maxCostPerRun,
+        model,
         timeoutMs: options.timeoutMs,
-        maxOutputBytes: 1024 * 1024,
-        killOnOutputLimit: true
+        signal
+      }).catch((error: unknown) => {
+        throw error instanceof HeadlessFailedError
+          ? new TriageFailedError(error.message, error.cost ?? 0)
+          : error
       })
-      if (result.code !== 0 || result.timedOut || result.outputTruncated) {
-        throw new Error(`The triage process did not finish (exit ${result.code})`)
-      }
-      const reply = output.parse(JSON.parse(result.stdout))
-      if (reply.is_error) {
-        throw new Error(`The triage run failed: ${reply.result.slice(0, 500)}`)
-      }
-      // Models often fence their JSON, so take the outermost object.
-      const said = reply.result
-      return {
-        verdict: verdict.parse(
-          JSON.parse(said.slice(said.indexOf('{'), said.lastIndexOf('}') + 1))
-        ),
-        cost: reply.total_cost_usd ?? 0
+      try {
+        return { verdict: parseSaidJson(said, verdict), cost: cost ?? 0 }
+      } catch {
+        throw new TriageFailedError(
+          `Triage gave no usable verdict: ${said.slice(0, 500)}`,
+          cost ?? 0
+        )
       }
     }
   }

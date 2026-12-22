@@ -9,7 +9,9 @@ import { chromium } from 'playwright-core'
 import { describeCdpError } from '../../../config/scripts/quibo-cdp-smoke.mjs'
 import { waitUntilReady } from '../../../config/scripts/quibo-cdp-smoke-ready.mjs'
 import { waitForPageTarget } from '../../../config/scripts/quibo-cdp-smoke-targets.mjs'
+import { stopWatchingAnnouncements, watchAnnouncements } from './announcements.mjs'
 import { CHECKS } from './checks.mjs'
+import { describeOpenDialog, findOpenDialog } from './dialogs.mjs'
 import { openSidebar } from './shell-state.mjs'
 
 const USAGE = `Usage: pnpm smoke:real-app [--port 9229] [--app <path to Quibo.app>] [--out-dir <dir>]
@@ -106,14 +108,29 @@ function countRepeats(messages) {
   return [...counts].map(([message, count]) => (count > 1 ? `${message} (×${count})` : message))
 }
 
+async function attemptCheck(check, context) {
+  try {
+    return await check.run(context)
+  } catch (error) {
+    return { status: 'fail', detail: error.message }
+  }
+}
+
+async function runNamingDialog(check, context) {
+  const result = await attemptCheck(check, context)
+  if (result.status !== 'fail') {
+    return result
+  }
+  const dialog = await findOpenDialog(context.page)
+  const blocked = dialog && describeOpenDialog(dialog)
+  return !blocked || result.detail === blocked
+    ? result
+    : { ...result, detail: `${blocked}; ${result.detail}` }
+}
+
 async function runCheck(check, context) {
   const startedAt = Date.now()
-  let result
-  try {
-    result = await check.run(context)
-  } catch (error) {
-    result = { status: 'fail', detail: error.message }
-  }
+  let result = await runNamingDialog(check, context)
   const { errors, pageStartedAt } = context
   const own = errors.filter(
     ({ at }) =>
@@ -145,6 +162,7 @@ async function runChecks(browser, options) {
   }
   const { session, errors } = await watchErrors(page)
   const pageStartedAt = await page.evaluate(() => performance.timeOrigin)
+  await watchAnnouncements(page)
   const restore = await openSidebar(page, timeoutMs)
   const checks = []
   try {
@@ -160,6 +178,7 @@ async function runChecks(browser, options) {
       }
     }
   } finally {
+    await stopWatchingAnnouncements(page)
     await restore()
   }
   return { app, checks }

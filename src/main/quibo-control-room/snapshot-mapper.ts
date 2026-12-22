@@ -7,6 +7,7 @@ import type {
   QuiboOrgSummary,
   QuiboProjectSummary
 } from '../../shared/quibo/control-room-types'
+import { countEngineAgents } from '../../shared/quibo/waiting-agents'
 import type {
   RawEngineApproval,
   RawEngineClaim,
@@ -53,6 +54,7 @@ export function mapOnlineSnapshot(input: {
   rawClaims: RawEngineClaim[]
   rawMachines: RawEngineMachine[]
   rawProjects: RawEngineProject[]
+  unread: string[]
   syncedAt: string
 }): QuiboOrgSnapshot {
   const canDecide = input.actorKind === 'person'
@@ -67,7 +69,9 @@ export function mapOnlineSnapshot(input: {
       status: t.status,
       reason: t.reason ?? null,
       workflowName: t.workflowName ?? null,
-      updatedAt: t.updatedAt
+      createdAt: t.createdAt ?? undefined,
+      updatedAt: t.updatedAt,
+      facts: t.facts ?? null
     }))
 
   const ticketById = new Map(tickets.map((t) => [t.id, t] as const))
@@ -83,7 +87,11 @@ export function mapOnlineSnapshot(input: {
         cardId: ticket?.cardId ?? a.ticketId,
         ticketTitle: ticket?.title ?? 'Pending approval',
         kind: a.kind ?? 'approval',
-        summary: a.summary || ticket?.reason || 'Waiting for your review',
+        summary:
+          a.approver === 'owner'
+            ? (ticket?.status === 'needs-approval' && ticket.reason) ||
+              `Waiting for the owner to approve ${a.step ?? 'this step'}`
+            : a.summary || ticket?.reason || 'Waiting for your review',
         createdAt: a.createdAt ?? input.syncedAt,
         status: a.decision ?? 'pending',
         canDecide
@@ -110,9 +118,12 @@ export function mapOnlineSnapshot(input: {
   const machines: QuiboMachineSummary[] = input.rawMachines.map((m) => ({
     id: m.id,
     name: m.name,
+    kind: m.kind === 'computer' || m.kind === 'cloud' ? m.kind : null,
     runAgents: Boolean(m.runAgents),
     lastSeenAt: m.lastSeenAt ?? null,
-    online: Boolean(m.lastSeenAt && now - Date.parse(m.lastSeenAt) < OFFLINE_MACHINE_MS)
+    online: Boolean(m.lastSeenAt && now - Date.parse(m.lastSeenAt) < OFFLINE_MACHINE_MS),
+    maxConcurrent: m.maxConcurrent ?? null,
+    blockedReason: m.blockedReason ?? null
   }))
 
   const projects: QuiboProjectSummary[] = []
@@ -124,7 +135,7 @@ export function mapOnlineSnapshot(input: {
 
   const needsHumanCount = tickets.filter((t) => NEEDS_HUMAN_STATUSES.has(t.status)).length
   const openTasksCount = tickets.filter((t) => !DONE_STATUSES.has(t.status)).length
-  const runningTicketsCount = tickets.filter((t) => t.status === 'running').length
+  const agents = countEngineAgents(tickets, claims)
 
   const summary: QuiboOrgSummary = {
     id: input.org.id,
@@ -135,7 +146,8 @@ export function mapOnlineSnapshot(input: {
     needsYouCount: Math.max(approvals.length, needsHumanCount),
     needsYouMarker: needsYouMarker(input.rawTickets, input.rawApprovals),
     openTasksCount,
-    runningAgentsCount: Math.max(claims.length, runningTicketsCount),
+    runningAgentsCount: agents.running,
+    waitingAgentsCount: agents.waiting,
     error: null
   }
 
@@ -152,6 +164,7 @@ export function mapOnlineSnapshot(input: {
     claims,
     machines,
     projects,
+    unread: input.unread,
     syncedAt: input.syncedAt
   }
 }

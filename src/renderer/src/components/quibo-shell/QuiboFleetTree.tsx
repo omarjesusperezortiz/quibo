@@ -2,19 +2,31 @@ import type React from 'react'
 import { useState } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
+import type { QuiboCloudSession } from '../../../../shared/quibo/cloud-session'
+import { claimWaits, waitsForPerson } from '../../../../shared/quibo/waiting-agents'
+import { QuiboAgentPlaceBadge } from './QuiboAgentPlaceBadge'
+import { QuiboAgentWaitingBadge } from './QuiboAgentWaitingBadge'
+import { QuiboCloudSessionList } from './QuiboCloudSessionList'
 import {
   computerDotClass,
   computerEngineLabel,
   computerEngineState
 } from './quibo-computer-connection'
-import { ALL_MACHINES_ID, type QuiboMachineOverview } from './quibo-shell-types'
+import {
+  ALL_MACHINES_ID,
+  type QuiboComputerOption,
+  type QuiboMachineOverview
+} from './quibo-shell-types'
 import { formatComputerName } from './QuiboTopBar'
+import type { QuiboCloudSessionsByComputer } from './use-quibo-cloud-sessions'
 
 export type FleetSessionEntry = {
   id: string
   label: string
   active: boolean
   live: boolean
+  /** Its ticket's agent waits for a person. */
+  waiting?: boolean
 }
 
 type QuiboFleetTreeProps = {
@@ -22,9 +34,12 @@ type QuiboFleetTreeProps = {
   activeHostId: string
   activeOrgName: string | null
   sessionTabs: readonly FleetSessionEntry[]
+  cloudSessions: QuiboCloudSessionsByComputer
   onSelectComputer: (hostId: string) => void
   onSelectOrg: (orgName: string) => void
   onSelectSession: (sessionId: string) => void
+  onOpenCloudSession: (session: QuiboCloudSession) => void
+  onTeleport: (session: QuiboCloudSession, computer: QuiboComputerOption) => void
 }
 
 function ticketGlyph(status: string): { symbol: string; tone: string } {
@@ -34,7 +49,7 @@ function ticketGlyph(status: string): { symbol: string; tone: string } {
   if (status === 'running' || status === 'stopping') {
     return { symbol: '○', tone: 'text-[#34d399]' }
   }
-  if (status === 'needs-approval' || status === 'needs-owner') {
+  if (waitsForPerson(status)) {
     return { symbol: '○', tone: 'text-[#fbbf24]' }
   }
   if (status === 'failed' || status === 'blocked') {
@@ -48,9 +63,12 @@ export function QuiboFleetTree({
   activeHostId,
   activeOrgName,
   sessionTabs,
+  cloudSessions,
   onSelectComputer,
   onSelectOrg,
-  onSelectSession
+  onSelectSession,
+  onOpenCloudSession,
+  onTeleport
 }: QuiboFleetTreeProps): React.JSX.Element {
   const t = useTranslate()
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
@@ -87,6 +105,7 @@ export function QuiboFleetTree({
             .filter((ticket) => ticket.status !== 'cancelled')
             .slice(0, 10)
           const claims = entry.snapshot?.claims ?? []
+          const machineCloudSessions = cloudSessions[entry.computer.id] ?? []
           const engineState = computerEngineState(
             entry.computer.connection,
             entry.health?.engineOnline ?? false,
@@ -141,13 +160,31 @@ export function QuiboFleetTree({
                               : 'text-[#a1a1aa] hover:bg-[#18181c] hover:text-[#ececef]'
                           }`}
                         >
-                          <span className={tab.live ? 'text-[#34d399]' : 'text-[#f87171]'}>
+                          <span
+                            className={
+                              !tab.live
+                                ? 'text-[#f87171]'
+                                : tab.waiting
+                                  ? 'text-[#fbbf24]'
+                                  : 'text-[#34d399]'
+                            }
+                          >
                             {tab.live ? '○' : '×'}
                           </span>
-                          <span className="truncate">{tab.label}</span>
+                          <span className="min-w-0 flex-1 truncate">{tab.label}</span>
+                          {tab.waiting ? <QuiboAgentWaitingBadge /> : null}
+                          <QuiboAgentPlaceBadge place="local" />
                         </button>
                       ))}
                     </div>
+                  ) : null}
+
+                  {machineCloudSessions.length > 0 ? (
+                    <QuiboCloudSessionList
+                      sessions={machineCloudSessions}
+                      onOpen={onOpenCloudSession}
+                      onTeleport={(session) => onTeleport(session, entry.computer)}
+                    />
                   ) : null}
 
                   {entry.orgs.map((org) => {
@@ -192,13 +229,22 @@ export function QuiboFleetTree({
                             {claims.map((claim) => (
                               <div
                                 key={claim.ticketId}
+                                title={`${claim.cardId} · ${claim.role ?? claim.machineName}`}
                                 className="flex items-center gap-1.5 px-1 py-0.5 text-[#d4d4dc]"
                               >
-                                <span className="text-[#34d399]">○</span>
+                                <span
+                                  className={
+                                    claimWaits(claim.status) ? 'text-[#fbbf24]' : 'text-[#34d399]'
+                                  }
+                                >
+                                  ○
+                                </span>
                                 <span className="text-[#7db4fb]">◆</span>
-                                <span className="truncate">
+                                <span className="min-w-0 flex-1 truncate">
                                   {claim.cardId} · {claim.role ?? claim.machineName}
                                 </span>
+                                {claimWaits(claim.status) ? <QuiboAgentWaitingBadge /> : null}
+                                <QuiboAgentPlaceBadge place="local" />
                               </div>
                             ))}
                             {visibleTickets.map((ticket) => {

@@ -10,7 +10,7 @@ import {
 import { withTimeout } from '../../../../../shared/concurrency/promise-timeout-fallback'
 import type { RelayDeviceBinding } from '../../../mobile-cloud-relay/pairing/relay-revoke-outbox'
 import type { DeviceRegistry } from './device-registry'
-import { isExpiredPairingOffer } from './device-entry'
+import { isExpiredPairingOffer, type AccountPhone } from './device-entry'
 import { hasPendingMobileOfferRequiringRotation } from './pairing-offer-expiry'
 import type { PairingOfferPrerequisites } from './pairing-offer-prerequisites'
 import {
@@ -31,6 +31,8 @@ export type AutomaticMobilePairingArgs = {
   offerTtlMs?: number
   createdByDeviceId?: string
   reach: RuntimePairingReach
+  /** For the phone that asked with this sign-in: a new offer that leaves every other one as it is. */
+  accountPhone?: AccountPhone
 }
 
 export type AutomaticMobilePairingHost = {
@@ -51,6 +53,7 @@ export type AutomaticMobilePairingHost = {
     createdByDeviceId?: string
     reach?: RuntimePairingReach
     deviceId?: string
+    accountPhone?: AccountPhone
   }) =>
     | PairingOfferUnavailable
     | {
@@ -75,7 +78,7 @@ function relayMintFailed(relayFailure: MobileRelayMintFailure): PairingOfferUnav
     available: false,
     reason: 'relay_mint_failed',
     guidance:
-      'Quibo Relay could not create a pairing invite. Use LAN (Tailscale or same Wi‑Fi) or retry Relay.',
+      'Orca Relay could not create a pairing invite. Use LAN (Tailscale or same Wi‑Fi) or retry Relay.',
     relayFailure
   }
 }
@@ -102,16 +105,20 @@ export async function mintAutomaticMobilePairingOffer(
     return prerequisites
   }
   const registry = prerequisites.deviceRegistry
-  const pending = registry.getPendingDevice('mobile', args.offerTtlMs, [], args.createdByDeviceId)
-  const switchingPendingPolicy = hasPendingMobileOfferRequiringRotation(
-    registry.listPendingDevices('mobile', args.createdByDeviceId),
-    {
-      connectionMode: 'automatic',
-      hasReusablePending: pending != null,
-      reach: args.reach,
-      createdByDeviceId: args.createdByDeviceId
-    }
-  )
+  const pending = args.accountPhone
+    ? null
+    : registry.getPendingDevice('mobile', args.offerTtlMs, [], args.createdByDeviceId)
+  const switchingPendingPolicy =
+    !args.accountPhone &&
+    hasPendingMobileOfferRequiringRotation(
+      registry.listPendingDevices('mobile', args.createdByDeviceId),
+      {
+        connectionMode: 'automatic',
+        hasReusablePending: pending != null,
+        reach: args.reach,
+        createdByDeviceId: args.createdByDeviceId
+      }
+    )
   // Unbound legacy automatic rows cannot be re-shown.
   const needsRotation = Boolean(
     args.rotate || switchingPendingPolicy || (pending != null && pending.relayBinding === undefined)
@@ -129,7 +136,7 @@ export async function mintAutomaticMobilePairingOffer(
     return relayMintFailed({
       code: 'relay_provider_unavailable',
       stage: 'provider_missing',
-      message: 'Quibo Relay is not available on this host'
+      message: 'Orca Relay is not available on this host'
     })
   }
   // Mint the Relay invite before writing to orca-devices.json so failed/aborted mints leave no pending rows.

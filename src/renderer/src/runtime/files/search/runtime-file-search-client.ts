@@ -20,6 +20,7 @@ import {
 } from './runtime-file-search-bounds'
 import {
   hasCachedLegacyQuickOpenInventory,
+  invalidateLegacyQuickOpenInventory,
   searchLegacyQuickOpenInventory,
   validateLegacyQuickOpenRecentCandidates
 } from './runtime-legacy-quick-open-inventory'
@@ -30,7 +31,7 @@ import { translate } from '@/i18n/i18n'
 function quickOpenRemoteUpdateRequiredMessage(): string {
   return translate(
     'auto.runtime.errors.quickOpenUpdateRequired',
-    'Quick Open search requires a newer paired Quibo host. Update the remote host and reconnect.'
+    'Quick Open search requires a newer paired Orca host. Update the remote host and reconnect.'
   )
 }
 
@@ -179,6 +180,7 @@ export async function searchRuntimeFilePaths(
     excludePaths?: string[]
     requestToken?: string
     signal?: AbortSignal
+    refresh?: boolean
   }
 ): Promise<{ files: string[]; truncated: boolean }> {
   const target = context.target
@@ -225,11 +227,15 @@ export async function searchRuntimeFilePaths(
       throw error
     }
   }
-  if (
-    args.includeIgnored !== false &&
-    !args.followSymlinks &&
-    hasCachedLegacyQuickOpenInventory(target, worktreeSelector, context.worktreePath)
-  ) {
+  const hadCachedLegacyInventory = hasCachedLegacyQuickOpenInventory(
+    target,
+    worktreeSelector,
+    context.worktreePath
+  )
+  if (args.refresh) {
+    invalidateLegacyQuickOpenInventory(target, worktreeSelector, context.worktreePath)
+  }
+  if (args.includeIgnored !== false && !args.followSymlinks && hadCachedLegacyInventory) {
     return searchLegacy()
   }
   let result: RuntimeFileListResult

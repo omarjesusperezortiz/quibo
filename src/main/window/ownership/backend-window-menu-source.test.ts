@@ -7,6 +7,12 @@ import type { BrowserWindow } from 'electron'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BackendPortRpc, type BackendPort } from '../../../shared/backend/backend-port-rpc'
 import {
+  BACKEND_RUNTIME_CONTROL_INVOKE_METHOD,
+  BACKEND_RUNTIME_CONTROL_NOTIFY_METHOD,
+  BackendRuntimeControlInvokeParamsSchema,
+  BackendRuntimeControlNotifyParamsSchema
+} from '../../../shared/backend/backend-control-lane'
+import {
   BACKEND_RUNTIME_CORE_IPC_HOST_METHOD,
   BACKEND_RUNTIME_CORE_IPC_INVOKE_METHOD,
   BACKEND_RUNTIME_CORE_IPC_NOTIFY_METHOD,
@@ -218,8 +224,14 @@ function attachBackend(args: {
       if (method === BACKEND_RUNTIME_CORE_IPC_INVOKE_METHOD) {
         return coreIpc.invoke(BackendRuntimeCoreIpcInvokeParamsSchema.parse(params), signal)
       }
+      if (method === BACKEND_RUNTIME_CONTROL_INVOKE_METHOD) {
+        return coreIpc.invoke(BackendRuntimeControlInvokeParamsSchema.parse(params), signal)
+      }
       if (method === BACKEND_RUNTIME_CORE_IPC_NOTIFY_METHOD) {
         coreIpc.notify(BackendRuntimeCoreIpcNotifyParamsSchema.parse(params))
+      }
+      if (method === BACKEND_RUNTIME_CONTROL_NOTIFY_METHOD) {
+        coreIpc.notify(BackendRuntimeControlNotifyParamsSchema.parse(params))
       }
       return null
     },
@@ -376,7 +388,7 @@ describe('backend-mode Window menu, localized labels, live OS titles, and restar
       peer1.runtime.noteWindowLayoutSubscriptionOpened(secKey)
 
       await vi.waitFor(() => {
-        expect(secWin.title).toBe('Alpha Repo — Quibo')
+        expect(secWin.title).toBe('Alpha Repo — Orca')
         expect(buildWindowMenuState().secondaryWindows).toEqual([
           expect.objectContaining({ windowKey: secKey, label: 'Alpha Repo' })
         ])
@@ -384,21 +396,21 @@ describe('backend-mode Window menu, localized labels, live OS titles, and restar
 
       const ws1 = workspaceIdentityOf(LOCAL_EXECUTION_HOST_ID, 'folder::r1')
       notifyWindowTitleAgentStatusEvent({ paneKey: 'pane-1', state: 'working' }, ws1)
-      expect(secWin.title).toBe('◌ Alpha Repo — Quibo')
+      expect(secWin.title).toBe('◌ Alpha Repo — Orca')
       notifyWindowTitleAgentStatusEvent({ paneKey: 'pane-1', state: 'done' }, ws1)
-      expect(secWin.title).toBe('Alpha Repo — Quibo')
+      expect(secWin.title).toBe('Alpha Repo — Orca')
       await bridge.handleAction({
         type: 'titles',
         titles: { [secKey]: 'Alpha Repo' },
         needsYou: [{ key: 'bot-needs-you/bot-1', ws: ws1 }]
       })
-      expect(secWin.title).toBe('● Alpha Repo — Quibo')
+      expect(secWin.title).toBe('● Alpha Repo — Orca')
       await bridge.handleAction({
         type: 'titles',
         titles: { [secKey]: 'Alpha Repo' },
         needsYou: []
       })
-      expect(secWin.title).toBe('Alpha Repo — Quibo')
+      expect(secWin.title).toBe('Alpha Repo — Orca')
       appWindowList.setWindowPayload(secKey, {
         v: WINDOW_OWNERSHIP_PAYLOAD_VERSION,
         claims: [{ kind: 'workspace', ...wsRef }],
@@ -469,7 +481,7 @@ describe('backend-mode Window menu, localized labels, live OS titles, and restar
       visibility.connectionChanged(true, true)
       bridge.onBackendConnectionChanged(true, 'inc-2')
       await vi.waitFor(() => {
-        expect(secWin.title).toBe('Renamed After Restart — Quibo')
+        expect(secWin.title).toBe('Renamed After Restart — Orca')
         expect(buildWindowMenuState().secondaryWindows[0]?.label).toBe('Renamed After Restart')
       })
 

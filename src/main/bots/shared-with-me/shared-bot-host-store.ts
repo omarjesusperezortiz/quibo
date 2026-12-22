@@ -93,6 +93,8 @@ const SharedBotHostEntry = lazyZodSchema(() =>
     // When Accept on this computer put its row in the sidebar: it sorts there as a bot made then.
     // Absent on a share accepted before, or on another device, which keeps its old order.
     placedAt: z.number().int().nonnegative().optional(),
+    // Viewer-local sidebar order for this shared agent, kept on this computer instead of the owner's host.
+    sidebarOrder: z.number().int().nonnegative().optional(),
     // The home an older build kept on this computer; removed at startup (shared-bot-home-cleanup.ts).
     homeWorkspaceId: Text.optional(),
     status: KeptStatus.optional(),
@@ -311,7 +313,7 @@ export class SharedBotHostStore {
     this.kept = anyRemoved ? { ...this.kept, shares: unread } : this.kept
     const puts = (changes.put ?? []).filter((entry) => !this.hasUnread(entry.shareId))
     if (puts.length !== (changes.put?.length ?? 0)) {
-      console.warn('[shared-agents] not keeping a second entry for a share this Quibo cannot read')
+      console.warn('[shared-agents] not keeping a second entry for a share this Orca cannot read')
     }
     puts.forEach((entry) => {
       this.removed.delete(entry.environmentId)
@@ -361,7 +363,7 @@ export class SharedBotHostStore {
   private write(entries: SharedBotHostEntry[]): void {
     // Memory follows only what the file keeps: an unsaved entry would pair with keys nothing keeps.
     if (this.unreadable) {
-      console.warn('[shared-agents] not saving shared agents over a file this Quibo cannot read')
+      console.warn('[shared-agents] not saving shared agents over a file this Orca cannot read')
       return
     }
     this.entries = entries

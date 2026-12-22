@@ -126,7 +126,7 @@ function setSettings(patch: Partial<GlobalSettings>): void {
   useAppStore.setState({
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only the bot settings are read.
     settings: { ...patch } as GlobalSettings,
-    updateSettings: async (next: Partial<GlobalSettings>) => {
+    updateSettingsOrThrow: async (next: Partial<GlobalSettings>) => {
       useAppStore.setState((state) => ({ settings: { ...state.settings!, ...next } }))
     }
   })
@@ -141,7 +141,7 @@ afterEach(() => {
 })
 
 describe('the Share dialog', () => {
-  it('adds Quibo people only: no Slack or GitHub people, search or link marks', async () => {
+  it('adds Orca people only: no Slack or GitHub people, search or link marks', async () => {
     await open()
     expect(field().getAttribute('placeholder')).toBe('Email or Quibo account')
     expect(screen.queryByText('Sam Slack')).toBeNull()

@@ -1,8 +1,9 @@
+import { BOT_SIDE_CHAT_NOTICE_SENDER } from '../../../../../shared/orchestration/mailbox/background-wake-sender'
 import type { WorkerSettings } from '../../../../../shared/orchestration/workers/worker-settings'
 import { OrchestrationError } from '../../orchestration-error'
 import { BOT_ITEM_MAIL_SENDER } from '../../../../../shared/bots/bot-item-mail-sender'
 
-export const BOT_SIDE_CHAT_NOTICE_SENDER = 'orca:side-chat'
+export { BOT_SIDE_CHAT_NOTICE_SENDER }
 
 export type OrcaAuthoredMail = 'item-mail' | 'bot-request' | 'side-chat-notice'
 
@@ -20,7 +21,7 @@ export function callerMailProvenance(msg: {
     orcaAuthored !== 'side-chat-notice' &&
     (from === BOT_ITEM_MAIL_SENDER || from === BOT_SIDE_CHAT_NOTICE_SENDER)
   ) {
-    throw new OrchestrationError('invalid_argument', `${from} is Quibo's own sender.`)
+    throw new OrchestrationError('invalid_argument', `${from} is Orca's own sender.`)
   }
   if (!payload) {
     return payload

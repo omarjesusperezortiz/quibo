@@ -36,6 +36,8 @@ import {
   normalizeSettingsSearchQuery,
   type SettingsSearchEntry
 } from '../search/settings-search'
+import { SidebarSectionsSetting } from './SidebarSectionsSetting'
+import { AppRailExperimentalSetting } from '../../app-rail/AppRailExperimentalSetting'
 import { appStoreActions } from '@/store/actions'
 import { MOBILE_ENTRY_POINTS_ENABLED } from '../../../../../shared/mobile-entry-points'
 
@@ -139,6 +141,18 @@ export function AppearanceWindowSidebarSection({
       >
         <LeftSidebarAppearanceSetting settings={settings} updateSettings={updateSettings} />
       </SearchableSetting>
+
+      <SidebarSectionsSetting
+        settings={settings}
+        updateSettings={updateSettings}
+        forceVisible={forceVisiblePrimary}
+      />
+
+      <AppRailExperimentalSetting
+        settings={settings}
+        updateSettings={updateSettings}
+        forceVisible={forceVisiblePrimary}
+      />
 
       {worktreeCardStyleEntry ? (
         <WorktreeCardStyleSetting
@@ -301,7 +315,7 @@ export function AppearanceWindowSidebarSection({
                 <SearchableSetting
                   title={t(
                     'auto.components.settings.AppearancePane.d2b4ddbea0',
-                    'Show Quibo Mobile button'
+                    'Show Orca Mobile button'
                   )}
                   description={sidebarEntries[2]?.description}
                   keywords={sidebarEntries[2]?.keywords}
@@ -309,12 +323,12 @@ export function AppearanceWindowSidebarSection({
                   <SettingsSwitchRow
                     label={t(
                       'auto.components.settings.AppearancePane.d2b4ddbea0',
-                      'Show Quibo Mobile button'
+                      'Show Orca Mobile button'
                     )}
                     // Explain the remaining Toolbox route so hiding the shortcut cannot imply feature removal.
                     description={t(
                       'auto.components.settings.AppearancePane.61d842eca0',
-                      'Quibo Mobile stays in Toolbox when hidden from the sidebar.'
+                      'Orca Mobile stays in Toolbox when hidden from the sidebar.'
                     )}
                     checked={settings.showMobileButton === true}
                     onChange={() =>

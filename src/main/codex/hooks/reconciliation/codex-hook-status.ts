@@ -4,7 +4,11 @@ import type {
   AgentHookInstallStatus
 } from '../../../../shared/agent-hook-listener/configuration/agent-hook-types'
 
-import { readHooksJson } from '../../../agent-hooks/installation/configuration/hooks-json-read'
+import {
+  readHooksJson,
+  hooksJsonErrorStatus,
+  readHooksJsonWithRaw
+} from '../../../agent-hooks/installation/configuration/hooks-json-read'
 import {
   assertLoadableHookTrustConfig,
   isCodexConfigTomlRefusedError,
@@ -39,12 +43,15 @@ import {
 } from './codex-real-home-hooks-json'
 
 /** Default to the next native pane's home, or ~/.codex outside the app. */
-export function readCurrentCodexHookStatus(runtimeHomePath?: string): AgentHookInstallStatus {
+export function readCurrentCodexHookStatus(
+  runtimeHomePath?: string,
+  repairedHome?: ReturnType<typeof resolveCodexHookStatusHome>
+): AgentHookInstallStatus {
   const answer = readKnownCodexHookAnswer()
   if (runtimeHomePath !== undefined) {
     return readCodexHookHomeStatus(runtimeHomePath, answer)
   }
-  const home = resolveCodexHookStatusHome()
+  const home = repairedHome ?? resolveCodexHookStatusHome()
   if (home.kind === 'unknown') {
     return {
       agent: 'codex',
@@ -76,7 +83,8 @@ function readRealHomeCodexHookStatus(answer: CodexHookAnswer | null): AgentHookI
       state: 'error',
       configPath: home.hooksJsonPath,
       managedHooksPresent: false,
-      detail: problem
+      detail: problem.detail,
+      failureKind: problem.unparsable ? 'parse' : 'read'
     }
   }
   const status = readHomeStatus(home, answer)
@@ -98,9 +106,9 @@ function readHomeStatus(
     managedHooksPresent: boolean,
     detail: string | null
   ): AgentHookInstallStatus => ({ agent: 'codex', state, configPath, managedHooksPresent, detail })
-  const config = readHooksJson(configPath)
+  const { config, unparsable } = readHooksJsonWithRaw(configPath)
   if (!config) {
-    return status('error', false, 'Could not parse Codex hooks.json')
+    return hooksJsonErrorStatus('codex', configPath, 'Could not parse Codex hooks.json', unparsable)
   }
   const slots = findOrcaEntrySlots(config.hooks, command)
   // Distinguish unreadable config from absence, which reads as an empty map.
@@ -121,12 +129,16 @@ function readHomeStatus(
     )
   )
   if (answer?.kind !== 'hashes') {
-    const reason = answer?.failure ?? 'Quibo has not asked Codex yet'
+    const reason = answer?.failure ?? 'Orca has not asked Codex yet'
+    if (answer?.kind === 'refused') {
+      const refused =
+        slots.size === 0
+          ? status('not_installed', false, reason)
+          : status('partial', true, `Orca's hook entry is installed, but ${reason}`)
+      return { ...refused, failureKind: 'version' }
+    }
     if (slots.size === 0) {
       return status('not_installed', false, reason)
-    }
-    if (answer?.kind === 'refused') {
-      return status('partial', true, `Quibo's hook entry is installed, but ${reason}`)
     }
     // Known or local approvals may stand until Codex answers.
     const known = readKnownOrcaHashes(home, command)
@@ -139,8 +151,8 @@ function readHomeStatus(
         )
       )
     return approved
-      ? status('installed', true, `Approved by Quibo; not yet confirmed by Codex (${reason})`)
-      : status('partial', true, `Quibo's hook entry is not approved yet (${reason})`)
+      ? status('installed', true, `Approved by Orca; not yet confirmed by Codex (${reason})`)
+      : status('partial', true, `Orca's hook entry is not approved yet (${reason})`)
   }
   const listedEvents = CODEX_EVENTS.filter(
     (eventName) => answer.hashes[CODEX_EVENT_LABEL[eventName]] !== undefined
@@ -230,7 +242,7 @@ function describeInlineApprovals(
     return null
   } catch (error) {
     return isCodexConfigTomlRefusedError(error)
-      ? `${home.tomlPath} keeps hook approvals inline, so Quibo cannot add its own there; Quibo shows no status for ~/.codex until they are tables`
+      ? `${home.tomlPath} keeps hook approvals inline, so Orca cannot add its own there; Orca shows no status for ~/.codex until they are tables`
       : null
   }
 }

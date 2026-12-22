@@ -18,7 +18,7 @@ import { getWorktreeOperationOwnerHostIds } from '@/lib/workspace/ownership/work
 import { translate } from '@/i18n/i18n'
 import type { WorkspaceCleanupFailure } from './workspace-cleanup-removal'
 import {
-  getWorkspaceCleanupBlockerReasonCode,
+  getWorkspaceCleanupBlockedFailure,
   getWorkspaceCleanupGitUnavailableFailure,
   getWorkspaceCleanupMissingFailure,
   getWorkspaceCleanupPreflightFailure,
@@ -76,7 +76,7 @@ function ambiguousHostFailure(
       reasonCode: 'host-owner-unclear',
       message: translate(
         'auto.store.slices.workspace.cleanup.hostUnresolved',
-        'Quibo cannot tell which host owns this workspace. Refresh projects and review it again.'
+        'Orca cannot tell which host owns this workspace. Refresh projects and review it again.'
       )
     }
   }
@@ -264,12 +264,7 @@ export function evaluateWorkspaceCleanupPreflight(
     failure: getWorkspaceCleanupPreflightFailure(target, candidate, message, reasonCode)
   })
   if (!canQueueWorkspaceCleanupCandidate(candidate)) {
-    return failure(
-      candidate.blockers.length
-        ? candidate.blockers.join(', ')
-        : 'Workspace needs another look before removal.',
-      getWorkspaceCleanupBlockerReasonCode(candidate.blockers)
-    )
+    return { ok: false, failure: getWorkspaceCleanupBlockedFailure(target, candidate) }
   }
   const candidateIdentity = getWorkspaceCleanupCandidateIdentity(candidate)
   if (

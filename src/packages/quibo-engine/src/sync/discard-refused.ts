@@ -1,6 +1,6 @@
 import type { Database, Queryable } from '../contracts'
 
-// Spend, doctor runs and machines are kept: they record money spent or work that may still run.
+// Spend, usage, evaluations, doctor runs and machines are kept: they record money spent or work that may still run.
 const KEYS = new Map([
   ['tickets', 'id'],
   ['messages', 'id'],
@@ -50,12 +50,21 @@ export async function discard(tx: Queryable, rows: Added[]): Promise<void> {
       continue
     }
     // Later changes may hang rows off a ticket central never had.
-    for (const child of ['messages', 'events', 'approvals', 'machine_allowances']) {
+    for (const child of [
+      'messages',
+      'events',
+      'approvals',
+      'machine_allowances',
+      'ticket_facts',
+      'ticket_positions'
+    ]) {
       await tx.query(`DELETE FROM ${child} WHERE ticket_id = $1`, [row.id])
     }
     await tx.query(
       `DELETE FROM tickets t WHERE id = $1
          AND NOT EXISTS (SELECT 1 FROM spend WHERE ticket_id = t.id)
+         AND NOT EXISTS (SELECT 1 FROM session_usage WHERE ticket_id = t.id)
+         AND NOT EXISTS (SELECT 1 FROM ticket_evaluations WHERE ticket_id = t.id)
          AND NOT EXISTS (SELECT 1 FROM doctor_runs WHERE ticket_id = t.id)
          AND NOT EXISTS (SELECT 1 FROM claims WHERE ticket_id = t.id)
          AND NOT EXISTS (SELECT 1 FROM ticket_overrides WHERE ticket_id = t.id)`,

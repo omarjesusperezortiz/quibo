@@ -113,6 +113,52 @@ const WRITES: Record<string, [string, (me: string) => string]> = {
     'OAMR',
     (me) => `INSERT INTO spend (ticket_id, machine_id, amount) VALUES ('t1', 'm-${me}', 1)`
   ],
+  'session_usage add on the claimed ticket': [
+    'OAMR',
+    (me) => `INSERT INTO session_usage (uid, session_uid, ticket_id, machine_id, claim_number, step,
+               runner, agent, unknown)
+             VALUES ('n', 'n', 't1', 'm-${me}', 1, 'run', 'orca', 'claude', 'no-session')`
+  ],
+  "session_usage add for another's machine": [
+    '',
+    () => `INSERT INTO session_usage (uid, session_uid, ticket_id, machine_id, claim_number, step,
+             runner, agent, unknown)
+           VALUES ('n', 'n', 't1', 'm-other', 1, 'run', 'orca', 'claude', 'no-session')`
+  ],
+  'ticket_facts add on another ticket': [
+    'OAM',
+    () => `INSERT INTO ticket_facts (ticket_id) VALUES ('t2')`
+  ],
+  'ticket_facts change the claimed one': [
+    'OAMR',
+    () => `UPDATE ticket_facts SET branch = 'x' WHERE ticket_id = 't1'`
+  ],
+  'ticket_positions add on the claimed one': [
+    'OAMR',
+    (
+      me
+    ) => `INSERT INTO ticket_positions VALUES ('t1', 'w', 's', 0, false, 1, 0, NULL, 0, 1, 1, 'm-${me}')
+             ON CONFLICT (ticket_id) DO UPDATE SET revision = 2, machine_id = excluded.machine_id`
+  ],
+  'ticket_positions add on another ticket': [
+    'OAM',
+    (me) =>
+      `INSERT INTO ticket_positions VALUES ('t2', 'w', 's', 0, false, 1, 0, NULL, 0, 1, 1, 'm-${me}')`
+  ],
+  "ticket_positions change for another's machine": [
+    '',
+    () => `UPDATE ticket_positions SET revision = 9, machine_id = 'm-other' WHERE ticket_id = 't1'`
+  ],
+  'ticket_evaluations add': [
+    'OAM',
+    (me) => `INSERT INTO ticket_evaluations VALUES ('n', 't1', 'm-${me}', 1, repeat('a', 40), NULL,
+             NULL, '[]', 's', false, now())`
+  ],
+  "ticket_evaluations add for another's machine": [
+    '',
+    () => `INSERT INTO ticket_evaluations VALUES ('n', 't1', 'm-other', 1, repeat('a', 40), NULL,
+           NULL, '[]', 's', false, now())`
+  ],
   'doctor_runs add': [
     'OAM',
     () => `INSERT INTO doctor_runs (ticket_id, case_key, state, started_at)
@@ -170,9 +216,13 @@ const READS: Record<string, string> = {
   projects: 'OAMVR',
   run_environments: '',
   schema_migrations: 'OAMVR',
+  session_usage: 'OAMV',
   spend: 'OAMV',
   // Empty centrally: a row marks a member's local database.
   sync_state: '',
+  ticket_evaluations: 'OAMV',
+  ticket_facts: 'OAMVR',
+  ticket_positions: 'OAMVR',
   ticket_overrides: 'OAMVR',
   tickets: 'OAMVR',
   vault_secrets: '',
@@ -196,7 +246,15 @@ const SEED = `
   INSERT INTO machine_tokens (machine_id, token_hash) VALUES ('m-R', 'h');
   INSERT INTO budgets (scope_kind, limit_amount) VALUES ('global', 1);
   INSERT INTO spend (ticket_id, machine_id, amount) VALUES ('t3', 'm-other', 5);
+  INSERT INTO session_usage (uid, session_uid, ticket_id, machine_id, claim_number, step, runner,
+    agent, unknown) VALUES ('u', 'u', 't3', 'm-other', 1, 'run', 'orca', 'claude', 'no-session');
   INSERT INTO doctor_runs VALUES ('t1', 'k', 'running', now());
+  INSERT INTO ticket_facts (ticket_id) VALUES ('t1'), ('t3');
+  INSERT INTO ticket_positions VALUES
+    ('t1', 'w', 's', 0, false, 1, 0, NULL, 0, 1, 1, 'm-R'),
+    ('t3', 'w', 's', 0, false, 1, 0, NULL, 0, 1, 1, 'm-other');
+  INSERT INTO ticket_evaluations VALUES
+    ('v', 't3', 'm-other', 1, repeat('a', 40), NULL, NULL, '[]', 's', false, now());
   INSERT INTO definitions (kind, name, content, updated_at) VALUES ('skill', 'd', '{}', now());
   INSERT INTO goals (id, title, metric, target, budget, deadline, created_at)
     VALUES ('g', 'G', 'm', 1, 1, now(), now());

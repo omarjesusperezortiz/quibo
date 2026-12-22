@@ -31,6 +31,7 @@ import { withTimeout } from '../../../../../shared/concurrency/promise-timeout-f
 
 // Why 10s: well under the CLI's 60s request timeout even when several Codex homes probe slowly.
 const STALE_USAGE_WAIT_MS = 10_000
+const EXPLICIT_CLAUDE_RPC_BUDGET_MS = 25_000
 
 const hostSignIns = new WeakMap<OrcaRuntimeService, HostAccountSignInFlows>()
 function hostSignInFlows(runtime: OrcaRuntimeService): HostAccountSignInFlows {
@@ -59,19 +60,29 @@ async function refreshExplicitProviderUsage(
   if (!rateLimits) {
     return
   }
-  if (provider === 'claude' || provider === 'codex') {
+  if (provider === 'claude') {
+    const startedAt = Date.now()
     const state = await rateLimits.getState()
-    await Promise.all(
-      provider === 'claude'
-        ? [
-            rateLimits.refreshClaudeForTarget(state.claudeTarget, true),
-            rateLimits.fetchInactiveClaudeAccountsOnOpen(false, true)
-          ]
-        : [
-            rateLimits.refreshCodexForUser(state.codexTarget),
-            rateLimits.fetchInactiveCodexAccountsOnOpen()
-          ]
+    await rateLimits.refreshClaudeForTarget(state.claudeTarget, true)
+    // Keep remote explicit refreshes within the 30s RPC timeout while paced inactive reads stream.
+    const remaining = Math.min(
+      STALE_USAGE_WAIT_MS,
+      Math.max(0, EXPLICIT_CLAUDE_RPC_BUDGET_MS - (Date.now() - startedAt))
     )
+    const inactive = rateLimits.fetchInactiveClaudeAccountsOnOpen(false, true)
+    if (remaining > 0) {
+      await withTimeout(inactive, remaining, undefined)
+    } else {
+      void inactive.catch(() => {})
+    }
+    return
+  }
+  if (provider === 'codex') {
+    const state = await rateLimits.getState()
+    await Promise.all([
+      rateLimits.refreshCodexForUser(state.codexTarget),
+      rateLimits.fetchInactiveCodexAccountsOnOpen()
+    ])
     return
   }
   const byProvider: Record<
@@ -101,7 +112,7 @@ const ACCOUNT_METHOD_DEFINITIONS = [
     params: HostAccountLaunchEnvParams,
     handler: async (params, { runtime, clientKind }) => {
       if (clientKind === 'mobile') {
-        throw new Error('Only the Quibo desktop that owns this host can set its accounts.')
+        throw new Error('Only the Orca desktop that owns this host can set its accounts.')
       }
       runtime.setHostAccountLaunchEnv(params)
       return {}
@@ -114,7 +125,7 @@ const ACCOUNT_METHOD_DEFINITIONS = [
     params: BeginClaudeSignInParams,
     handler: async (params, { runtime, clientKind }) => {
       if (clientKind !== undefined) {
-        throw new Error('Sign in on the Quibo execution host.')
+        throw new Error('Sign in on the Orca execution host.')
       }
       return runtime.beginClaudeSignIn(params)
     }
@@ -125,7 +136,7 @@ const ACCOUNT_METHOD_DEFINITIONS = [
     params: FinishClaudeSignInParams,
     handler: async (params, { runtime, clientKind }) => {
       if (clientKind !== undefined) {
-        throw new Error('Sign in on the Quibo execution host.')
+        throw new Error('Sign in on the Orca execution host.')
       }
       return runtime.finishClaudeSignIn(params)
     }
@@ -136,7 +147,7 @@ const ACCOUNT_METHOD_DEFINITIONS = [
     params: FinishClaudeSignInParams,
     handler: async (params, { runtime, clientKind }) => {
       if (clientKind !== undefined) {
-        throw new Error('Sign in on the Quibo execution host.')
+        throw new Error('Sign in on the Orca execution host.')
       }
       await runtime.cancelClaudeSignIn(params)
       return {}
@@ -212,7 +223,7 @@ const ACCOUNT_METHOD_DEFINITIONS = [
     params: AddClaudeFromConfigDirParams,
     handler: async () => {
       throw new Error(
-        'Update the Quibo CLI to add accounts. Importing Claude logins is no longer supported.'
+        'Update the Orca CLI to add accounts. Importing Claude logins is no longer supported.'
       )
     }
   }),
@@ -222,7 +233,7 @@ const ACCOUNT_METHOD_DEFINITIONS = [
     params: AddCodexFromHomeParams,
     handler: async (params, { runtime, clientKind }) => {
       if (clientKind !== undefined) {
-        throw new Error('Adding Codex accounts is only available on the Quibo host runtime.')
+        throw new Error('Adding Codex accounts is only available on the Orca host runtime.')
       }
       return runtime.addCodexAccountFromHome(params.sourceHome, {
         runtime: params.runtime,

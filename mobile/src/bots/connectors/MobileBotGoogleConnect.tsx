@@ -9,6 +9,7 @@ import {
   botOtherAskers,
   googleWhoCanAskWarning
 } from '../../../../src/shared/google/google-who-can-ask-warning'
+import { googleSetupAwaitsKey } from '../../../../src/shared/google/google-setup-run'
 import { googleBotConnectState } from '../../../../src/shared/google/google-bot-connect-state'
 import { MobileStateView } from '../../components/feedback/MobileStateView'
 import { ListRow } from '../../components/list/ListGroup'
@@ -100,18 +101,18 @@ export function MobileBotGoogleConnect(props: {
     }
     setBusy(true)
     void (async () => {
-      googleSetupStart.interpret(
+      const { run } = googleSetupStart.interpret(
         await googleSetupStart.request(
           client,
           { botId: bot.id, from: 'add-connector' },
           { failWhenDisconnected: true }
         )
       )
-      if (signIn) {
+      if (signIn && googleSetupAwaitsKey(run)) {
         googleSetupAnswer.interpret(
           await googleSetupAnswer.request(
             client,
-            { botId: bot.id, card: 'path', values: ['import'] },
+            { botId: bot.id, card: 'path', values: ['import'], runId: run.id },
             { failWhenDisconnected: true }
           )
         )
@@ -256,7 +257,7 @@ export function MobileBotGoogleConnect(props: {
           accessibilityRole="radio"
         />
         <ListRow
-          title={t('bots.google.hostChoice.orca', 'Quibo hosted')}
+          title={t('bots.google.hostChoice.orca', 'Orca hosted')}
           subtitle={t('bots.google.hostChoice.orcaNote', 'Sign in with Google.')}
           value={t('bots.google.hostChoice.soon', 'Soon')}
           disabled

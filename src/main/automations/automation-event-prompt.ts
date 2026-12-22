@@ -119,7 +119,7 @@ export function automationRunPrompt(
     return prompt
   }
   const header = [
-    `[Quibo event: ${AUTOMATION_EVENT_SOURCE_NAMES[event.source]} · ${event.event.replaceAll('_', ' ')} · ${new Date(event.occurredAt).toISOString()}]`,
+    `[Orca event: ${AUTOMATION_EVENT_SOURCE_NAMES[event.source]} · ${event.event.replaceAll('_', ' ')} · ${new Date(event.occurredAt).toISOString()}]`,
     ...(event.source === 'slack' ? slackLines(event) : []),
     ...(event.webhook ? webhookLines(event.webhook) : []),
     ...googleLines(event),
@@ -157,6 +157,10 @@ export function automationDeadlinePrompt(
   waitedForEvent: boolean,
   expired = false
 ): string {
+  // A time reminder becomes a slash command argument. Missed events still need their notice.
+  if (!waitedForEvent && !expired && /^\/[^\s/]+(?:\s|$)/.test(prompt)) {
+    return prompt
+  }
   const line = expired
     ? `[Orca: nothing you were waiting for came within 7 days (expired ${new Date(by).toISOString()}). This is the wait's only run — wait again, move the item, or close it.]`
     : waitedForEvent

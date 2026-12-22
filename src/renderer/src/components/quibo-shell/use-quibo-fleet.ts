@@ -21,6 +21,7 @@ import {
   type QuiboComputerOption,
   type QuiboMachineOverview
 } from './quibo-shell-types'
+import { withWaitingAgents, withWaitingWorkers } from './quibo-waiting-agents'
 
 const FLEET_POLL_MS = 12_000
 
@@ -39,6 +40,7 @@ const NO_READINGS: MachineReadings = {
   health: null,
   healthChecked: false,
   orgs: [],
+  orgsAnswered: false,
   snapshot: null,
   otherOrgSnapshots: [],
   claudeLimits: EMPTY_LIMITS
@@ -95,9 +97,10 @@ export function useQuiboFleet(
       // Why: a slow poll that started before an action must not bring the acted-on item back.
       const isNewest = (): boolean => request > (shownRequestRef.current.get(id) ?? 0)
       const readOrgs = async (): Promise<void> => {
-        const orgs = await listQuiboOrgsRpc(target).catch(() => [])
+        const answer = await listQuiboOrgsRpc(target).catch(() => null)
+        const orgs = answer ?? []
         if (isNewest()) {
-          apply({ orgs })
+          apply({ orgs, orgsAnswered: answer !== null })
         }
         const orgName = pickFleetOrg(orgs, preferredOrgName)
         const loadSnapshot = (name: string): Promise<QuiboOrgSnapshot | null> =>
@@ -163,7 +166,9 @@ export function useQuiboFleet(
     () =>
       physicalComputers.map((computer) => {
         const { healthChecked, ...reading } = readings[computer.id] ?? NO_READINGS
-        const live = liveReadings(computer.connection, reading)
+        const read = liveReadings(computer.connection, reading)
+        const orgs = withWaitingAgents(read.orgs, [read.snapshot, ...read.otherOrgSnapshots])
+        const live = { ...read, orgs, health: withWaitingWorkers(read.health, orgs) }
         // A failed read while the computer is still connecting does not mean its engine is offline.
         const pending =
           computer.connection === 'connecting' ||

@@ -1,5 +1,17 @@
+import type { EvaluationRun, TicketEvaluation } from './evaluations'
 import type { Queryable } from './platform'
-import type { Actor, Id, Member, Message, Project, Role, Ticket, TicketEvent } from './records'
+import type {
+  Actor,
+  Id,
+  Member,
+  Message,
+  Project,
+  Role,
+  Ticket,
+  TicketEvent,
+  TicketFacts,
+  Timestamp
+} from './records'
 
 export type NewEvent = Pick<TicketEvent, 'ticketId' | 'author' | 'type' | 'data'>
 
@@ -11,13 +23,49 @@ export type EventStore = {
 }
 
 export type NewTicket = Pick<Ticket, 'projectId' | 'title'> &
-  Partial<Pick<Ticket, 'body' | 'priority' | 'workflowName'>>
+  Partial<Pick<Ticket, 'body' | 'priority' | 'workflowName'>> & {
+    /** https link to the card or issue it came from. */
+    sourceUrl?: string
+  }
 
 export type TicketChanges = Partial<
   Pick<Ticket, 'title' | 'body' | 'status' | 'priority' | 'workflowName' | 'reason' | 'projectId'>
 >
 
 export type TicketFilter = { projectId?: Id; status?: Ticket['status'] }
+
+/** Compared with when the ticket was last set to done. */
+export type OutcomeQuery = { from?: Timestamp }
+
+/** A finished ticket's facts and sessions. Null is unknown, never "no" or 0. */
+export type TicketOutcome = {
+  ticketId: Id
+  closedAt: Timestamp
+  /** When a machine first claimed it. */
+  startedAt: Timestamp | null
+  facts: TicketFacts | null
+  /** Empty when no session was recorded. A null model is one nobody could read. */
+  agents: string[]
+  models: (string | null)[]
+  sessions: number
+  /** Sessions `costUsd` leaves out, in whole or in part. */
+  unknownSessions: number
+  costUsd: number | null
+  /** The newest result, also while a new evaluation runs or after one failed. */
+  evaluation: TicketEvaluation | null
+  evaluationRun: EvaluationRun | null
+}
+
+/** A ticket whose runs failed more than once. */
+export type RepeatedFailure = {
+  ticketId: Id
+  failures: number
+  lastFailedAt: Timestamp
+  /** Null when no session of that run was recorded. */
+  lastStep: string | null
+  /** One short line without secrets, never a log. */
+  lastError: string | null
+}
 
 export type TicketService = {
   list: (actor: Actor, filter?: TicketFilter) => Promise<Ticket[]>
@@ -33,6 +81,9 @@ export type TicketService = {
   comment: (actor: Actor, ticketId: Id, body: string, id?: Id) => Promise<Message>
   comments: (actor: Actor, ticketId: Id) => Promise<Message[]>
   history: (actor: Actor, ticketId: Id) => Promise<TicketEvent[]>
+  /** Done tickets only: a cancelled one has no result to score. */
+  outcomes: (actor: Actor, query?: OutcomeQuery) => Promise<TicketOutcome[]>
+  repeatedFailures: (actor: Actor, query: { from: Timestamp }) => Promise<RepeatedFailure[]>
 }
 
 export type MemberLogin = { login: string; password: string }

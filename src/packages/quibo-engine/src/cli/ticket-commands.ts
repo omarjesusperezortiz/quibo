@@ -71,7 +71,8 @@ export const ticketCommands: Command[] = [
       body: { type: 'string' },
       project: { type: 'string' },
       priority: { type: 'string' },
-      workflow: { type: 'string' }
+      workflow: { type: 'string' },
+      source: { type: 'string' }
     },
     async run([title], flags) {
       const engine = connectFromEnvironment()
@@ -83,7 +84,8 @@ export const ticketCommands: Command[] = [
           projectId: project.id,
           body: text(flags, 'body'),
           priority: priority === undefined ? undefined : Number(priority),
-          workflowName: text(flags, 'workflow')
+          workflowName: text(flags, 'workflow'),
+          sourceUrl: text(flags, 'source')
         })
       )
     }
@@ -148,7 +150,7 @@ export const ticketCommands: Command[] = [
   },
   {
     usage: 'approve <ticket>',
-    options: { reject: { type: 'boolean' } },
+    options: { reject: { type: 'boolean' }, note: { type: 'string' } },
     async run([ref], flags) {
       const engine = connectFromEnvironment()
       if ((await engine.actor()).kind !== 'person') {
@@ -164,7 +166,7 @@ export const ticketCommands: Command[] = [
         throw new EngineError('not-found', `#${ticket.number} has nothing to approve`)
       }
       const decision = flags.reject ? 'rejected' : 'approved'
-      await engine.call('approvals', 'decide', pending.id, decision)
+      await engine.call('approvals', 'decide', pending.id, decision, text(flags, 'note'))
       print(`#${ticket.number}`, pending.step, decision)
     }
   },

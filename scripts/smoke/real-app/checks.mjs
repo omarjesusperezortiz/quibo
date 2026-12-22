@@ -1,6 +1,9 @@
-// The five checks. Each returns { status: 'pass' | 'fail' | 'skip', detail }.
-import { buildScreenPendingExpression } from '../../../config/scripts/quibo-cdp-smoke.mjs'
+// The checks, in the order they run. Each returns { status: 'pass' | 'fail' | 'skip', detail }.
 import { sleep, waitUntilReady } from '../../../config/scripts/quibo-cdp-smoke-ready.mjs'
+import { checkAnnouncements } from './announcements.mjs'
+import { fail, openSection, pass, skip } from './check-helpers.mjs'
+import { describeOpenDialog, findOpenDialog } from './dialogs.mjs'
+import { checkFactory } from './factory.mjs'
 
 const AGENTS_VIEW = '[data-testid="quibo-agents-view"]'
 const TASKS_VIEW = '[data-testid="quibo-tasks-view"]'
@@ -10,23 +13,6 @@ const MAX_DARK_LUMINANCE = 0.2
 const MIN_DRAG_WIDTH_PX = 40
 // The screen follows the engine every 10 s, so a mismatch only counts once it outlasts that.
 const WORKERS_SETTLE_MS = 15_000
-
-const pass = (detail) => ({ status: 'pass', detail })
-const fail = (detail) => ({ status: 'fail', detail })
-const skip = (detail) => ({ status: 'skip', detail })
-
-async function openSection(page, id, view, timeoutMs) {
-  const clicked = await page.evaluate((testId) => {
-    const nav = document.querySelector(`[data-testid="${testId}"]`)
-    nav?.click()
-    return Boolean(nav)
-  }, `quibo-nav-${id}`)
-  if (!clicked) {
-    return `${id} nav item not found`
-  }
-  const step = { kind: 'nav', id, view }
-  return waitUntilReady(() => page.evaluate(buildScreenPendingExpression(step)), timeoutMs)
-}
 
 const isThisComputer = (page) =>
   page.evaluate(() => Boolean(document.querySelector('[data-testid="machine-health-card-local"]')))
@@ -39,16 +25,19 @@ async function checkHome({ page, timeoutMs, settleMs }) {
   return pending ? fail(pending) : pass('Home rendered')
 }
 
+// One rule with the app: an agent that waits for a person is not live, in the engine's count or as a session.
 function readAgentCounts(agentsView) {
   const firstNumber = (node) => Number(node?.textContent.match(/\d+/)?.[0] ?? Number.NaN)
-  const badge = document.querySelector('[data-testid="quibo-nav-agents"]')
+  const badge = document.querySelector('[data-testid="quibo-sidebar-agents-running"]')
   const statusBar = document.querySelector('[data-quibo-status-bar]')
   const tile = document.querySelector('[data-testid^="quibo-org-tile-"][aria-current="true"]')
   return {
     orgId: tile?.dataset.testid.replace('quibo-org-tile-', '') ?? null,
-    openSessions: [...document.querySelectorAll(`${agentsView} button > span:first-child`)].filter(
-      (node) => node.textContent === '✳'
-    ).length,
+    openSessions: [
+      ...document.querySelectorAll(
+        `${agentsView} button:not([data-agent-waiting]) > span:first-child`
+      )
+    ].filter((node) => node.textContent === '✳').length,
     shown: {
       'Home workers': firstNumber(document.querySelector('[data-testid="machine-health-workers"]')),
       'sidebar workers': firstNumber(
@@ -208,7 +197,10 @@ async function checkTopBar({ page }) {
     return fail(`top bar -webkit-app-region is “${region}”, not “drag”`)
   }
   if (width < MIN_DRAG_WIDTH_PX) {
-    return fail(`only ${width}px of the top bar can be dragged`)
+    const dialog = await findOpenDialog(page)
+    return fail(
+      dialog ? describeOpenDialog(dialog) : `only ${width}px of the top bar can be dragged`
+    )
   }
   const nudge = await page.evaluate(nudgeWindow)
   if (nudge === 'did not move') {
@@ -276,5 +268,8 @@ export const CHECKS = [
   { id: 'workers', name: 'Workers count matches live agents', run: checkWorkers },
   { id: 'terminal-theme', name: 'Agents terminal pane is dark', run: checkTerminalTheme },
   { id: 'top-bar', name: 'Top bar drags the window', run: checkTopBar },
-  { id: 'tasks', name: 'Tasks loads Notion tasks', run: checkTasks }
+  // Before Tasks, which may select another organisation.
+  { id: 'factory', name: 'Factory tabs load', run: checkFactory },
+  { id: 'tasks', name: 'Tasks loads Notion tasks', run: checkTasks },
+  { id: 'announcements', name: 'No Orca tips or announcements', run: checkAnnouncements }
 ]

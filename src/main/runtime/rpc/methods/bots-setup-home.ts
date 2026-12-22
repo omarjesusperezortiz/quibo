@@ -20,7 +20,7 @@ import { InvalidArgumentError, type RpcContext } from '../core'
 export type SetupKind = 'google' | 'composio'
 
 export const SETUP_HOME_UNKNOWN =
-  'Quibo doesn’t know whose chat this setup is in. Start it again from Connectors.'
+  'Orca doesn’t know whose chat this setup is in. Start it again from Connectors.'
 export const OUTSIDE_AGENT_CHAT = "Run this from the agent's chat."
 export const SETUP_HOME_NOT_YOURS =
   'This agent’s setup is running in someone else’s Home. Start it again once it’s done.'
@@ -63,9 +63,13 @@ export async function tellSetupHome(
   runtime: OrcaRuntimeService,
   kind: SetupKind,
   botId: string,
-  line: string
+  line: string,
+  runId?: string
 ): Promise<{ sessionId: string }> {
   const home = await requireSetupHome(kind, botId)
+  if (runId && googleSetupRuns().get(botId)?.id !== runId) {
+    throw new InvalidArgumentError('This Google setup changed. Use the latest card in Home.')
+  }
   return runtimeBotChats(runtime).sendToChat(botId, home, line, 'card-answer')
 }
 

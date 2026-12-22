@@ -134,7 +134,7 @@ For the desktop app (not tested for this guide), open the Quibo factory plugin s
 
 ### Approvals and Run agents
 
-Only a person can approve or reject work and change machines. Your computer's token counts as a person while **Run agents** is off. Turn it on and agents can read that token, so keep a second one somewhere agents cannot reach:
+Only a person can approve or reject work and change machines. A workflow's [person steps](ARCHITECTURE-ORG-LAYERS.md#workflow-steps) also need the owner role. Your computer's token counts as a person while **Run agents** is off. Turn it on and agents can read that token, so keep a second one somewhere agents cannot reach:
 
 ```sh
 quibo-engine machine add laptop
@@ -196,6 +196,76 @@ quibo-engine budgets                    # shows the amount spent too
 ```
 
 Budgets on your own computers are soft: they warn but do not block work. Only cloud machines are stopped at the limit.
+
+There is no default budget: until someone sets one, no ticket is held back, whatever it costs. Runs through the Orca runner used to count as 0 and now count at their real cost, so a limit set earlier can be reached much sooner than before. On a cloud machine that sends the ticket to `needs-owner` with "The … budget is used up", also in the middle of a run. A [goal](./GOALS.md) can turn **Off track** for the same reason.
+
+### Tokens and cost per agent session
+
+Every agent session of the Orca and Herdr runners is stored in `session_usage`, one row per model: ticket, claim, step, machine, runner, agent, session id, model, input, output, cache read and cache write tokens, cost, and times. Prompts, replies and file contents are never stored.
+
+- The numbers come from Claude's own transcript of the session the runner started, subagents included. The Orca runner asks the app which session runs in its pane, so a profile folder other than `~/.claude` works too. The Herdr runner looks in `CLAUDE_CONFIG_DIR`, or `~/.claude` without it.
+- Cost is in **US dollars** at Anthropic's API list prices, and nothing is converted. On a subscription it is what the tokens would have cost, not what you pay.
+- What cannot be read is stored as unknown with a reason, never as 0: `no-session`, `no-transcript`, `no-usage`, `unreadable`, `other-agent` (only Claude is read) or `no-price`. Unknown cost adds nothing to spend, so budgets count only the known part.
+- A session is counted once, when its run ends. Work a person continues in the same terminal afterwards is not added. Runs from before this version are not filled in.
+- An agent on a remote host leaves its transcript there, so its usage is `no-transcript`.
+
+`budget.usage` on the engine API returns totals `by` `ticket`, `model`, `agent` or `week` (weeks start on Monday, UTC), optionally for one `ticketId` and between `from` and `to`. `unknownSessions` says how many sessions the totals leave out in whole or in part. Whoever can read spend can read it; a cloud runner only for the ticket it holds.
+
+## Pull request facts per ticket
+
+The engine keeps one row per ticket in `ticket_facts`, and `tickets.list` returns it as `facts`. It asks GitHub through the `gh` login the reconciler already uses. Null always means unknown, never "no" or 0.
+
+| Fact                           | Meaning                                                                                                                                                                               |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sourceUrl`                    | The card or issue, given when the ticket is created: `create --source <https link>`, or `sourceUrl` in the API and the MCP tool. Never guessed from the text                          |
+| `branch`                       | The pull request's branch, or the ticket's own when it has none                                                                                                                       |
+| `prNumber`, `prUrl`, `prState` | The ticket's current pull request: open, draft, merged or closed                                                                                                                      |
+| `ciState`, `ciUrl`             | All checks on its last commit as one result, and the GitHub Actions run that decided it                                                                                               |
+| `previewUrl`                   | Where GitHub says the last commit of the open pull request is deployed: the newest successful deployment outside production with an `https` address. Null once it is merged or closed |
+| `ciFirstPassed`                | Whether the first commit whose `pull_request` workflows all finished passed them, before any re-run. A commit whose run was cancelled does not count                                  |
+| `reviewRounds`                 | How many versions (commits) of the pull request someone other than its author reviewed. Several reviews of one commit are one round                                                   |
+| `mergedAt`                     | When it was merged                                                                                                                                                                    |
+| `revertedBy`                   | The merged pull request that GitHub's **Revert** button made for it. Null means none was found: a revert made with git is not seen                                                    |
+| `checkedAt`                    | When GitHub last answered. With it set, a null `prNumber` means there is no pull request                                                                                              |
+
+Only tickets that ran in a project with a GitHub repository are read, during the reconciler's pass (every 5 minutes, `reconciler.intervalMs`). Listing tickets never calls GitHub. Each computer's engine reads for itself:
+
+- An open ticket or pull request: once per pass while it changed in the last 7 days, then once an hour.
+- A finished ticket with no pull request, or with checks still running: once an hour for 7 days. After that, and once a pull request is merged or closed with its checks done, never again.
+- Reverts: one search per repository an hour.
+- At most 20 tickets per pass, and a repository is left alone for the rest of the pass after 3 failures. A ticket takes one `gh` call when its pull request is known and up to three otherwise, plus one for the preview and the review threads while it is open (one more per 100 threads), plus one to three (and one per re-run) until its first CI result is known.
+
+The last commit, its failed checks, the reviews that request changes and the open threads are stored next to these facts for the [workflow steps](ARCHITECTURE-ORG-LAYERS.md#workflow-steps) that wait for GitHub. `tickets.list` does not return them.
+
+When GitHub cannot be reached, the last known facts stay. A cloud runner records facts only for the tickets it holds, and no reverts. An engine owned by a viewer records none; it cannot hold a ticket either.
+
+`tickets.outcomes` on the engine API returns one row per done ticket, optionally only those done since `from`: these facts, when a machine first claimed it, when it was last set to done, and the agents, models and cost of its sessions. It only reads the database. A cloud runner cannot call it.
+
+## Evaluate done tickets
+
+`evaluations.start` on the engine API starts an agent that checks how well a done ticket's merged pull request follows its text. It answers at once; the result comes with `tickets.outcomes`. Only a person who may change tickets can call it. Set the options in `QUIBO_ENGINE_OPTIONS`; these are the defaults, and `model` has none:
+
+```json
+{
+  "evaluations": {
+    "automatic": false,
+    "command": "claude",
+    "timeoutMs": 300000,
+    "maxCostPerRun": 0.5,
+    "maxCost": 3,
+    "budgetWindowHours": 24,
+    "maxDiffChars": 150000
+  }
+}
+```
+
+- **Automatic:** with `automatic` on, the engine also evaluates each ticket that becomes done while it runs, once GitHub says its pull request is merged. It looks once a minute and tries each ticket once, on the machine that last worked on it. Tickets done before the engine started are never evaluated on their own.
+- **Limits:** as for [triage](TRIAGE.md#limits), each run passes `--max-budget-usd` (`maxCostPerRun`), and none starts when the spend of the last `budgetWindowHours` plus a full run would go over `maxCost`. A run that is at work, or ended without saying what it cost, counts as `maxCostPerRun`. The amounts are US dollars.
+- **Spend:** the cost is recorded as ordinary spend on the ticket and the engine's machine, so your budgets count it. It is not part of the ticket's cost in **Costs** or **Self-evals**, which cover its work sessions.
+- **Safety:** the agent is headless Claude Code with no tools. It gets the ticket, comments and diff on stdin as untrusted data, and the engine keeps only the agreed fields of its answer. An evaluation never changes the ticket or adds a comment.
+- **Stored:** `ticket_evaluations` keeps every result with its merge commit, model and cost, and syncs between linked databases. The newest one is shown. The ticket's history gets `evaluation.started`, `finished`, `failed` and `refused` events.
+
+The pull request is read with `gh`, as for the facts above.
 
 ## Back up and restore
 

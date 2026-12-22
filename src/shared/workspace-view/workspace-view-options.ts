@@ -76,7 +76,7 @@ export const WORKSPACE_CARD_DISPLAY_CHOICES = [
   { id: 'pr', label: 'PR/MR link' },
   { id: 'comment', label: 'Notes' },
   { id: 'automation', label: 'Automation' },
-  { id: 'cli', label: 'Quibo CLI' },
+  { id: 'cli', label: 'Orca CLI' },
   { id: 'ports', label: 'Ports' },
   { id: 'inline-agents', label: 'Agent statuses' },
   { id: 'host', label: 'Host' },
@@ -158,6 +158,8 @@ export type WorkspaceViewOptionContext = {
   projectCount: number
   /** Paired servers exist, or might: other-client workspaces only come from shared servers. */
   mayHaveServerHosts: boolean
+  /** False on surfaces whose ordinary rows use a fixed layout (e.g. phone Simple rows). */
+  supportsCardDisplayOptions?: boolean
 }
 
 const SHOWN: Record<WorkspaceViewOptionKey, (context: WorkspaceViewOptionContext) => boolean> = {
@@ -166,9 +168,10 @@ const SHOWN: Record<WorkspaceViewOptionKey, (context: WorkspaceViewOptionContext
   groupBy: () => true,
   sortBy: () => true,
   projectOrderBy: (context) => context.groupBy === 'repo',
-  cardLayout: (context) => !context.newCardStyle,
-  cardProperties: (context) => !context.newCardStyle,
-  cardDisplay: (context) => context.newCardStyle,
+  cardLayout: (context) => context.supportsCardDisplayOptions !== false && !context.newCardStyle,
+  cardProperties: (context) =>
+    context.supportsCardDisplayOptions !== false && !context.newCardStyle,
+  cardDisplay: (context) => context.supportsCardDisplayOptions !== false && context.newCardStyle,
   hideSleepingWorkspaces: () => true,
   // Why: the exemption only bites while sleeping workspaces are being swept.
   alwaysShowDefaultBranchWorkspace: (context) => context.hideSleepingWorkspaces,

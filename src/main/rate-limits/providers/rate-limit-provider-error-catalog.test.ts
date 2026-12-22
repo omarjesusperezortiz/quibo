@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { brandName } from '../../../shared/quibo/branding'
 import { KNOWN_RATE_LIMIT_ERRORS_C } from '../../../shared/agent-usage/status-copy/rate-limit-user-facing-error-catalog-c'
 import {
   formatRateLimitUserFacingError,
@@ -49,6 +50,33 @@ const CASES: Case[] = [
     COPILOT,
     'copilotCreditsNotReadYet',
     'Copilot CLI login found, but AI credits could not be read yet. Run a Copilot CLI command or sign in to the same account with `gh auth login`.'
+  ],
+  [
+    COPILOT,
+    'copilotCachedGhSignedOut',
+    "Showing Copilot CLI's cached usage. Sign in with `gh auth login` to refresh."
+  ],
+  [
+    COPILOT,
+    'copilotCachedGhMissing',
+    "Showing Copilot CLI's cached usage. Install GitHub CLI and sign in to refresh."
+  ],
+  [
+    COPILOT,
+    'copilotCachedGhMismatch',
+    "Showing Copilot CLI's cached usage for @work-user. GitHub CLI is signed in as @personal-user.",
+    "Showing Copilot CLI's cached usage for @${expectedLogin}. GitHub CLI is signed in as @${ghResult.login}."
+  ],
+  [
+    COPILOT,
+    'copilotCachedRefreshFailed',
+    "GitHub CLI could not refresh Copilot CLI's cached usage."
+  ],
+  [
+    'copilot/copilot-wsl-usage.ts',
+    'copilotCachedWslGhSetup',
+    "Showing Copilot CLI's cached usage from WSL (Ubuntu-24.04). Sign in the Windows GitHub CLI as @work-user to refresh.",
+    "Showing Copilot CLI's cached usage from ${where}. Sign in the Windows GitHub CLI as @${login} to refresh."
   ],
   [GROK, 'grokRefreshCancelled', 'Grok usage refresh was cancelled.'],
   [GROK, 'grokCapabilityCheckFailed', 'Grok CLI capability check failed'],
@@ -123,7 +151,7 @@ const CASES: Case[] = [
   [
     AG,
     'antigravityUsageCommandUnsupported',
-    `${NA} This version of the Antigravity CLI answers \`/usage\` as a prompt instead of a command, so Quibo stopped asking rather than spend quota on it. Update \`agy\` and restart Quibo.`
+    `${NA} This version of the Antigravity CLI answers \`/usage\` as a prompt instead of a command, so Orca stopped asking rather than spend quota on it. Update \`agy\` and restart Orca.`
   ],
   [
     AG,
@@ -201,6 +229,8 @@ const CASES: Case[] = [
 /** Values the host put into a templated sentence; each must survive translation. */
 const PARAMS = [
   'Ubuntu-24.04',
+  '@work-user',
+  '@personal-user',
   '502',
   'TypeError',
   'spawn agy ENOENT',
@@ -256,7 +286,9 @@ describe('rate-limit provider error catalog C', () => {
     const english = translatorFor(readJson(`${dir}/en.json`))
     const zhHant = readJson(`${dir}/zh-Hant.json`)
     for (const [, key, message] of CASES) {
-      expect(formatRateLimitUserFacingError(message, english), key).toBe(message)
+      expect([message, brandName(message)], key).toContain(
+        formatRateLimitUserFacingError(message, english)
+      )
       expect(lookup(zhHant, fullKey(key)), key).toBeDefined()
       const translated = formatRateLimitUserFacingError(message, translatorFor(zhHant))
       expect(translated, key).not.toBe(message)

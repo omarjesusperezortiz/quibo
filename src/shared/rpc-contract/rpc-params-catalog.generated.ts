@@ -70,6 +70,7 @@ import {
   WorkerApprovalsUnsubscribeParams
 } from '../orchestration/orchestration-crew'
 import { PeerRunCancelParams } from '../orchestration/remote-owned-wire'
+import { RenewPhonePassParamsSchema } from '../phone-pass-contract'
 import {
   OrcadDeclareClientParamsSchema,
   OrcadPeerDesktopsParamsSchema
@@ -788,10 +789,12 @@ import {
 } from './notifications/notifications-params'
 import {
   AddTaskComment,
+  AssignConnection,
   Connect as ConnectOfNotionParams,
   GetDataSourceSchema,
   GetTask,
   ListTasks,
+  NotionOrganisation,
   SetTaskMapping,
   UpdateTaskStatus
 } from './notion/notion-params'
@@ -952,7 +955,14 @@ import {
 import {
   QuiboDecideApprovalParams,
   QuiboGetOrgSnapshotParams,
-  QuiboLaunchTicketParams
+  QuiboGetRepeatedFailuresParams,
+  QuiboGetTicketChangesParams,
+  QuiboGetTicketDiagramsParams,
+  QuiboGetUsageParams,
+  QuiboLaunchTicketParams,
+  QuiboMakeTicketDiagramsParams,
+  QuiboPostTicketDiagramsParams,
+  QuiboStartEvaluationParams
 } from './quibo/control-room-params'
 import { ReferenceFind, ReferenceList } from './references/reference-params'
 import { BrowserTarget, ExpectUrlBrowserTarget } from './rpc-param-primitives'
@@ -1029,6 +1039,7 @@ import {
   GitTaskFolderCommitMember,
   GitTaskFolderMember,
   GitTaskFolderMemberDiff,
+  GitTaskFolderPushMember,
   GitTaskFolderStatus
 } from './source-control/git-task-folder-params'
 import {
@@ -1607,6 +1618,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'bots.lark.connectManual': BotLarkConnectManual,
   'bots.lark.disconnect': BotLarkDisconnect,
   'bots.lark.exportDiagnostics': BotLarkAppId,
+  'bots.lark.hearsApps': BotLarkAppId,
   'bots.lark.people': BotLarkPeople,
   'bots.lark.pollQr': BotLarkQrSession,
   'bots.lark.startQr': BotLarkStartQr,
@@ -1995,6 +2007,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'git.taskFolderCommitMember': GitTaskFolderCommitMember,
   'git.taskFolderMemberDiff': GitTaskFolderMemberDiff,
   'git.taskFolderPushMember': GitTaskFolderMember,
+  'git.taskFolderPushReviewedMember': GitTaskFolderPushMember,
   'git.taskFolderStatus': GitTaskFolderStatus,
   'git.undoLocalBaseBranchSync': GitLocalBaseBranchSyncOperation,
   'git.unstage': GitFilePath,
@@ -2272,19 +2285,20 @@ export const RPC_PARAMS_BY_METHOD = {
   'notifications.unregisterPush': null,
   'notifications.unsubscribe': NotificationUnsubscribeParams,
   'notion.addTaskComment': AddTaskComment,
+  'notion.assignConnection': AssignConnection,
   'notion.connect': ConnectOfNotionParams,
-  'notion.disconnect': null,
+  'notion.disconnect': NotionOrganisation,
   'notion.getDataSourceSchema': GetDataSourceSchema,
   'notion.getTask': GetTask,
-  'notion.getTaskMappings': null,
-  'notion.listBoardTickets': null,
-  'notion.listDataSources': null,
+  'notion.getTaskMappings': NotionOrganisation,
+  'notion.listBoardTickets': NotionOrganisation,
+  'notion.listDataSources': NotionOrganisation,
   'notion.listTasks': ListTasks,
-  'notion.readStatus': null,
+  'notion.readStatus': NotionOrganisation,
   'notion.setTaskMapping': SetTaskMapping,
-  'notion.status': null,
-  'notion.syncBoardTickets': null,
-  'notion.testConnection': null,
+  'notion.status': NotionOrganisation,
+  'notion.syncBoardTickets': NotionOrganisation,
+  'notion.testConnection': NotionOrganisation,
   'notion.updateTaskStatus': UpdateTaskStatus,
   'orcaAccount.selectOrg': OrcaAccountSelectOrgParams,
   'orcaAccount.signIn.cancel': OrcaAccountSignInFlowParams,
@@ -2382,6 +2396,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'pairing.pairedDesktop.revokeMobile': PairedDesktopRevokeMobileParamsSchema,
   'pairing.provisionRelay': PairingProvisionRelayParamsSchema,
   'pairing.registerDeviceKey': RegisterDeviceKeyParamsSchema,
+  'pairing.renewPhonePass': RenewPhonePassParamsSchema,
   'pairing.revokeDevice': PairingRevokeDeviceParamsSchema,
   'plugins.catalogAdd': PluginCatalogAddParams,
   'plugins.catalogList': null,
@@ -2441,10 +2456,19 @@ export const RPC_PARAMS_BY_METHOD = {
   'projectHostSetup.setupExistingFolder': ProjectHostSetupExistingFolder,
   'projectHostSetup.update': ProjectHostSetupUpdate,
   'quibo.decideApproval': QuiboDecideApprovalParams,
+  'quibo.getEvals': QuiboGetUsageParams,
   'quibo.getMachineHealth': null,
   'quibo.getOrgSnapshot': QuiboGetOrgSnapshotParams,
+  'quibo.getRepeatedFailures': QuiboGetRepeatedFailuresParams,
+  'quibo.getTicketChanges': QuiboGetTicketChangesParams,
+  'quibo.getTicketDiagrams': QuiboGetTicketDiagramsParams,
+  'quibo.getUsage': QuiboGetUsageParams,
   'quibo.launchTicket': QuiboLaunchTicketParams,
+  'quibo.listCloudSessions': null,
   'quibo.listOrgs': null,
+  'quibo.makeTicketDiagrams': QuiboMakeTicketDiagramsParams,
+  'quibo.postTicketDiagrams': QuiboPostTicketDiagramsParams,
+  'quibo.startEvaluation': QuiboStartEvaluationParams,
   'reference.find': ReferenceFind,
   'reference.list': ReferenceList,
   'repo.add': RepoPath,

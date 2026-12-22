@@ -139,7 +139,7 @@ function installRuntimeRpc(
       }
       sendToMainWindow('mobile:pairingNotification')
     })
-    runtimeRpc.setTailnetPairingApprover(promptTailnetPairing)
+    runtimeRpc.tailnetPairingApprover = promptTailnetPairing
   }
   // Repeated direct-auth failures need a re-pairing explanation rather than silent nonconnection.
   runtimeRpc.setOnUnpairedDeviceAuthFailure(() => {

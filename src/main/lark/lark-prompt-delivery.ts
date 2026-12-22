@@ -4,15 +4,22 @@ import type { ConversationEvent } from '../external-conversations/external-conve
 import type { ExternalConversationHost } from '../external-conversations/external-conversation-host'
 import type { ExternalConversationSeam } from '../external-conversations/external-conversation-seam'
 import type { PromptCardRetirement } from '../external-conversations/connector-prompt-cards'
-import { buildNoteCard, buildPromptCard, buildResolvedPromptCard } from './lark-cards'
+import {
+  buildNoteCard,
+  buildPromptCard,
+  buildResolvedPromptCard,
+  larkPlainWords
+} from './lark-cards'
 import {
   deliverLarkMessage,
   resolveLarkDeliveryTarget,
   type LarkDeliveryTarget
 } from './lark-bridge-delivery'
+import { larkMentionText } from './lark-mentions'
 import type { LarkRestClient } from './lark-rest-client'
 import type { LarkPendingPrompt, LarkRouter } from './lark-router'
 import type { LarkStateStore } from './lark-state-store'
+import { APP_NAME, brandName } from '../../shared/quibo/branding'
 
 export async function postLarkPromptCard(
   client: LarkRestClient,
@@ -30,14 +37,17 @@ export async function postLarkPromptCard(
       client,
       target,
       'interactive',
-      buildNoteCard('Needs attention in Quibo.'),
+      buildNoteCard(brandName('Needs attention in Orca.')),
       { replyInThreadDisabled }
     )
     return null
   }
   const rawTitle =
     prompt.kind === 'approval' ? `Approve ${prompt.tool}` : (prompt.header ?? 'Question')
-  const body = prompt.kind === 'approval' ? (prompt.summary ?? '') : prompt.question
+  const body =
+    prompt.kind === 'approval'
+      ? (prompt.summary ?? '')
+      : (await larkMentionText(client, target, prompt.question)).plain
   const card = buildPromptCard({
     promptId: prompt.promptId,
     kind: prompt.kind,
@@ -65,13 +75,13 @@ export async function postLarkPromptCard(
     })
     const fallbackText =
       prompt.kind === 'approval'
-        ? `${title}: please approve or deny in Quibo.`
-        : `${title}: please answer in Quibo.`
+        ? `${title}: please approve or deny in ${APP_NAME}.`
+        : `${title}: please answer in ${APP_NAME}.`
     await deliverLarkMessage(
       client,
       target,
       'text',
-      { text: fallbackText },
+      { text: larkPlainWords(fallbackText) },
       { replyInThreadDisabled }
     )
     return null
@@ -131,8 +141,8 @@ export async function retireLarkPrompts(
         ? 'This prompt is no longer pending.'
         : `✓ ${
             reason.answeredWith
-              ? `${prompt.kind === 'approval' ? '' : 'Selected: '}${escapeLarkMarkdownInline(reason.answeredWith)} in Quibo`
-              : 'Answered in Quibo'
+              ? `${prompt.kind === 'approval' ? '' : 'Selected: '}${escapeLarkMarkdownInline(reason.answeredWith)} in ${APP_NAME}`
+              : brandName('Answered in Orca')
           }`
     const resolved = buildResolvedPromptCard({ title: prompt.title, resolutionText })
     await client?.patchCardMessage(prompt.openMessageId, resolved).catch((error: unknown) => {

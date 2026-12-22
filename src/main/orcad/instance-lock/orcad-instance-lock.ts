@@ -38,7 +38,7 @@ import {
 } from './orcad-lock-clone-machine'
 import {
   MAX_ORCAD_LOCK_BYTES,
-  readBoundedLockFile,
+  readLockEntry,
   reclaimAndPublish,
   unlinkQuietly,
   type OrcadLockRecoveryOwner
@@ -182,8 +182,28 @@ export function acquireOrcadInstanceLock(
         : undefined,
       onExclusivityLost: hooks.onExclusivityLost ?? (() => {})
     })
-  if (publish()) {
-    return lockFor()
+  let existingContents: string | null = null
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (publish()) {
+      return lockFor()
+    }
+    const entry = readLockEntry(lockPath)
+    if (entry.state === 'present') {
+      existingContents = entry.record
+      break
+    }
+    if (entry.state === 'unreadable') {
+      throw new OrcadInstanceLockError(
+        'orcad_instance_lock_unreadable',
+        `The orcad instance lock at ${lockPath} is unreadable or larger than ${MAX_ORCAD_LOCK_BYTES} bytes. Refusing to reclaim it without proof that its holder has exited. Stop orcad and remove the stale lock manually.`
+      )
+    }
+  }
+  if (existingContents === null) {
+    throw new OrcadInstanceLockError(
+      'orcad_instance_lock_held',
+      `The orcad instance lock at ${lockPath} changed hands during acquisition. Retry.`
+    )
   }
 
   const dataRootIsLocal = (): boolean =>
@@ -216,17 +236,6 @@ export function acquireOrcadInstanceLock(
           namespaceEnded(owner, 'recovery-owner'))
       )
     }
-  }
-
-  const existingContents = readBoundedLockFile(lockPath)
-  if (existingContents === null) {
-    // Unreadable records cannot prove their holder exited.
-    throw new OrcadInstanceLockError(
-      'orcad_instance_lock_unreadable',
-      `The orcad instance lock at ${lockPath} is unreadable or larger than ` +
-        `${MAX_ORCAD_LOCK_BYTES} bytes. Refusing to reclaim it without proof that its holder ` +
-        'has exited. Stop orcad and remove the stale lock manually.'
-    )
   }
   const existing = parseOrcadInstanceLockRecord(existingContents)
   if (!existing) {
@@ -298,12 +307,12 @@ function possiblyReusedPidError(
   processName: (pid: number) => string | null
 ): OrcadInstanceLockError {
   const name = processName(existing.pid)
-  const holder = existing.role === 'desktop' ? 'the Quibo desktop app' : 'orcad'
+  const holder = existing.role === 'desktop' ? 'the Orca desktop app' : 'orcad'
   return new OrcadInstanceLockError(
     'orcad_instance_lock_held',
     `The orcad instance lock at ${lockPath} names pid ${existing.pid}, which is still running ` +
       `(as ${name ? `"${name}"` : 'an unknown program'}). This lock, written by ${holder} at ` +
-      `${existing.acquiredAt}, does not record which boot it came from, so Quibo cannot tell ` +
+      `${existing.acquiredAt}, does not record which boot it came from, so Orca cannot tell ` +
       `whether that process is still ${holder} or an unrelated program that reused the PID. ` +
       `If you are sure ${holder} is not running for this data root, delete ${lockPath} and ` +
       'try again, or use a different ORCA_USER_DATA.'

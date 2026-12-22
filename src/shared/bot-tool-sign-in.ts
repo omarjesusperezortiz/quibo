@@ -28,7 +28,7 @@ export type BotToolAuthKind =
   | 'none'
   /** Orca signs in to it. */
   | 'oauth'
-  /** It needs a sign-in Orca can't make yet (no dynamic registration). */
+  /** It needs a sign-in Orca can't make yet (no client ID metadata document, no registration). */
   | 'unsupported'
   /** No answer to decide on; try again. */
   | 'unavailable'
@@ -88,7 +88,7 @@ export function botToolSignInFailureWords(
     case 'no-tool':
       return t('bots.tools.signInFailure.noTool', 'This bot no longer has that tool.')
     case 'desktop-only':
-      return t('bots.tools.signInFailure.desktopOnly', 'Sign in from Quibo on {{host}}.', { host })
+      return t('bots.tools.signInFailure.desktopOnly', 'Sign in from Orca on {{host}}.', { host })
     case 'denied':
       return t('bots.tools.signInFailure.denied', 'Access wasn’t allowed.')
     case 'expired':

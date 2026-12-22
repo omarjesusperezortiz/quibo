@@ -9,13 +9,16 @@ const POLL_MS = 500
 const STOPS: Partial<Record<TicketStatus, string>> = {
   done: '',
   cancelled: '',
-  waiting: 'It stays queued until the engine can run it.',
+  waiting: 'It goes on by itself once that changes.',
   'needs-approval': 'Answer with: approve <ticket>',
   'needs-owner': 'It needs its owner before it can run again.'
 }
 
+const OWNER_HINT = 'Only the owner can answer, with: approve <ticket>'
+
 export function describeEvent(event: TicketEvent): string {
-  return `${event.createdAt}  ${event.author.kind}  ${event.type}  ${JSON.stringify(event.data)}`
+  const said = typeof event.data.text === 'string' ? event.data.text : JSON.stringify(event.data)
+  return `${event.createdAt}  ${event.author.kind}  ${event.type}  ${said}`
 }
 
 /** Prints what happens to a ticket until it settles. Exit code 0 only for done. */
@@ -31,15 +34,17 @@ export async function followTicket(engine: EngineConnection, ticketId: Id): Prom
     }
     const hint = STOPS[ticket.status]
     // Once answered it stays needs-approval until the dispatcher picks the answer up.
-    const resuming =
-      ticket.status === 'needs-approval' &&
-      !(await engine.call('approvals', 'list', ticketId)).some(
-        (item) => item.decision === 'pending'
-      )
+    const pending =
+      ticket.status === 'needs-approval'
+        ? (await engine.call('approvals', 'list', ticketId)).filter(
+            (item) => item.decision === 'pending'
+          )
+        : []
+    const resuming = ticket.status === 'needs-approval' && pending.length === 0
     if (hint !== undefined && !resuming) {
       print(`#${ticket.number}`, ticket.status, ticket.reason ?? '')
       if (hint) {
-        print(hint)
+        print(pending.some((item) => item.approver === 'owner') ? OWNER_HINT : hint)
       }
       return ticket.status === 'done' ? 0 : 1
     }

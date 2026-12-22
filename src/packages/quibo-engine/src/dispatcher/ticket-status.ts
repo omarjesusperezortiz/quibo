@@ -8,15 +8,19 @@ import {
   type TicketStatus
 } from '../contracts'
 import { createTicketService } from '../tickets'
+import { writeMove, type Move } from './position'
 
 /** Writes only while the claim is ours; a release waits until the write has committed. Says if it wrote. */
 export function setTicketStatusWhileClaimed(
   context: EngineContext,
   actor: Actor,
-  claim: ClaimRef,
-  status: TicketStatus,
+  claim: ClaimRef & { machineId: Id },
+  /** Null leaves it as it is. */
+  status: TicketStatus | null,
   reason: string,
-  keepReopen = false
+  /** False keeps what a person made of the ticket meanwhile. */
+  mayReplace: (current: TicketStatus) => boolean = () => true,
+  move?: Move | null
 ): Promise<boolean> {
   return context.db.transaction(async (tx) => {
     // Ticket before claim, as claim() locks them; NO KEY lets a release still log its event.
@@ -34,11 +38,13 @@ export function setTicketStatusWhileClaimed(
     )
     // A takeover pulled from central moves the ticket's number but leaves our old claims row.
     const current = Boolean(ours) && ticket.claim_number === claim.claimNumber
-    // Back to open mid-run is a person reopening it, possibly from another machine.
-    if (current && keepReopen && ticket.status === 'open') {
+    if (current && !mayReplace(ticket.status)) {
       return false
     }
-    if (current) {
+    if (current && move) {
+      await writeMove(bound, tx, actor, claim, move)
+    }
+    if (current && status) {
       const tickets = createTicketService(bound)
       await setTicketStatus({ ...bound, tickets }, actor, claim.ticketId, status, reason)
     }

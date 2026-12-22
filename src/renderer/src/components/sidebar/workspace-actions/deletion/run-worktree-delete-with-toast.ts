@@ -73,7 +73,7 @@ export function runWorktreeDeleteWithToast(
       offlineDistro && !removableHere
         ? translate(
             'wslMove.offline.hostRefusal',
-            "Quibo on the host computer can't open this workspace while {{distro}} is offline there. Remove it from Quibo on that computer.",
+            "Orca on the host computer can't open this workspace while {{distro}} is offline there. Remove it from Orca on that computer.",
             { distro: offlineDistro }
           )
         : error
@@ -109,6 +109,7 @@ export function runWorktreeDeleteWithToast(
             }),
           worktreeId,
           executionHostId: target.executionHostId,
+          dismissWhenRowRemoved: true,
           worktreeName,
           nestedRemovalTarget: route ? target : undefined,
           onNestedDeleted: () => options.onForceDeleted?.(target),

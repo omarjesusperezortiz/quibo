@@ -189,7 +189,7 @@ async function authorizeWindowsCheckoutReads(
         (current.branch !== expected.branch || (expected.head && current.head !== expected.head))))
   ) {
     throw new Error(
-      `A different checkout is now at ${root}; Quibo left it in place. Delete it again to remove it.`
+      `A different checkout is now at ${root}; Orca left it in place. Delete it again to remove it.`
     )
   }
   let entry
@@ -275,7 +275,7 @@ async function authorizeWindowsCheckoutReads(
       throw error
     }
   }
-  if (checkClean && !force) {
+  if (checkClean && (!force || (beforeTeardown && current && !options.discardSubmoduleWork))) {
     await assertWorktreeCleanForRemoval(root, force, options, admin)
     checkStopped()
     return authorizeWindowsCheckoutReads(repo, root, force, options, beforeTeardown, false)

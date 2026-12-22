@@ -3995,7 +3995,9 @@ var METHODS = {
     update: true,
     comment: true,
     comments: true,
-    history: true
+    history: true,
+    outcomes: true,
+    repeatedFailures: true
   },
   members: {
     list: true,
@@ -4019,7 +4021,7 @@ var METHODS = {
   workflows: { list: true, get: true, save: true, setOverride: true },
   definitions: { list: true, get: true, save: true, setDisabled: true },
   approvals: { list: true, request: true, decide: true, allowMachineOnce: true },
-  budget: { list: true, set: true, record: true, spend: true, mayClaim: true },
+  budget: { list: true, set: true, record: true, spend: true, usage: true, mayClaim: true },
   doctor: { limits: true, setLimits: true },
   goals: {
     list: true,
@@ -4029,6 +4031,7 @@ var METHODS = {
     measure: true,
     setClosed: true
   },
+  evaluations: { start: true },
   dispatcher: { launch: true, waitingToSync: true },
   recovery: { cancel: true, remove: true },
   reconciler: { run: true },

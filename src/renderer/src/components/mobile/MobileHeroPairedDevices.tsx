@@ -21,7 +21,7 @@ export function HeroPaired({
     <div>
       <div className="mp-eyebrow-row">
         <span className="mp-eyebrow">
-          {t('auto.components.mobile.MobileHero.5410d55d79', 'Quibo Mobile')}
+          {t('auto.components.mobile.MobileHero.5410d55d79', 'Orca Mobile')}
         </span>
       </div>
       <h1 className="mp-h1">
@@ -32,7 +32,7 @@ export function HeroPaired({
       <p className="mp-lead-sm">
         {t(
           'auto.components.mobile.MobileHero.266c18c105',
-          'Open Quibo Mobile to pick up where you left off, or pair another device.'
+          'Open Orca Mobile to pick up where you left off, or pair another device.'
         )}
       </p>
       <ul className="mp-paired-list">
@@ -58,10 +58,10 @@ export function HeroPaired({
                 className="mp-paired-revoke"
                 onClick={() => onRevoke(device.deviceId)}
                 disabled={revoking}
-                aria-label={t('auto.components.mobile.MobileHero.34f878d04f', 'Revoke {{value0}}', {
+                aria-label={t('auto.components.mobile.MobileHero.34f878d04f', 'Remove {{value0}}', {
                   value0: device.name
                 })}
-                title={t('auto.components.mobile.MobileHero.f9cbf4bb53', 'Revoke device')}
+                title={t('auto.components.mobile.MobileHero.f9cbf4bb53', 'Remove phone')}
               >
                 <Trash2 className="size-3.5" />
               </button>

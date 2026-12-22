@@ -12,8 +12,7 @@ import {
   type OrcaUninstallPlan,
   type OrcaUninstallRunStepArgs
 } from '../../shared/uninstall/orca-uninstall-types'
-import { pendingAgentHookBirthProof } from '../agent-hooks/installation/agent-hook-birth-proof'
-import { getClaudeAgentViewService } from '../claude/agent-view/agent-view-service'
+import { disableHooksForUninstall } from '../agent-hooks/installation/agent-hook-uninstall'
 import type { Store } from '../persistence/loading-store/store'
 import { isHostUninstallFenced } from '../startup/quit/host-shutdown-state'
 import { getLinuxRootPackageType } from '../updater/linux-package/linux-update-package-type'
@@ -46,6 +45,7 @@ import {
   listLocalTerminalDaemonTargets
 } from '../daemon/launch/local-terminal-daemon-stop'
 import { readLocalCliInstallStatus, removeLocalCliRegistration } from './cli'
+import { brandShownFields } from '../quibo/brand-window-messages'
 
 function createHost(
   store: Store,
@@ -60,18 +60,7 @@ function createHost(
     userDataPath,
     uid: process.getuid?.() ?? 0,
     identity,
-    disableAgentStatusHooks: async () => {
-      await store.updateSettingsAndFlush(
-        { agentStatusHooksEnabled: false },
-        { notifyListeners: true }
-      )
-      const birthProof = pendingAgentHookBirthProof()
-      if (birthProof) {
-        await birthProof
-      }
-      // Settle the agent-view disable so it can't rewrite the marker after cleanup deletes it.
-      await getClaudeAgentViewService().reconcile(store.getSettings())
-    },
+    disableAgentStatusHooks: () => disableHooksForUninstall(store),
     launchSettings: store.getSettings(),
     getCliStatus: readLocalCliInstallStatus,
     removeCli: removeLocalCliRegistration,
@@ -87,7 +76,7 @@ async function openWindowsUninstaller(appPath: string | null): Promise<void> {
   const uninstaller =
     process.platform === 'win32' && appPath ? await findWindowsUninstaller(appPath) : null
   if (!appPath || !uninstaller) {
-    throw new Error('The Quibo uninstaller was not found.')
+    throw new Error('The Orca uninstaller was not found.')
   }
   const child = spawnDetachedWithoutInheritance({ program: uninstaller, args: [], cwd: appPath })
   child.unref()
@@ -182,7 +171,11 @@ export function registerOrcaUninstallHandlers(
       const host = createHost(store, pendingExits, approved.plan, approved.targets)
       const result = await commitOrcaUninstall(approved, host, (plan, step) => {
         try {
-          event.senderFrame?.send('orcaUninstall:progress', plan, step)
+          event.senderFrame?.send(
+            'orcaUninstall:progress',
+            brandShownFields(plan),
+            brandShownFields(step)
+          )
         } catch {
           // The originating window can close while cleanup continues.
         }

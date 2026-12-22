@@ -3,9 +3,13 @@ import { useState } from 'react'
 import { GitBranch, Plus } from 'lucide-react'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import type { QuiboOrgSnapshot, QuiboOrgSummary } from '../../../../shared/quibo/control-room-types'
+import type { QuiboCloudSession } from '../../../../shared/quibo/cloud-session'
+import { QuiboAgentPlaceBadge } from './QuiboAgentPlaceBadge'
+import { QuiboAgentWaitingBadge } from './QuiboAgentWaitingBadge'
 import { QuiboFleetTree } from './QuiboFleetTree'
 import { ticketForSession } from './quibo-session-ticket'
 import type { QuiboComputerOption, QuiboMachineOverview, QuiboSectionId } from './quibo-shell-types'
+import type { QuiboCloudSessionsByComputer } from './use-quibo-cloud-sessions'
 
 export type QuiboSessionTab = {
   id: string
@@ -13,6 +17,8 @@ export type QuiboSessionTab = {
   subtitle: string
   active: boolean
   live: boolean
+  /** Its ticket's agent waits for a person, so it is not counted as running. */
+  waiting: boolean
   /** Engine ticket slug (`ticket-<n>-<id>`) of the session's workspace, when it runs one. */
   ticketSlug: string | null
 }
@@ -23,9 +29,12 @@ type QuiboAgentsViewProps = {
   snapshot: QuiboOrgSnapshot | null
   fleet?: readonly QuiboMachineOverview[]
   sessionTabs: readonly QuiboSessionTab[]
+  cloudSessions: QuiboCloudSessionsByComputer
   onSelectComputer?: (hostId: string) => void
   onSelectOrg?: (orgName: string) => void
   onSelectSession: (id: string) => void
+  onOpenCloudSession: (session: QuiboCloudSession) => void
+  onTeleport: (session: QuiboCloudSession, computer: QuiboComputerOption) => void
   onNewSession: () => void
   onNavigate: (section: QuiboSectionId) => void
   terminalSlot: React.ReactNode
@@ -61,9 +70,12 @@ export function QuiboAgentsView({
   snapshot,
   fleet = EMPTY_FLEET,
   sessionTabs,
+  cloudSessions,
   onSelectComputer,
   onSelectOrg,
   onSelectSession,
+  onOpenCloudSession,
+  onTeleport,
   onNewSession,
   onNavigate,
   terminalSlot
@@ -86,9 +98,12 @@ export function QuiboAgentsView({
           activeHostId={activeComputer.id}
           activeOrgName={activeOrg?.name ?? null}
           sessionTabs={sessionTabs}
+          cloudSessions={cloudSessions}
           onSelectComputer={(id) => onSelectComputer?.(id)}
           onSelectOrg={(name) => onSelectOrg?.(name)}
           onSelectSession={onSelectSession}
+          onOpenCloudSession={onOpenCloudSession}
+          onTeleport={onTeleport}
         />
       ) : null}
 
@@ -119,6 +134,7 @@ export function QuiboAgentsView({
               <button
                 key={tab.id}
                 type="button"
+                data-agent-waiting={tab.waiting || undefined}
                 onClick={() => onSelectSession(tab.id)}
                 className={`inline-flex max-w-[240px] shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1 text-[12px] transition-colors ${
                   tab.active
@@ -128,7 +144,12 @@ export function QuiboAgentsView({
               >
                 <span className="text-[#d97757]">✳</span>
                 <span className="truncate">{tab.label}</span>
-                {tab.live ? <span className="size-1.5 shrink-0 rounded-full bg-[#34d399]" /> : null}
+                <QuiboAgentPlaceBadge place="local" />
+                {tab.waiting ? (
+                  <QuiboAgentWaitingBadge />
+                ) : tab.live ? (
+                  <span className="size-1.5 shrink-0 rounded-full bg-[#34d399]" />
+                ) : null}
               </button>
             ))}
             <button
@@ -229,7 +250,11 @@ export function QuiboAgentsView({
 
               <div className="grid grid-cols-[84px_1fr] gap-y-2 border-t border-[#1c1c20] pt-3 text-[12px]">
                 <span className="text-[#6e6e77]">{t('quibo.shell.agents.status', 'Status')}</span>
-                <span className="font-medium text-[#ececef]">{matchedTicket.status}</span>
+                <span className="font-medium text-[#ececef]">
+                  {activeTab?.waiting
+                    ? t('quibo.shell.agents.waiting', 'Waiting')
+                    : matchedTicket.status}
+                </span>
                 <span className="text-[#6e6e77]">
                   {t('quibo.shell.agents.organisation', 'Organisation')}
                 </span>
@@ -279,13 +304,16 @@ export function QuiboAgentsView({
                       onClick={() => onSelectSession(tab.id)}
                       className="flex items-center justify-between gap-2 rounded-md border border-[#1c1c20] bg-[#131316] px-2.5 py-2 text-left hover:border-[#2f2f36]"
                     >
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <div className="truncate text-[12px] font-medium text-[#ececef]">
                           {tab.label}
                         </div>
                         <div className="truncate text-[11px] text-[#6e6e77]">{tab.subtitle}</div>
                       </div>
-                      {tab.live ? (
+                      <QuiboAgentPlaceBadge place="local" />
+                      {tab.waiting ? (
+                        <QuiboAgentWaitingBadge />
+                      ) : tab.live ? (
                         <span className="size-1.5 shrink-0 rounded-full bg-[#34d399]" />
                       ) : null}
                     </button>

@@ -10,6 +10,7 @@ import {
 } from '../db/__fixtures__/temporary-database'
 import { createDoctorSettings } from '../doctor/settings'
 import { createEventStore, createMemberService, createTicketService } from '../tickets'
+import { NO_FACTS, saveFacts } from '../tickets/ticket-facts'
 import { linkLocalDatabase, syncDatabases } from '.'
 
 const owner: Actor = { kind: 'person', memberId: 'boss', machineId: null, role: 'owner' }
@@ -101,6 +102,73 @@ describe.skipIf(!process.env[TEST_DSN_ENV])('sync of approvals, money, machines,
     expect(await both(total)).toEqual([[{ n: 3, total: 6 }], [{ n: 3, total: 6 }]])
   })
 
+  it('sends usage recorded offline to central and back to other computers once', async () => {
+    await addMachine(local, 'm')
+    await createBudgetService(local).record(owner, {
+      ticketId,
+      machineId: 'm',
+      amount: 0,
+      uid: '00000000-0000-4000-8000-000000000001',
+      usage: {
+        runner: 'orca',
+        agent: 'claude',
+        agentSessionId: null,
+        claimNumber: 1,
+        step: 'run',
+        startedAt: null,
+        endedAt: null,
+        models: [{ model: null, tokens: null, costUsd: null, unknown: 'no-session' }]
+      }
+    })
+    await sync()
+    const other = await database()
+    await linkLocalDatabase(other.db, central.db)
+    await syncDatabases(other.db, central.db)
+    await other.db.query('UPDATE sync_state SET position = 0')
+    await syncDatabases(other.db, central.db)
+
+    const usage = 'SELECT step, unknown, cost_usd FROM session_usage'
+    const row = { step: 'run', unknown: 'no-session', cost_usd: null }
+    expect([...(await both(usage)), await rows(other, usage)]).toEqual([[row], [row], [row]])
+  })
+
+  it('shares ticket facts, and the newest answer wins', async () => {
+    const other = await database()
+    await linkLocalDatabase(other.db, central.db)
+    await syncDatabases(other.db, central.db)
+    const { id } = await local.tickets.create(owner, {
+      projectId: (await local.tickets.get(owner, ticketId)).projectId,
+      title: 'From a card',
+      sourceUrl: 'https://example.com/card'
+    })
+    await sync()
+    await syncDatabases(other.db, central.db)
+    const record = (context: EngineContext, day: number, ciState: 'failing' | 'passing') =>
+      context.db.transaction(async (tx) => {
+        const checkedAt = `2026-01-0${day}T00:00:00.000Z`
+        const sourceUrl = 'https://example.com/card'
+        await saveFacts(tx, id, { ...NO_FACTS, sourceUrl, prNumber: 7, ciState, checkedAt })
+        const event = { ticketId: id, author: owner, type: 'pull-request.facts', data: {} }
+        await context.events.append(tx, event)
+      })
+    await record(local, 1, 'failing')
+    await record(other, 2, 'passing')
+    await syncDatabases(other.db, central.db)
+    await sync()
+    await syncDatabases(other.db, central.db)
+
+    for (const context of [central, local, other]) {
+      const listed = (await context.tickets.list(owner)).find((ticket) => ticket.id === id)
+      expect(listed?.facts).toEqual({
+        ...NO_FACTS,
+        sourceUrl: 'https://example.com/card',
+        prNumber: 7,
+        ciState: 'passing',
+        checkedAt: '2026-01-02T00:00:00.000Z'
+      })
+    }
+  })
+
   it('keeps the first decision of an approval', async () => {
     await ask(central, 'a', 'deploy')
     await sync()
@@ -123,6 +191,24 @@ describe.skipIf(!process.env[TEST_DSN_ENV])('sync of approvals, money, machines,
     await sync()
 
     expect(await both('SELECT id FROM approvals')).toEqual([[{ id: 'first' }], [{ id: 'first' }]])
+  })
+
+  it('carries who may decide to central, also when a request gets stricter later', async () => {
+    const rule = 'SELECT approver, claim_number AS claim FROM approvals'
+    await ask(local, 'a', 'deploy')
+    await sync()
+    await local.db.query(`UPDATE approvals SET approver = 'owner', claim_number = 2`)
+    await sync()
+    const strict = [{ approver: 'owner', claim: 2 }]
+    expect(await both(rule)).toEqual([strict, strict])
+
+    await local.db.query(
+      `INSERT INTO approvals (id, ticket_id, step, approver, claim_number)
+       VALUES ('b', $1, 'merge', 'owner', 3)`,
+      [ticketId]
+    )
+    await sync()
+    expect(await rows(central, `${rule} WHERE id = 'b'`)).toEqual([{ approver: 'owner', claim: 3 }])
   })
 
   it('keeps the budget that reached central first', async () => {

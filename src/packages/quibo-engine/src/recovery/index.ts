@@ -9,6 +9,9 @@ import {
   type Ticket
 } from '../contracts'
 import { requireWrite } from '../tickets/access'
+import { LEASE_EXPIRED_REASON } from '../tickets/repeated-failures'
+import { recordLeftUsage } from './left-usage'
+import { createLeftWaiting } from './left-waiting'
 
 const optionsSchema = z.strictObject({
   intervalMs: z.number().int().positive().default(2000)
@@ -37,6 +40,8 @@ export function createRecovery(context: EngineContext): Recovery & { stop: () =>
       role: 'owner'
     }
   }
+
+  const pickUpLeftWaiting = createLeftWaiting(context, engineActor)
 
   const move = async (ticket: Ticket, status: Ticket['status'], reason: string) => {
     if (ticket.status !== status || ticket.reason !== reason) {
@@ -121,7 +126,9 @@ export function createRecovery(context: EngineContext): Recovery & { stop: () =>
         ticket.workflowName
       )
     } else {
-      await moveExpired(ticket, 'open', 'Queued again after its lease expired', true)
+      const dead = sessions.map(({ session }) => session)
+      await recordLeftUsage(context, engineActor(), ticket, dead)
+      await moveExpired(ticket, 'open', LEASE_EXPIRED_REASON, true)
     }
   }
 
@@ -142,13 +149,16 @@ export function createRecovery(context: EngineContext): Recovery & { stop: () =>
         await stopAgent(ticket, session)
       }
     }
-    if (claim || (await sessionsOf(ticket.id)).some(({ state }) => state !== 'dead')) {
+    const sessions = await sessionsOf(ticket.id)
+    if (claim || sessions.some(({ state }) => state !== 'dead')) {
       return
     }
     const current = await stillIn(ticket)
     if (!current) {
       return
     }
+    const dead = sessions.map(({ session }) => session)
+    await recordLeftUsage(context, engineActor(), current, dead)
     await moveExpired(
       current,
       'cancelled',
@@ -177,6 +187,7 @@ export function createRecovery(context: EngineContext): Recovery & { stop: () =>
       for (const ticket of await context.tickets.list(engineActor())) {
         await settle(ticket)
       }
+      await pickUpLeftWaiting()
     })
 
   const stop = () => {

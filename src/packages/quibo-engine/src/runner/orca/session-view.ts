@@ -1,5 +1,5 @@
 import type { RunRequest, RunSession, SessionState } from '../../contracts'
-import type { TerminalRow } from './orca-cli'
+import type { AgentRow, TerminalRow } from './orca-cli'
 import type { SessionRecord } from './session-records'
 
 export function stateOf(terminal: TerminalRow | undefined): SessionState {
@@ -28,6 +28,20 @@ export function terminalOf(
   )
 }
 
+/** The run's own agent, unless Orca restored its row without confirming it. */
+export function agentOf(
+  worktrees: { worktreeId: string; agents: AgentRow[] }[],
+  record: SessionRecord
+): AgentRow | undefined {
+  return worktrees
+    .find((entry) => entry.worktreeId === record.worktreeId)
+    ?.agents.find(
+      (entry) =>
+        !entry.restoredUnconfirmed &&
+        (entry.address === record.terminalHandle || entry.paneKey === record.paneKey)
+    )
+}
+
 export function ticketSlug(ticket: { id: string; number: number }): string {
   return `ticket-${ticket.number}-${ticket.id.replace(/[^A-Za-z0-9]/g, '').slice(0, 8)}`
 }
@@ -37,10 +51,23 @@ export function ticketBranch(ticket: { id: string; number: number }): string {
 }
 
 export function toSession(record: SessionRecord): RunSession {
-  return { id: record.id, ticketId: record.ticketId, workspacePath: record.workspacePath }
+  return {
+    id: record.id,
+    ticketId: record.ticketId,
+    workspacePath: record.workspacePath,
+    ...(record.waiting && !record.result ? { waiting: true } : {})
+  }
 }
 
-export function promptFor({ ticket, project, step }: RunRequest): string {
+// Heredocs and zsh-only syntax make agents stop at permission prompts nobody is there to answer.
+const SHELL_RULE =
+  'Use plain POSIX shell syntax in commands. Create and edit files with your file tools, not with ' +
+  'heredocs or shell redirection.'
+
+export function promptFor({ ticket, project, step, sections = [] }: RunRequest): string {
   const commit = project.repo ? '\n\nCommit your work on the current branch. Do not push.' : ''
-  return `Step: ${step.name}\n\n${ticket.title}\n\n${ticket.body}${commit}`.replaceAll('\0', '')
+  const role = step.role ? `Role: ${step.role}\n\n` : ''
+  const instructions = step.instructions ? `${step.instructions.trim()}\n\nTicket:\n\n` : ''
+  const text = `Step: ${step.name}\n\n${role}${instructions}${ticket.title}\n\n${ticket.body}${commit}\n\n${SHELL_RULE}`
+  return [text, ...sections].join('\n\n').replaceAll('\0', '')
 }
