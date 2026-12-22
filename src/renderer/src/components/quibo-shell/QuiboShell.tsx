@@ -7,8 +7,11 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { QuiboCloudSession } from '../../../../shared/quibo/cloud-session'
 import type { QuiboProjectSummary } from '../../../../shared/quibo/control-room-types'
 import { QuiboAgentsView, type QuiboSessionTab } from './QuiboAgentsView'
+import { QuiboFactoryView } from './QuiboFactoryView'
+import { QuiboAddOrganisationDialogs } from './QuiboAddOrganisationDialogs'
 import { QuiboOrgRail } from './QuiboOrgRail'
 import { openCloudSession, teleportCloudSession } from './quibo-cloud-session-actions'
+import { openCheckedUrl } from './quibo-https-url'
 import { resolveLiveAgentCount } from './quibo-live-agent-count'
 import { sectionToTopLevelView } from './quibo-section-view'
 import { sessionTicketSlug } from './quibo-session-ticket'
@@ -18,6 +21,7 @@ import { QuiboStatusBar } from './QuiboStatusBar'
 import { useLhSprintCounts } from './use-lh-sprint-counts'
 import { QUIBO_SHELL_THEME_VARS, type QuiboComputerOption } from './quibo-shell-types'
 import { QuiboTopBar } from './QuiboTopBar'
+import { useQuiboAddOrganisation } from './use-quibo-add-organisation'
 import { useQuiboCloudSessions } from './use-quibo-cloud-sessions'
 import { useQuiboSettingsReturn } from './use-quibo-settings-return'
 import { useQuiboShellState } from './use-quibo-shell-state'
@@ -27,6 +31,8 @@ import { useQuiboSidebarCollapsed } from './use-quibo-sidebar-collapsed'
 function isHomeFolderRepo(name: string): boolean {
   return /^home([\s-]+[\w-]+)?$/i.test(name.trim())
 }
+
+const NO_WORKTREES = {}
 
 type QuiboShellProps = {
   renderTerminalSlot: (isVisible: boolean) => React.ReactNode
@@ -44,6 +50,7 @@ export function QuiboShell({
   const t = useTranslate()
   const state = useQuiboShellState()
   const { setSection } = state
+  const addOrganisation = useQuiboAddOrganisation(state.activeComputer)
   const repos = useAppStoreKey('repos')
   const worktreesByRepo = useAppStoreKey('worktreesByRepo')
   const activeWorktreeId = useAppStoreKey('activeWorktreeId')
@@ -181,7 +188,10 @@ export function QuiboShell({
   ])
 
   const agentsVisible = !state.orgsError && state.section === 'agents'
-  const cloudSessions = useQuiboCloudSessions(state.computers, agentsVisible)
+  const cloudSessions = useQuiboCloudSessions(
+    state.computers,
+    agentsVisible || state.section === 'factory'
+  )
   // Why: readiness marker for the CDP smoke; busy until the active org's snapshot has loaded.
   const orgDataBusy =
     !state.orgsError && (state.orgsLoading || (Boolean(state.activeOrg) && !state.snapshot))
@@ -255,7 +265,8 @@ export function QuiboShell({
               state.setSection('home')
             }
           }}
-          onAddOrg={() => state.setSection('settings')}
+          addActions={addOrganisation.actions}
+          addButtonRef={addOrganisation.addButtonRef}
           onOpenSettings={() => openSettingsForActiveHost('general')}
           settingsActive={state.section === 'settings'}
         />
@@ -284,9 +295,22 @@ export function QuiboShell({
         >
           <QuiboShellContent
             state={state}
+            addActions={addOrganisation.actions}
             sprintCounts={lhSprintCounts}
             runningSessions={runningSessionsForHome}
             liveAgentCount={runningAgentsCount}
+            factorySlot={
+              <QuiboFactoryView
+                state={state}
+                activeOrg={state.activeOrg}
+                repos={hostRepos}
+                worktreesByRepo={worktreesByRepo ?? NO_WORKTREES}
+                cloudSessions={cloudSessions}
+                onOpenUrl={openCheckedUrl}
+                onOpenWorkspace={handleSelectSession}
+                onOpenCloudSession={openCloudSession}
+              />
+            }
             automationsSlot={automationsSlot}
             settingsSlot={settingsSlot}
           />
@@ -324,6 +348,7 @@ export function QuiboShell({
         onOpenAccounts={() => openSettingsForActiveHost('accounts')}
         onRefresh={() => void state.refreshAll()}
       />
+      <QuiboAddOrganisationDialogs add={addOrganisation} />
     </div>
   )
 }
