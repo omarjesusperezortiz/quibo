@@ -8,6 +8,7 @@ import {
   listQuiboOrgsRpc
 } from './quibo-runtime-client'
 import type { QuiboOrgSummary } from '../../../../shared/quibo/control-room-types'
+import { allMachinesTarget, liveReadings } from './quibo-computer-readings'
 import {
   ALL_MACHINES_ID,
   type QuiboClaudeLimits,
@@ -80,7 +81,7 @@ export function useQuiboFleet(
     () =>
       physicalComputers.flatMap((computer) => {
         const stats = statsById.get(computer.id)
-        return stats ? [{ computer, ...stats }] : []
+        return stats ? [{ computer, ...liveReadings(computer.connection, stats) }] : []
       }),
     [physicalComputers, statsById]
   )
@@ -92,7 +93,6 @@ export function buildAllMachinesOption(
   physicalComputers: readonly QuiboComputerOption[],
   t: Translate
 ): QuiboComputerOption {
-  const primary = physicalComputers.length > 1 ? physicalComputers[1] : physicalComputers[0]
   const anyOnline = physicalComputers.some((c) => c.online)
   const count = physicalComputers.length
   return {
@@ -102,7 +102,7 @@ export function buildAllMachinesOption(
       count,
       defaultValue_one: '{{count}} computer'
     }),
-    target: primary.target,
+    target: allMachinesTarget(physicalComputers),
     online: anyOnline,
     connection: anyOnline ? 'connected' : 'offline',
     transport: 'network',
