@@ -16,32 +16,16 @@ import {
   type Actor,
   type TicketEvent
 } from '../contracts'
+import { PARSE_RESULT } from './parse-result'
 import { refusal, request, requestHeaders, EngineRefusal } from './request'
 
 export * from './engine-build-drift'
+export { parseMachine } from './parse-result'
 
 const ACTOR_KINDS: unknown[] = ['person', 'agent', 'machine', 'engine', 'doctor']
 
 const isActor = (value: unknown): value is Actor =>
   typeof value === 'object' && value !== null && 'kind' in value && ACTOR_KINDS.includes(value.kind)
-
-/** Engines before the dispatcher reported its cap leave `maxConcurrent` out: read it as null. */
-export function parseMachine(value: unknown): unknown {
-  if (typeof value !== 'object' || value === null) {
-    return value
-  }
-  const cap = 'maxConcurrent' in value ? value.maxConcurrent : undefined
-  const valid = typeof cap === 'number' && Number.isInteger(cap) && cap > 0
-  return { ...value, maxConcurrent: valid ? cap : null }
-}
-
-const PARSE_RESULT: Record<string, (result: unknown) => unknown> = {
-  'machines.list': (result) => (Array.isArray(result) ? result.map(parseMachine) : result),
-  'machines.get': parseMachine,
-  'machines.register': parseMachine,
-  'machines.setRunAgents': parseMachine,
-  'machines.seen': parseMachine
-}
 
 const FIRST_RETRY_MS = 500
 const MAX_RETRY_MS = 10_000
