@@ -117,7 +117,12 @@ describe('liveReadings', () => {
       syncedAt: ''
     }
     for (const connection of ['connecting', 'offline'] as const) {
-      const live = liveReadings(connection, { ...readings, snapshot })
+      const live = liveReadings(connection, {
+        ...readings,
+        snapshot,
+        otherOrgSnapshots: [snapshot]
+      })
+      expect(live.otherOrgSnapshots).toEqual([])
       expect(live.snapshot).toMatchObject({ online: false, tickets: [], approvals: [], claims: [] })
       expect(live.orgs[0]).toMatchObject({ name: 'Acme', needsYouCount: 0, openTasksCount: 0 })
     }

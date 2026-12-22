@@ -10,6 +10,7 @@ type ComputerReadings = {
   health: QuiboMachineHealth | null
   orgs: readonly QuiboOrgSummary[]
   snapshot: QuiboOrgSnapshot | null
+  otherOrgSnapshots?: readonly QuiboOrgSnapshot[]
 }
 
 /** All Machines names no single computer, so only it may fall back to this one. */
@@ -47,6 +48,7 @@ export function liveReadings<T extends ComputerReadings>(
     ...readings,
     health: null,
     orgs: readings.orgs.map(dropOrgItems),
-    snapshot: readings.snapshot && dropSnapshotItems(readings.snapshot)
+    snapshot: readings.snapshot && dropSnapshotItems(readings.snapshot),
+    ...(readings.otherOrgSnapshots ? { otherOrgSnapshots: [] } : {})
   }
 }

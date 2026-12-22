@@ -7,7 +7,7 @@ import {
   getQuiboOrgSnapshotRpc,
   listQuiboOrgsRpc
 } from './quibo-runtime-client'
-import type { QuiboOrgSummary } from '../../../../shared/quibo/control-room-types'
+import type { QuiboOrgSnapshot, QuiboOrgSummary } from '../../../../shared/quibo/control-room-types'
 import {
   allMachinesTarget,
   dropOrgItems,
@@ -39,6 +39,7 @@ const NO_READINGS: MachineReadings = {
   healthChecked: false,
   orgs: [],
   snapshot: null,
+  otherOrgSnapshots: [],
   claudeLimits: EMPTY_LIMITS
 }
 
@@ -46,7 +47,8 @@ function dropReadingItems(reading: MachineReadings): MachineReadings {
   return {
     ...reading,
     orgs: reading.orgs.map(dropOrgItems),
-    snapshot: reading.snapshot && dropSnapshotItems(reading.snapshot)
+    snapshot: reading.snapshot && dropSnapshotItems(reading.snapshot),
+    otherOrgSnapshots: []
   }
 }
 
@@ -96,12 +98,18 @@ export function useQuiboFleet(
           apply({ orgs })
         }
         const orgName = pickFleetOrg(orgs, preferredOrgName)
-        const snapshot = orgName
-          ? await getQuiboOrgSnapshotRpc(target, orgName).catch(() => null)
-          : null
+        const loadSnapshot = (name: string): Promise<QuiboOrgSnapshot | null> =>
+          getQuiboOrgSnapshotRpc(target, name).catch(() => null)
+        // Why: other orgs' snapshots feed their badges; only orgs with something waiting are read.
+        const [snapshot, ...others] = await Promise.all([
+          orgName ? loadSnapshot(orgName) : null,
+          ...orgs
+            .filter((org) => org.name !== orgName && org.needsYouCount > 0)
+            .map((org) => loadSnapshot(org.name))
+        ])
         if (preferredOrgRef.current === preferredOrgName && isNewest()) {
           shownRequestRef.current.set(id, request)
-          apply({ snapshot })
+          apply({ snapshot, otherOrgSnapshots: others.filter((other) => other !== null) })
         }
       }
       await Promise.all([

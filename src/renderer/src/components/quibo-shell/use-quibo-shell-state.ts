@@ -4,7 +4,6 @@ import { installWindowVisibilityInterval } from '@/lib/window-activity/window-vi
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { QuiboOrgSummary } from '../../../../shared/quibo/control-room-types'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
-import { computersToRefresh, type QuiboActedItem } from './quibo-affected-computers'
 import {
   computerConnectionSignature,
   computerSubtitle,
@@ -15,9 +14,15 @@ import { dropOrgItems, dropSnapshotItems, liveReadings } from './quibo-computer-
 import { getQuiboOrgSnapshotRpc, listQuiboOrgsRpc } from './quibo-runtime-client'
 import type { QuiboComputerOption, QuiboSectionId } from './quibo-shell-types'
 import { buildAllMachinesOption, mergeFleetOrgs, useQuiboFleet } from './use-quibo-fleet'
+import { useQuiboItemRefresh } from './use-quibo-item-refresh'
 import { useQuiboMachineDetails } from './use-quibo-machine-details'
 import { useQuiboShellActions } from './use-quibo-shell-actions'
-import { collectQuiboWorkItems, type QuiboLoadedSnapshot } from './quibo-work-items'
+import {
+  collectQuiboWorkItems,
+  countNeedsYou,
+  withFleetNeedsYouCounts,
+  type QuiboLoadedSnapshot
+} from './quibo-work-items'
 
 const POLL_MS = 10_000
 const LOCAL_ID = 'local'
@@ -237,23 +242,12 @@ export function useQuiboShellState() {
     [target]
   )
 
-  const loadedComputerId = loaded?.computerId ?? null
-  // Why: a poll can change the fleet while the action runs, so read it when the action ends.
-  const fleetRef = useRef(fleet)
-  useEffect(() => {
-    fleetRef.current = fleet
-  }, [fleet])
-  const refreshItem = useCallback(
-    async (item: QuiboActedItem) => {
-      const computerIds = computersToRefresh(item, fleetRef.current)
-      await Promise.all([
-        ...computerIds.map(refreshFleetComputer),
-        loadedComputerId && computerIds.includes(loadedComputerId) ? refreshAll() : undefined
-      ])
-    },
-    [refreshFleetComputer, refreshAll, loadedComputerId]
-  )
-
+  const refreshItem = useQuiboItemRefresh({
+    fleet,
+    loadedComputerId: loaded?.computerId ?? null,
+    refreshFleetComputer,
+    refreshLoaded: refreshAll
+  })
   const { busyActionId, actionNotice, decideApproval, launchTicket } =
     useQuiboShellActions(refreshItem)
 
@@ -272,20 +266,23 @@ export function useQuiboShellState() {
     return { ...readings, snapshot: { ...readings.snapshot, error } }
   }, [connection, health, orgs, snapshot, activeComputer.label, t])
 
-  const workItems = useMemo(
-    () =>
-      collectQuiboWorkItems({
-        allMachines: Boolean(activeComputer.isAllMachines),
-        fleet,
-        loaded: loaded && live.snapshot ? { ...loaded, snapshot: live.snapshot } : null,
-        physicalComputers
-      }),
+  const workItemsInput = useMemo(
+    () => ({
+      allMachines: Boolean(activeComputer.isAllMachines),
+      fleet,
+      loaded: loaded && live.snapshot ? { ...loaded, snapshot: live.snapshot } : null,
+      physicalComputers
+    }),
     [activeComputer.isAllMachines, fleet, loaded, live.snapshot, physicalComputers]
   )
+  const workItems = useMemo(() => collectQuiboWorkItems(workItemsInput), [workItemsInput])
 
   const effectiveOrgs = useMemo<QuiboOrgSummary[]>(
-    () => (activeComputer.isAllMachines ? mergeFleetOrgs(live.orgs, fleet) : live.orgs),
-    [activeComputer.isAllMachines, live.orgs, fleet]
+    () =>
+      activeComputer.isAllMachines
+        ? withFleetNeedsYouCounts(mergeFleetOrgs(live.orgs, fleet), workItemsInput)
+        : live.orgs,
+    [activeComputer.isAllMachines, live.orgs, fleet, workItemsInput]
   )
 
   const activeOrg = useMemo(
@@ -312,6 +309,9 @@ export function useQuiboShellState() {
     setSection,
     snapshot: live.snapshot,
     workItems,
+    needsYouCount: activeComputer.isAllMachines
+      ? countNeedsYou(workItems)
+      : (activeOrg?.needsYouCount ?? 0),
     health: live.health,
     healthChecking: connection === 'connected' ? healthChecking : connection === 'connecting',
     fleet,

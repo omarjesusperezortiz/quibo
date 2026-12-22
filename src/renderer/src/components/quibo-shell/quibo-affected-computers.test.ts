@@ -7,7 +7,8 @@ function holder(id: string, ticketIds: string[], approvals: { id: string; ticket
     snapshot: {
       tickets: ticketIds.map((ticketId) => ({ id: ticketId })),
       approvals
-    }
+    },
+    otherOrgSnapshots: []
   }
 }
 
@@ -17,7 +18,7 @@ describe('computersToRefresh', () => {
     holder('mini', ['t1'], []),
     holder('studio', [], [{ id: 'a1', ticketId: 't1' }]),
     holder('other', ['t9'], [{ id: 'a9', ticketId: 't9' }]),
-    { computer: { id: 'empty' }, snapshot: null }
+    { computer: { id: 'empty' }, snapshot: null, otherOrgSnapshots: [] }
   ]
 
   it('picks the source once and every other computer showing the ticket or its approval', () => {
@@ -32,6 +33,14 @@ describe('computersToRefresh', () => {
       'studio'
     ])
     expect(computersToRefresh({ computerId: 'local', ticketId: 't2' }, fleet)).toEqual(['local'])
+  })
+
+  it('finds an item that a computer only shows under another organisation', () => {
+    const elsewhere = holder('server', ['t2'], [])
+    const server = { ...elsewhere, snapshot: null, otherOrgSnapshots: [elsewhere.snapshot] }
+    expect(computersToRefresh({ computerId: 'local', ticketId: 't2' }, [...fleet, server])).toEqual(
+      ['local', 'server']
+    )
   })
 
   it('refreshes the source even when its snapshot no longer holds the item', () => {
