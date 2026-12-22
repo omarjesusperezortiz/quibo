@@ -3872,6 +3872,23 @@ var EngineError = class extends Error {
 // src/packages/quibo-engine/src/contracts/workflows.ts
 var PINNED_OFFLINE_ESCALATION_MS = 30 * 6e4;
 
+// src/packages/quibo-engine/src/client/parse-result.ts
+function parseMachine(value) {
+  if (typeof value !== "object" || value === null) {
+    return value;
+  }
+  const cap = "maxConcurrent" in value ? value.maxConcurrent : void 0;
+  const valid = typeof cap === "number" && Number.isInteger(cap) && cap > 0;
+  return { ...value, maxConcurrent: valid ? cap : null };
+}
+var PARSE_RESULT = {
+  "machines.list": (result) => Array.isArray(result) ? result.map(parseMachine) : result,
+  "machines.get": parseMachine,
+  "machines.register": parseMachine,
+  "machines.setRunAgents": parseMachine,
+  "machines.seen": parseMachine
+};
+
 // src/packages/quibo-engine/src/client/request.ts
 var TOKEN_REJECTED = "The engine rejected this token. Put a valid one in the token file (issue one on the engine computer: quibo-engine token issue <machine>).";
 var isReply = (value) => typeof value === "object" && value !== null;
@@ -3965,21 +3982,6 @@ function compareEngineBuild(engine, app) {
 // src/packages/quibo-engine/src/client/index.ts
 var ACTOR_KINDS = ["person", "agent", "machine", "engine", "doctor"];
 var isActor = (value) => typeof value === "object" && value !== null && "kind" in value && ACTOR_KINDS.includes(value.kind);
-function parseMachine(value) {
-  if (typeof value !== "object" || value === null) {
-    return value;
-  }
-  const cap = "maxConcurrent" in value ? value.maxConcurrent : void 0;
-  const valid = typeof cap === "number" && Number.isInteger(cap) && cap > 0;
-  return { ...value, maxConcurrent: valid ? cap : null };
-}
-var PARSE_RESULT = {
-  "machines.list": (result) => Array.isArray(result) ? result.map(parseMachine) : result,
-  "machines.get": parseMachine,
-  "machines.register": parseMachine,
-  "machines.setRunAgents": parseMachine,
-  "machines.seen": parseMachine
-};
 var FIRST_RETRY_MS = 500;
 var MAX_RETRY_MS = 1e4;
 var CONNECT_TIMEOUT_MS = 1e4;
