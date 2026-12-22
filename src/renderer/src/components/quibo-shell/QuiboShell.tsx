@@ -6,6 +6,7 @@ import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { QuiboProjectSummary } from '../../../../shared/quibo/control-room-types'
 import { QuiboAgentsView, type QuiboSessionTab } from './QuiboAgentsView'
+import { QuiboAddOrganisationDialogs } from './QuiboAddOrganisationDialogs'
 import { QuiboOrgRail } from './QuiboOrgRail'
 import { resolveLiveAgentCount } from './quibo-live-agent-count'
 import { sectionToTopLevelView } from './quibo-section-view'
@@ -16,6 +17,7 @@ import { QuiboStatusBar } from './QuiboStatusBar'
 import { useLhSprintCounts } from './use-lh-sprint-counts'
 import { QUIBO_SHELL_THEME_VARS } from './quibo-shell-types'
 import { QuiboTopBar } from './QuiboTopBar'
+import { useQuiboAddOrganisation } from './use-quibo-add-organisation'
 import { useQuiboSettingsReturn } from './use-quibo-settings-return'
 import { useQuiboShellState } from './use-quibo-shell-state'
 import { useQuiboSidebarCollapsed } from './use-quibo-sidebar-collapsed'
@@ -41,6 +43,7 @@ export function QuiboShell({
   const t = useTranslate()
   const state = useQuiboShellState()
   const { setSection } = state
+  const addOrganisation = useQuiboAddOrganisation(state.activeComputer)
   const repos = useAppStoreKey('repos')
   const worktreesByRepo = useAppStoreKey('worktreesByRepo')
   const activeWorktreeId = useAppStoreKey('activeWorktreeId')
@@ -245,7 +248,8 @@ export function QuiboShell({
               state.setSection('home')
             }
           }}
-          onAddOrg={() => state.setSection('settings')}
+          addActions={addOrganisation.actions}
+          addButtonRef={addOrganisation.addButtonRef}
           onOpenSettings={() => openSettingsForActiveHost('general')}
           settingsActive={state.section === 'settings'}
         />
@@ -274,6 +278,7 @@ export function QuiboShell({
         >
           <QuiboShellContent
             state={state}
+            addActions={addOrganisation.actions}
             sprintCounts={lhSprintCounts}
             runningSessions={runningSessionsForHome}
             liveAgentCount={runningAgentsCount}
@@ -311,6 +316,7 @@ export function QuiboShell({
         onOpenAccounts={() => openSettingsForActiveHost('accounts')}
         onRefresh={() => void state.refreshAll()}
       />
+      <QuiboAddOrganisationDialogs add={addOrganisation} />
     </div>
   )
 }
