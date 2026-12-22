@@ -1,3 +1,6 @@
+/* oxlint-disable */
+/* eslint-disable */
+// Reference prototype exported from canvas 12340c2c-18da-437f-b774-7a9cfaf43cf2 (read-only reference).
 import {
 useState,
 useEffect,
