@@ -25,6 +25,7 @@ import type { PluginLanguagePackRegistration } from '../../../shared/plugins/art
 import { withTimeout } from '../../../shared/concurrency/promise-timeout-fallback'
 import { supportedIntlLocale } from './intl-locale-support'
 import { createOrcaI18n } from '../../../shared/i18n/orca-i18n-instance'
+import { brandName } from '../../../shared/quibo/branding'
 import { mergeLocaleOverlay } from '../../../shared/quibo/locale-overlay'
 
 // Fetch catalogs as data: Chromium caches rejected module imports for the document's lifetime.
@@ -130,7 +131,7 @@ export function subscribeTranslationScope(listener: () => void): () => void {
 
 export function translate(key: string, fallback: string, options?: TOptions): string {
   if (options !== undefined) {
-    return orcaI18n.translate(key, fallback, options)
+    return orcaI18n.translate(key, brandName(fallback), options)
   }
   const scope = `${i18n.isInitialized}\0${i18n.language}\0${getTranslationResourceVersion()}`
   if (
@@ -145,7 +146,7 @@ export function translate(key: string, fallback: string, options?: TOptions): st
   if (cached !== undefined) {
     return cached
   }
-  const value = orcaI18n.translate(key, fallback)
+  const value = orcaI18n.translate(key, brandName(fallback))
   plainTranslationCache.set(cacheKey, value)
   return value
 }

@@ -27,7 +27,7 @@ it("shows Orca's own status move as a plain row, not an avatar card", () => {
       />
     </TooltipProvider>
   )
-  expect(screen.getByText('Orca').parentElement?.textContent).toBe('Orca moved this to Waiting')
+  expect(screen.getByText('Quibo').parentElement?.textContent).toBe('Orca moved this to Waiting')
   expect(container.querySelector('[data-item-activity-card]')).toBeNull()
 })
 
