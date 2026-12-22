@@ -52,6 +52,17 @@ export type TicketOutcome = {
   costUsd: number | null
 }
 
+/** A ticket whose runs failed more than once. */
+export type RepeatedFailure = {
+  ticketId: Id
+  failures: number
+  lastFailedAt: Timestamp
+  /** Null when no session of that run was recorded. */
+  lastStep: string | null
+  /** One short line without secrets, never a log. */
+  lastError: string | null
+}
+
 export type TicketService = {
   list: (actor: Actor, filter?: TicketFilter) => Promise<Ticket[]>
   get: (actor: Actor, ticketId: Id) => Promise<Ticket>
@@ -68,6 +79,7 @@ export type TicketService = {
   history: (actor: Actor, ticketId: Id) => Promise<TicketEvent[]>
   /** Done tickets only: a cancelled one has no result to score. */
   outcomes: (actor: Actor, query?: OutcomeQuery) => Promise<TicketOutcome[]>
+  repeatedFailures: (actor: Actor, query: { from: Timestamp }) => Promise<RepeatedFailure[]>
 }
 
 export type MemberLogin = { login: string; password: string }

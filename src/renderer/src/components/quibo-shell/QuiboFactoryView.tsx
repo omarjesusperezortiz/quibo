@@ -6,6 +6,7 @@ import { useTranslate, type Translate } from '@/i18n/use-translate'
 import type { QuiboOrgSummary } from '../../../../shared/quibo/control-room-types'
 import { QuiboCostsTab } from './QuiboCostsTab'
 import { QuiboEvalsTab } from './QuiboEvalsTab'
+import { QuiboHealthTab } from './QuiboHealthTab'
 import { QuiboPipelineTab, type QuiboPipelineTabProps } from './QuiboPipelineTab'
 import { formatComputerName } from './QuiboTopBar'
 import type { QuiboShellState } from './use-quibo-shell-state'
@@ -50,6 +51,18 @@ const FACTORY_TABS: readonly FactoryTab[] = [
     label: (t) => t('quibo.shell.factory.tabEvals', 'Self-evals'),
     render: ({ scope, state, activeOrg, onFindInPipeline }) => (
       <QuiboEvalsTab
+        key={scope}
+        state={state}
+        activeOrg={activeOrg}
+        onFindInPipeline={onFindInPipeline}
+      />
+    )
+  },
+  {
+    id: 'health',
+    label: (t) => t('quibo.shell.factory.tabHealth', 'Health'),
+    render: ({ scope, state, activeOrg, onFindInPipeline }) => (
+      <QuiboHealthTab
         key={scope}
         state={state}
         activeOrg={activeOrg}

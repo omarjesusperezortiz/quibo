@@ -5,6 +5,7 @@ import type {
   QuiboApprovalItemSchema,
   QuiboEngineTicketSchema,
   QuiboEvalsReportSchema,
+  QuiboFailureReportSchema,
   QuiboMachineHealthSchema,
   QuiboMachineSummarySchema,
   QuiboOrgSnapshotSchema,
@@ -27,6 +28,11 @@ export type QuiboOrgSnapshot = z.infer<typeof QuiboOrgSnapshotSchema>
 export type QuiboTopProcess = z.infer<typeof QuiboTopProcessSchema>
 export type QuiboMachineHealth = z.infer<typeof QuiboMachineHealthSchema>
 export type QuiboActionResult = z.infer<typeof QuiboActionResultSchema>
+export type QuiboFailureReport = z.infer<typeof QuiboFailureReportSchema>
+export type QuiboRepeatedFailure = Extract<
+  QuiboFailureReport,
+  { status: 'ready' }
+>['failures'][number]
 export type QuiboUsageReport = z.infer<typeof QuiboUsageReportSchema>
 export type QuiboUsageReady = Extract<QuiboUsageReport, { status: 'ready' }>
 export type QuiboUsageGrouping = 'ticket' | 'agent' | 'model' | 'week'

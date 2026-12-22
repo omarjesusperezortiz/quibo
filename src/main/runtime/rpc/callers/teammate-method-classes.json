@@ -1261,6 +1261,7 @@
     "quibo.getEvals",
     "quibo.getMachineHealth",
     "quibo.getOrgSnapshot",
+    "quibo.getRepeatedFailures",
     "quibo.getUsage",
     "quibo.launchTicket",
     "quibo.listCloudSessions",

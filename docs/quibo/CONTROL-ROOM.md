@@ -108,6 +108,19 @@ score. Cancelled tickets are left out.
 - A ticket counts in the week it was last set to done. One that several agents or models worked on counts
   in full under each.
 
+**Health** shows whether the factory can work. Problems come first, each with what to do. Below them:
+
+- **Computers**: connection, when the engine last saw it, agent slots, memory, disk and load. The list also
+  has computers that only the engine knows.
+- **Queue**: waiting tickets, oldest first, and why each one waits: no free slot, a computer that cannot take
+  it, budget or approval.
+- **Repeated failures**: tickets that failed more than once in the last 7 days, with the last error. A
+  question to you, a rejected step, a usage limit or a used-up budget does not count. Click a ticket to find
+  it in **Pipeline**.
+
+**Not known** means the data is missing, not that all is well. Health only reads; it changes nothing.
+Failures are read when you open the tab or press **Refresh**.
+
 ### Automations
 
 Jobs that run on a schedule. Press **New Automation** or start from a template. **Runs** shows past runs.
@@ -135,8 +148,9 @@ tickets and approvals, and shows one health card per computer. Click a card titl
 
 Home, **Needs you**, its badges, **Factory** and the Fleet Tree combine computers. An item that two computers get
 from the same engine is listed and counted once. Approve and Resume act on the computer the item came
-from. **Costs** and **Self-evals** show each computer on its own, because computers that share a database list
-the same sessions and tickets. **Tasks** uses a single computer: the first remote one, or this one if there is none.
+from. **Health** also lists computers that do not answer. **Costs** and **Self-evals** show each computer on
+its own, because computers that share a database list the same sessions and tickets. **Tasks** uses a single
+computer: the first remote one, or this one if there is none.
 
 ## Status bar and health
 

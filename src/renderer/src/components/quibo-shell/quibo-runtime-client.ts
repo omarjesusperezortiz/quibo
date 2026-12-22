@@ -2,6 +2,7 @@ import { z } from 'zod'
 import {
   QuiboActionResultSchema,
   QuiboEvalsReportSchema,
+  QuiboFailureReportSchema,
   QuiboMachineHealthSchema,
   QuiboOrgSnapshotSchema,
   QuiboOrgSummarySchema,
@@ -15,6 +16,7 @@ import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host
 import type {
   QuiboActionResult,
   QuiboEvalsReport,
+  QuiboFailureReport,
   QuiboMachineHealth,
   QuiboOrgSnapshot,
   QuiboOrgSummary,
@@ -110,6 +112,22 @@ export const getQuiboEvalsRpc = (
   args: QuiboPeriodArgs
 ): Promise<QuiboEvalsReport> =>
   readPeriodReport(target, 'quibo.getEvals', QuiboEvalsReportSchema, args)
+
+export async function getQuiboRepeatedFailuresRpc(
+  target: RuntimeClientTarget,
+  orgName: string
+): Promise<QuiboFailureReport> {
+  try {
+    return QuiboFailureReportSchema.parse(
+      await callRuntimeRpc<unknown>(target, 'quibo.getRepeatedFailures', { orgName }, READ_TIMEOUT)
+    )
+  } catch (error) {
+    if (hasRuntimeRpcErrorCode(error, 'method_not_found')) {
+      return { status: 'needs-update', part: 'computer' }
+    }
+    throw error
+  }
+}
 
 export async function decideQuiboApprovalRpc(
   target: RuntimeClientTarget,
