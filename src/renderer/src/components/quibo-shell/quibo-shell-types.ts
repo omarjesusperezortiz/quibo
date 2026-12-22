@@ -7,7 +7,14 @@ import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host
 
 export const ALL_MACHINES_ID = 'all'
 
-export type QuiboSectionId = 'home' | 'needs-you' | 'tasks' | 'agents' | 'automations' | 'settings'
+export type QuiboSectionId =
+  | 'home'
+  | 'needs-you'
+  | 'tasks'
+  | 'agents'
+  | 'factory'
+  | 'automations'
+  | 'settings'
 
 export type QuiboComputerConnection = 'connected' | 'connecting' | 'reconnecting' | 'offline'
 export type QuiboComputerTransport =
@@ -59,6 +66,8 @@ export type QuiboMachineOverview = {
   health: QuiboMachineHealth | null
   healthChecking?: boolean
   orgs: readonly QuiboOrgSummary[]
+  /** False when the list could not be read, so empty `orgs` proves nothing. */
+  orgsAnswered?: boolean
   snapshot: QuiboOrgSnapshot | null
   /** This computer's other organisations that have something waiting on a person. */
   otherOrgSnapshots: readonly QuiboOrgSnapshot[]
