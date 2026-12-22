@@ -7,16 +7,20 @@ import {
   type RunRequest,
   type SessionState
 } from '../../contracts'
+import { stopSessionLeftovers } from '../leftover-processes'
 import { cleanupSession } from './cleanup-session'
 import { writeDefinitions } from './definition-files'
-import { deliverRun } from './deliver-branch'
+import { deliverRun, unconfirmedRun } from './deliver-branch'
 import { existingTicketBranch, onTicketBranch } from './git-workspace'
 import { createOrcaCli, defaultOrcaCli, defaultQuiboUserDataPath, type Exec } from './orca-cli'
+import { requirePrompt } from './require-prompt'
 import { orcaRunnerOptions } from './runner-options'
 import { createSessionRecords, type SessionRecord } from './session-records'
 import { inspect, probeTerminal, readTail } from './session-inspection'
-import { promptFor, stateOf, ticketBranch, ticketSlug, toSession } from './session-view'
+import { stateOf, ticketBranch, ticketSlug, toSession } from './session-view'
+import { crashedRun, interruptedRun, waitingRun } from './agent-question'
 import { usageLimitOutcome } from './usage-limit-message'
+import { preparedPrompt, type RunWorkspace } from './workspace-dependencies'
 
 export function createOrcaRunnerWith(
   context: Pick<EngineContext, 'config'> & {
@@ -61,6 +65,9 @@ export function createOrcaRunnerWith(
     }
   }
 
+  const stopLeftovers = (record: SessionRecord | null) =>
+    stopSessionLeftovers(record, { exec, records: setup().records, probe })
+
   /** Refuses unless any earlier agent in this ticket's workspace is finished or proven gone. */
   async function releaseEarlier(ticketId: string): Promise<SessionRecord | null> {
     let reusable: SessionRecord | null = null
@@ -94,17 +101,13 @@ export function createOrcaRunnerWith(
     const kind = project.repo ? 'repo' : 'folder'
     const earlier = await releaseEarlier(ticket.id)
     await cli.addRepo(location, project.repo ? 'git' : 'folder')
-    const prompt = promptFor(request)
 
-    async function launchIn(workspace: {
-      selector: string
-      path: string
-      branch: string | null
-    }): Promise<SessionRecord> {
+    async function launchIn(workspace: RunWorkspace): Promise<SessionRecord> {
+      const prompt = await preparedPrompt(exec, request, workspace)
       await writeDefinitions(workspace.path, await context.definitions.enabled())
       const launched = await cli.launchAgent(workspace.selector, options.agent, prompt)
       const { outcome, worktreeId } = launched
-      await requirePrompt(launched.prompt?.outcome, outcome.handle)
+      await requirePrompt(cli, launched.prompt?.outcome, outcome.handle)
       return {
         ...base,
         kind,
@@ -157,18 +160,12 @@ export function createOrcaRunnerWith(
       throw new EngineError('invalid', 'the new worktree could not be read')
     }
     const madeBranch = await onTicketBranch(exec, made, branch, earlierWork)
-    return launchIn({ selector: `id:${made.id}`, path: made.path, branch: madeBranch })
-  }
-
-  /** An agent left without its prompt would idle as `live` for ever. */
-  async function requirePrompt(delivery: string | undefined, handle: string | null) {
-    if (delivery !== 'not-delivered') {
-      return
-    }
-    if (handle) {
-      await setup().cli.closeTerminal(handle)
-    }
-    throw new EngineError('invalid', 'Orca started the agent but did not deliver its prompt')
+    return launchIn({
+      selector: `id:${made.id}`,
+      path: made.path,
+      branch: madeBranch,
+      setupMayRun: options.setup !== 'skip'
+    })
   }
 
   async function finish(record: SessionRecord, summary: string): Promise<RunOutcome> {
@@ -178,7 +175,7 @@ export function createOrcaRunnerWith(
       return { kind: 'done', cost: 0, summary }
     }
     if (!request || !(await request.holdsClaim())) {
-      return { kind: 'unknown', cost: 0, reason: 'finished but not pushed: claim not confirmed' }
+      return unconfirmedRun(summary, 0)
     }
     return deliverRun(exec, {
       workspacePath: record.workspacePath,
@@ -216,15 +213,13 @@ export function createOrcaRunnerWith(
     }
     if (agent?.state === 'done' && (agent.prompt || agent.lastAssistantMessage)) {
       return agent.interrupted
-        ? { kind: 'blocked', cost: 0, reason: 'the agent was interrupted' }
+        ? interruptedRun(agent)
         : finish(record, agent.lastAssistantMessage ?? '')
     }
     if (agent?.state === 'blocked' || agent?.state === 'waiting') {
-      return { kind: 'blocked', cost: 0, reason: agent.lastAssistantMessage ?? 'needs input' }
+      return waitingRun(agent)
     }
-    return state === 'dead'
-      ? { kind: 'crash', cost: 0, reason: 'the agent terminal exited before finishing' }
-      : null
+    return state === 'dead' ? crashedRun(agent) : null
   }
 
   /** Concurrent callers share one settle so the branch is pushed once. */
@@ -253,7 +248,8 @@ export function createOrcaRunnerWith(
       if (!(await request.holdsClaim())) {
         throw new EngineError('claim-lost', 'the claim is no longer held')
       }
-      const record = await launch(request)
+      const startedAt = Date.now()
+      const record = { ...(await launch(request)), startedAt }
       await records.write(record)
       claimChecks.set(record.id, request)
       return toSession(record)
@@ -306,6 +302,10 @@ export function createOrcaRunnerWith(
       return (await setup().records.all()).filter((record) => !record.cleaned).map(toSession)
     },
 
+    async stopLeftovers(session) {
+      await stopLeftovers(await setup().records.read(session.id))
+    },
+
     async stop(session) {
       const { records } = setup()
       const record = await records.read(session.id)
@@ -322,6 +322,7 @@ export function createOrcaRunnerWith(
         ...record,
         result: record.result ?? { kind: 'crash', cost: 0, reason: 'stopped' }
       })
+      await stopLeftovers(record)
     },
 
     cleanup: (session) => cleanupSession(session, { ...setup(), exec, probe, close })

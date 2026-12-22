@@ -9,21 +9,26 @@ export type Exec = (
   program: string,
   args: string[],
   cwd?: string,
-  env?: Record<string, string>
-) => Promise<{ code: number | null; stdout: string }>
+  env?: Record<string, string>,
+  timeoutMs?: number
+) => Promise<{ code: number | null; stdout: string; stderr?: string }>
 
-export const execProcess: Exec = async (program, args, cwd, env) => {
+export const execProcess: Exec = async (program, args, cwd, env, timeoutMs = 120_000) => {
   const result = await runProcess({
     program,
     args,
     cwd,
     env: { ...process.env, GIT_TERMINAL_PROMPT: '0', ...env },
-    timeoutMs: 120_000,
+    timeoutMs,
     maxOutputBytes: 8 * 1024 * 1024,
     killOnOutputLimit: true
   })
   const complete = !result.timedOut && !result.outputTruncated
-  return { code: complete ? result.code : null, stdout: result.stdout }
+  return {
+    code: complete ? result.code : null,
+    stdout: result.stdout,
+    stderr: result.stderr
+  }
 }
 
 export function defaultOrcaCli(platform: NodeJS.Platform = process.platform): string {
@@ -83,6 +88,8 @@ const worktreePs = z.object({
             state: z.string(),
             prompt: z.string().nullish(),
             lastAssistantMessage: z.string().nullish(),
+            toolName: z.string().nullish(),
+            toolInput: z.string().nullish(),
             interrupted: z.boolean().optional(),
             restoredUnconfirmed: z.boolean().optional(),
             updatedAt: z.number().nullish()
@@ -102,10 +109,58 @@ const launch = z.object({
 })
 const worktreeCreate = z.object({ worktree: worktree.optional() })
 
+export type AgentRow = z.infer<typeof worktreePs>['worktrees'][number]['agents'][number]
 export type TerminalRow = z.infer<typeof terminalList>['terminals'][number]
 
-export function createOrcaCli(program: string, exec: Exec, userDataPath: string) {
+export type OrcaCliOptions = {
+  /** Short TTL cache for read-only list polls (terminals / agents). Defaults to 2000 ms. */
+  listCacheTtlMs?: number
+  now?: () => number
+}
+
+const DEFAULT_LIST_CACHE_TTL_MS = 2_000
+
+export function createOrcaCli(
+  program: string,
+  exec: Exec,
+  userDataPath: string,
+  options: OrcaCliOptions = {}
+) {
   const env = { ORCA_USER_DATA_PATH: userDataPath }
+  const listCacheTtlMs = Math.max(0, options.listCacheTtlMs ?? DEFAULT_LIST_CACHE_TTL_MS)
+  const now = options.now ?? (() => Date.now())
+  const inFlight = new Map<string, Promise<unknown>>()
+  const cache = new Map<string, { value: unknown; expiresAt: number }>()
+
+  function invalidateListCache(): void {
+    cache.clear()
+  }
+
+  function cachedCall<T>(key: string, fetcher: () => Promise<T>): Promise<T> {
+    if (listCacheTtlMs > 0) {
+      const hit = cache.get(key)
+      if (hit && hit.expiresAt > now()) {
+        return Promise.resolve(hit.value as T)
+      }
+    }
+    const existing = inFlight.get(key)
+    if (existing) {
+      return existing as Promise<T>
+    }
+    const promise = fetcher()
+      .then((value) => {
+        if (listCacheTtlMs > 0) {
+          cache.set(key, { value, expiresAt: now() + listCacheTtlMs })
+        }
+        return value
+      })
+      .finally(() => {
+        inFlight.delete(key)
+      })
+    inFlight.set(key, promise)
+    return promise
+  }
+
   async function call<T>(schema: z.ZodType<T>, args: string[]): Promise<T> {
     const { code, stdout } = await exec(program, [...args, '--json'], undefined, env)
     let reply: z.infer<typeof envelope>
@@ -125,8 +180,9 @@ export function createOrcaCli(program: string, exec: Exec, userDataPath: string)
   return {
     addRepo: (path: string, kind: 'git' | 'folder') =>
       call(z.unknown(), ['repo', 'add', `--path=${path}`, `--kind=${kind}`]),
-    terminals: () => call(terminalList, ['terminal', 'list', '--limit=1000']),
-    agents: () => call(worktreePs, ['worktree', 'ps', '--limit=1000']),
+    terminals: () =>
+      cachedCall('terminals', () => call(terminalList, ['terminal', 'list', '--limit=1000'])),
+    agents: () => cachedCall('agents', () => call(worktreePs, ['worktree', 'ps', '--limit=1000'])),
     worktrees: (repoPath: string) =>
       call(worktreeList, ['worktree', 'list', `--repo=path:${repoPath}`, '--limit=1000']),
     createWorktree: (input: {
@@ -146,21 +202,37 @@ export function createOrcaCli(program: string, exec: Exec, userDataPath: string)
         `--setup=${input.setup}`,
         '--no-parent'
       ]),
-    launchAgent: (worktreeSelector: string, agent: string, prompt: string) =>
-      call(launch, [
-        'agent',
-        'launch',
-        `--agent=${agent}`,
-        `--worktree=${worktreeSelector}`,
-        `--prompt=${prompt}`,
-        '--surface=terminal'
-      ]),
+    launchAgent: async (worktreeSelector: string, agent: string, prompt: string) => {
+      try {
+        return await call(launch, [
+          'agent',
+          'launch',
+          `--agent=${agent}`,
+          `--worktree=${worktreeSelector}`,
+          `--prompt=${prompt}`,
+          '--surface=terminal'
+        ])
+      } finally {
+        invalidateListCache()
+      }
+    },
     readTerminal: async (handle: string, limit: number) =>
       (await call(terminalRead, ['terminal', 'read', `--terminal=${handle}`, `--limit=${limit}`]))
         .terminal,
-    closeTerminal: (handle: string) =>
-      call(z.unknown(), ['terminal', 'close', `--terminal=${handle}`]),
-    removeWorktree: (id: string) => call(z.unknown(), ['worktree', 'rm', `--worktree=id:${id}`])
+    closeTerminal: async (handle: string) => {
+      try {
+        return await call(z.unknown(), ['terminal', 'close', `--terminal=${handle}`])
+      } finally {
+        invalidateListCache()
+      }
+    },
+    removeWorktree: async (id: string) => {
+      try {
+        return await call(z.unknown(), ['worktree', 'rm', `--worktree=id:${id}`])
+      } finally {
+        invalidateListCache()
+      }
+    }
   }
 }
 

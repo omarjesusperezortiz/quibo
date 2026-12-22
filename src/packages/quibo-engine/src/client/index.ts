@@ -6,6 +6,7 @@ import {
   RPC_PATH,
   type StreamMessage
 } from '../api/protocol'
+import { parseEngineBuild } from '../api/engine-build'
 import {
   EngineError,
   type ClientOptions,
@@ -15,7 +16,11 @@ import {
   type Actor,
   type TicketEvent
 } from '../contracts'
+import { PARSE_RESULT } from './parse-result'
 import { refusal, request, requestHeaders, EngineRefusal } from './request'
+
+export * from './engine-build-drift'
+export { parseMachine } from './parse-result'
 
 const ACTOR_KINDS: unknown[] = ['person', 'agent', 'machine', 'engine', 'doctor']
 
@@ -73,7 +78,17 @@ const METHODS: { [G in keyof EngineOperations]: Record<keyof EngineOperations[G]
   },
   dispatcher: { launch: true, waitingToSync: true },
   recovery: { cancel: true, remove: true },
-  reconciler: { run: true }
+  reconciler: { run: true },
+  orca: {
+    status: true,
+    listBots: true,
+    createBot: true,
+    deleteBot: true,
+    listAutomations: true,
+    createAutomation: true,
+    deleteAutomation: true,
+    readQuota: true
+  }
 }
 
 function subscribe<T>(listeners: Set<(value: T) => void>, listener: (value: T) => void) {
@@ -233,7 +248,7 @@ export function createEngineClient(options: ClientOptions): EngineClient {
         method,
         args
       })
-      return reply.result
+      return PARSE_RESULT[method]?.(reply.result) ?? reply.result
     } catch (error) {
       const code = error instanceof EngineError ? error.code : null
       if (code === 'offline' || code === 'unauthorized' || code === 'update-required') {
@@ -290,6 +305,10 @@ export function createEngineClient(options: ClientOptions): EngineClient {
         throw new EngineError('offline', 'The engine did not say who is signed in')
       }
       return actor
+    },
+    async build() {
+      const { engine } = await request(options, CONNECT_PATH, CONNECT_TIMEOUT_MS)
+      return parseEngineBuild(engine) ?? null
     },
     onState: (listener) => subscribe(stateListeners, listener),
     onEvent: (listener) => subscribe(eventListeners, listener)

@@ -81,10 +81,18 @@ const DATA = {
     total: workers.length,
     working: workers.filter((worker) => worker.status === 'running').length,
     idle: workers.filter((worker) => worker.status === 'idle').length,
-    hidden: 0
+    hidden: 0,
+    unassigned: [
+      {
+        ...workers[0],
+        paneId: 'u0',
+        name: 'worker-demo-201',
+        ticketId: 'DEMO-201'
+      }
+    ]
   },
   max: 10,
-  capSet: true,
+  capSource: { kind: 'engine', machine: 'mini' },
   architect: {
     paneId: 'arch',
     agent: { name: 'architect', status: 'running' },

@@ -4,16 +4,18 @@ import { z } from 'zod'
 export type HerdrExec = (
   program: string,
   args: string[],
-  cwd?: string
+  cwd?: string,
+  env?: Record<string, string>,
+  timeoutMs?: number
 ) => Promise<{ code: number | null; stdout: string; stderr: string }>
 
-export const execProcess: HerdrExec = async (program, args, cwd) => {
+export const execProcess: HerdrExec = async (program, args, cwd, env, timeoutMs = 120_000) => {
   const result = await runProcess({
     program,
     args,
     cwd,
-    env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
-    timeoutMs: 120_000,
+    env: { ...process.env, GIT_TERMINAL_PROMPT: '0', ...env },
+    timeoutMs,
     maxOutputBytes: 8 * 1024 * 1024,
     killOnOutputLimit: true
   })
@@ -83,6 +85,19 @@ export function createHerdrCli(program: string, session: string | undefined, exe
     // Returning only once the agent has taken the prompt is what makes a later `idle` mean finished.
     prompt: (name: string, text: string) =>
       run('agent', 'prompt', name, text, '--wait', ...UNTIL_TAKEN, '--timeout', '60000'),
+    // Unwrapped, so a secret split over two screen lines is still whole when it is redacted.
+    readPane: (paneId: string, lines: number) =>
+      run(
+        'pane',
+        'read',
+        paneId,
+        '--source',
+        'recent-unwrapped',
+        '--lines',
+        String(lines),
+        '--format',
+        'text'
+      ),
     closePane: (paneId: string) => run('pane', 'close', paneId)
   }
 }

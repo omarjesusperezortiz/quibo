@@ -1,118 +1,109 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { QuiboControlRoomHome } from './QuiboControlRoomHome'
+import type { QuiboWorkItems } from './quibo-work-items'
+import type { QuiboComputerOption } from './quibo-shell-types'
 
 afterEach(cleanup)
 
-describe('QuiboControlRoomHome', () => {
-  it('renders Needs you approval cards and triggers Approve action', () => {
-    const onApprove = vi.fn()
-    const onNavigate = vi.fn()
+const computer: QuiboComputerOption = {
+  id: 'mini',
+  label: 'Mac mini',
+  subtitle: 'Local',
+  target: { kind: 'local' },
+  online: true,
+  connection: 'connected',
+  transport: 'local',
+  isLocal: true,
+  address: '100.110.82.11'
+}
+
+const health = {
+  hostname: 'Mac mini',
+  address: '100.110.82.11',
+  cpuPercent: 88,
+  memoryUsedGb: 10.1,
+  memoryTotalGb: 16,
+  memoryFreeGb: 5.9,
+  memoryFreePercent: 37,
+  workerSlotsActive: 0,
+  workerSlotsMax: 5,
+  engineOnline: true,
+  notionConnected: true
+}
+
+const emptyWorkItems: QuiboWorkItems = {
+  tickets: [],
+  approvals: [],
+  needsHumanTickets: [],
+  gateTickets: []
+}
+
+const EMPTY_LIMITS = {
+  fiveHourPercent: null,
+  fiveHourReset: null,
+  weeklyPercent: null,
+  weeklyReset: null
+}
+
+describe('QuiboControlRoomHome agent counts', () => {
+  it('shows the shared live agent count on Agents running and Machine health', () => {
     render(
       <QuiboControlRoomHome
-        activeComputer={{
-          id: 'mini',
-          label: 'Mac mini',
-          subtitle: 'connected via Tailscale',
-          target: { kind: 'environment', environmentId: 'mini' },
-          online: true,
-          isLocal: false,
-          address: '100.110.82.11'
-        }}
-        activeOrg={{
-          id: 'learning-heroes',
-          name: 'Learning Heroes',
-          initials: 'LH',
-          engineUrl: 'http://100.110.82.11:7742',
-          online: true,
-          needsYouCount: 1,
-          openTasksCount: 4,
-          runningAgentsCount: 1,
-          error: null
-        }}
-        snapshot={{
-          org: {
-            id: 'learning-heroes',
-            name: 'Learning Heroes',
-            initials: 'LH',
-            engineUrl: 'http://100.110.82.11:7742',
-            online: true,
-            needsYouCount: 1,
-            openTasksCount: 4,
-            runningAgentsCount: 1,
-            error: null
+        activeComputer={computer}
+        activeOrg={null}
+        snapshot={null}
+        workItems={emptyWorkItems}
+        health={health}
+        automations={[]}
+        claudeLimits={EMPTY_LIMITS}
+        runningSessions={[
+          {
+            id: '1',
+            title: 'Home 5',
+            subtitle: 'Home · Mac mini',
+            detail: 'Active terminal session',
+            onOpen: vi.fn()
           },
-          online: true,
-          error: null,
-          actorKind: 'person',
-          notionConnected: true,
-          notionDataSourceName: 'Engineering Tasks',
-          tickets: [
-            {
-              id: 't1',
-              number: 3522,
-              cardId: 'T-3522',
-              title: 'Reuse transcripts-service words/1',
-              body: '',
-              status: 'needs-approval',
-              reason: 'PR ready for review',
-              workflowName: 'build-review',
-              updatedAt: new Date().toISOString()
-            }
-          ],
-          approvals: [
-            {
-              id: 'apr-1',
-              ticketId: 't1',
-              cardId: 'T-3522',
-              ticketTitle: 'Reuse transcripts-service words/1',
-              kind: 'approval',
-              summary: 'PR ready for review',
-              createdAt: new Date().toISOString(),
-              status: 'pending',
-              canDecide: true
-            }
-          ],
-          claims: [],
-          machines: [],
-          projects: [],
-          syncedAt: new Date().toISOString()
-        }}
-        health={{
-          hostname: 'Mac mini',
-          address: '100.110.82.11',
-          cpuPercent: 13,
-          memoryUsedGb: 6.7,
-          memoryTotalGb: 16,
-          memoryFreeGb: 9.3,
-          memoryFreePercent: 58,
-          workerSlotsActive: 2,
-          workerSlotsMax: 5,
-          engineOnline: true,
-          notionConnected: true
-        }}
-        automations={[
-          { id: 'a1', name: 'Notion ticket watcher', subtitle: 'Every 5m', active: true }
+          {
+            id: '2',
+            title: 'main',
+            subtitle: 'quibo · Mac mini',
+            detail: 'Active terminal session',
+            onOpen: vi.fn()
+          },
+          {
+            id: '3',
+            title: 'quibo-ticket-1',
+            subtitle: 'quibo · Mac mini',
+            detail: 'Active terminal session',
+            onOpen: vi.fn()
+          },
+          {
+            id: '4',
+            title: 'extra',
+            subtitle: 'quibo · Mac mini',
+            detail: 'Active terminal session',
+            onOpen: vi.fn()
+          }
         ]}
-        claudeLimits={{
-          fiveHourPercent: 37,
-          fiveHourReset: 'resets in 25m',
-          weeklyPercent: 6,
-          weeklyReset: 'resets Mon'
-        }}
-        runningSessions={[]}
+        liveAgentCount={4}
         busyActionId={null}
         actionNotice={null}
-        onNavigate={onNavigate}
-        onApprove={onApprove}
-        onRefresh={() => {}}
+        onNavigate={vi.fn()}
+        onApprove={vi.fn()}
+        onRefresh={vi.fn()}
       />
     )
-    expect(screen.getByText('Control room')).toBeTruthy()
-    expect(screen.getByText('Reuse transcripts-service words/1')).toBeTruthy()
-    expect(screen.getByText('Notion ticket watcher')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
-    expect(onApprove).toHaveBeenCalledWith('apr-1')
+
+    expect(screen.getByTestId('quibo-home-agents-active').textContent).toMatch(/4\s*active/)
+    expect(screen.getByTestId('machine-health-workers').textContent).toMatch(
+      /Workers:\s*4\s*\/\s*5/
+    )
+    expect(screen.getByText('Home 5')).toBeTruthy()
+    expect(screen.getByText('main')).toBeTruthy()
+    expect(screen.getByText('quibo-ticket-1')).toBeTruthy()
+    expect(screen.queryByText('extra')).toBeNull()
   })
 })

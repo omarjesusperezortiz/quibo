@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import type {
   QuiboActionResult,
   QuiboMachineHealth,
@@ -6,16 +7,18 @@ import type {
 } from '../../shared/quibo/control-room-types'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { EngineClientError, engineConnect, engineRpc } from './engine-http-client'
-import { buildMachineHealth, readNotionConnected } from './machine-health'
-import { listConfiguredOrgs, readOrgEngineToken, type ConfiguredQuiboOrg } from './org-registry'
 import {
-  mapOnlineSnapshot,
-  offlineSnapshot,
-  type RawEngineApproval,
-  type RawEngineClaim,
-  type RawEngineMachine,
-  type RawEngineTicket
-} from './snapshot-mapper'
+  EngineApprovalsSchema,
+  EngineClaimsSchema,
+  EngineMachinesSchema,
+  EngineProjectsSchema,
+  EngineTicketsSchema
+} from './engine-records'
+import { buildMachineHealth, readNotionConnected } from './machine-health'
+import { needsYouMarker } from './needs-you-marker'
+import { listConfiguredOrgs, readOrgEngineToken, type ConfiguredQuiboOrg } from './org-registry'
+import { mapOnlineSnapshot, offlineSnapshot } from './snapshot-mapper'
+import { readOrgWorkerCap, totalWorkerCap } from './worker-cap'
 
 const NEEDS_HUMAN_STATUSES = new Set(['needs-approval', 'needs-owner'])
 const DONE_STATUSES = new Set(['done', 'cancelled'])
@@ -44,11 +47,11 @@ async function probeOrgSummary(org: ConfiguredQuiboOrg): Promise<QuiboOrgSummary
   }
   try {
     const [tickets, approvals, claims] = await Promise.all([
-      engineRpc<RawEngineTicket[]>(org.engineUrl, token, 'tickets.list', [], 3500),
-      engineRpc<RawEngineApproval[]>(org.engineUrl, token, 'approvals.list', [], 3500).catch(
+      engineRpc(org.engineUrl, token, 'tickets.list', EngineTicketsSchema, [], 3500),
+      engineRpc(org.engineUrl, token, 'approvals.list', EngineApprovalsSchema, [], 3500).catch(
         () => []
       ),
-      engineRpc<RawEngineClaim[]>(org.engineUrl, token, 'claims.list', [], 3500).catch(() => [])
+      engineRpc(org.engineUrl, token, 'claims.list', EngineClaimsSchema, [], 3500).catch(() => [])
     ])
     const pendingApprovals = approvals.filter((a) => a.decision === 'pending')
     const needsHumanTickets = tickets.filter((t) => NEEDS_HUMAN_STATUSES.has(t.status))
@@ -61,6 +64,7 @@ async function probeOrgSummary(org: ConfiguredQuiboOrg): Promise<QuiboOrgSummary
       engineUrl: org.engineUrl,
       online: true,
       needsYouCount: Math.max(pendingApprovals.length, needsHumanTickets.length),
+      needsYouMarker: needsYouMarker(tickets, approvals),
       openTasksCount: openTasks.length,
       runningAgentsCount: Math.max(claims.length, runningTickets.length),
       error: null
@@ -148,17 +152,16 @@ export async function getQuiboOrgSnapshot(
     const [connectInfo, rawTickets, rawApprovals, rawClaims, rawMachines, rawProjects] =
       await Promise.all([
         engineConnect(org.engineUrl, token),
-        engineRpc<RawEngineTicket[]>(org.engineUrl, token, 'tickets.list'),
-        engineRpc<RawEngineApproval[]>(org.engineUrl, token, 'approvals.list').catch(() => []),
-        engineRpc<RawEngineClaim[]>(org.engineUrl, token, 'claims.list').catch(() => []),
-        engineRpc<RawEngineMachine[]>(org.engineUrl, token, 'machines.list').catch(() => []),
-        engineRpc<{ id?: string; name?: string }[]>(org.engineUrl, token, 'members.projects').catch(
-          () => []
-        )
+        engineRpc(org.engineUrl, token, 'tickets.list', EngineTicketsSchema),
+        engineRpc(org.engineUrl, token, 'approvals.list', EngineApprovalsSchema).catch(() => []),
+        engineRpc(org.engineUrl, token, 'claims.list', EngineClaimsSchema).catch(() => []),
+        engineRpc(org.engineUrl, token, 'machines.list', EngineMachinesSchema).catch(() => []),
+        engineRpc(org.engineUrl, token, 'members.projects', EngineProjectsSchema).catch(() => [])
       ])
     return mapOnlineSnapshot({
       org,
       actorKind: connectInfo.actor?.kind ?? null,
+      actorRole: connectInfo.actor?.role ?? null,
       notionConnected,
       rawTickets,
       rawApprovals,
@@ -199,7 +202,7 @@ export async function decideQuiboApproval(
     return { ok: false, error: 'This organisation engine is not connected yet.' }
   }
   try {
-    await engineRpc(org.engineUrl, token, 'approvals.decide', [
+    await engineRpc(org.engineUrl, token, 'approvals.decide', z.unknown(), [
       args.approvalId,
       args.decision,
       args.note ?? ''
@@ -223,7 +226,7 @@ export async function launchQuiboTicket(
     return { ok: false, error: 'This organisation engine is not connected yet.' }
   }
   try {
-    await engineRpc(org.engineUrl, token, 'dispatcher.launch', [args.ticketId])
+    await engineRpc(org.engineUrl, token, 'dispatcher.launch', z.unknown(), [args.ticketId])
     return { ok: true }
   } catch (error) {
     return { ok: false, error: friendlyEngineError(error) }
@@ -234,6 +237,16 @@ export async function getQuiboMachineHealth(
   runtime: OrcaRuntimeService,
   userDataPath?: string
 ): Promise<QuiboMachineHealth> {
-  const orgs = await listQuiboOrgs(userDataPath).catch(() => [])
-  return buildMachineHealth(runtime, orgs)
+  const configured = await listConfiguredOrgs(userDataPath).catch(() => [])
+  const orgs = await Promise.all(
+    configured.map(async (org) => {
+      const [summary, cap] = await Promise.all([probeOrgSummary(org), readOrgWorkerCap(org)])
+      return { summary, cap }
+    })
+  )
+  return buildMachineHealth(
+    runtime,
+    orgs.map((org) => org.summary),
+    totalWorkerCap(orgs)
+  )
 }

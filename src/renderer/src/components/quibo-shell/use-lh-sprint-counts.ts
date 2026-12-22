@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useEffectEvent, useMemo } from 'react'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { useNotionTaskList } from '../task-page/notion/use-notion-tasks'
 import type { QuiboSprintCounts } from './quibo-shell-types'
+import { countSprintTasks } from './quibo-sprint-counts'
 
 export function useLhSprintCounts(
   target: RuntimeClientTarget,
@@ -12,13 +13,12 @@ export function useLhSprintCounts(
   const isLearningHeroes = Boolean(orgName?.toLowerCase().includes('learning heroes'))
   const homeNotion = useNotionTaskList(target, null, '')
   const { loadMore } = homeNotion
-  const reloadRef = useRef(homeNotion.reload)
-  reloadRef.current = homeNotion.reload
+  const reload = useEffectEvent(() => homeNotion.reload())
   const empty = homeNotion.tasks.length === 0 && !homeNotion.loading
 
   useEffect(() => {
     if (notionConnected && isLearningHeroes && empty) {
-      reloadRef.current()
+      reload()
     }
   }, [notionConnected, isLearningHeroes, empty, lastSyncedAt])
 
@@ -55,21 +55,6 @@ export function useLhSprintCounts(
     ) {
       return null
     }
-    let inProgress = 0
-    let review = 0
-    let notStarted = 0
-    let done = 0
-    for (const task of homeNotion.tasks) {
-      if (task.bucket === 'in_progress') {
-        inProgress += 1
-      } else if (task.bucket === 'done') {
-        done += 1
-      } else if (task.status?.toLowerCase().includes('review')) {
-        review += 1
-      } else {
-        notStarted += 1
-      }
-    }
-    return { total: homeNotion.tasks.length, inProgress, review, notStarted, done }
+    return countSprintTasks(homeNotion.tasks)
   }, [isLearningHeroes, homeNotion.unmapped, homeNotion.error, homeNotion.tasks])
 }

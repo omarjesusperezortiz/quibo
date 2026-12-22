@@ -1,6 +1,23 @@
+import type {
+  QuiboMachineHealth,
+  QuiboOrgSnapshot,
+  QuiboOrgSummary
+} from '../../../../shared/quibo/control-room-types'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 
+export const ALL_MACHINES_ID = 'all'
+
 export type QuiboSectionId = 'home' | 'needs-you' | 'tasks' | 'agents' | 'automations' | 'settings'
+
+export type QuiboComputerConnection = 'connected' | 'connecting' | 'reconnecting' | 'offline'
+export type QuiboComputerTransport =
+  | 'local'
+  | 'ssh'
+  | 'tailnet'
+  | 'wsl'
+  | 'relay'
+  | 'lan'
+  | 'network'
 
 export type QuiboComputerOption = {
   id: string
@@ -8,7 +25,10 @@ export type QuiboComputerOption = {
   subtitle: string
   target: RuntimeClientTarget
   online: boolean
+  connection: QuiboComputerConnection
+  transport: QuiboComputerTransport
   isLocal: boolean
+  isAllMachines?: boolean
   address: string | null
 }
 
@@ -32,6 +52,17 @@ export type QuiboSprintCounts = {
   review: number
   notStarted: number
   done: number
+}
+
+export type QuiboMachineOverview = {
+  computer: QuiboComputerOption
+  health: QuiboMachineHealth | null
+  healthChecking?: boolean
+  orgs: readonly QuiboOrgSummary[]
+  snapshot: QuiboOrgSnapshot | null
+  /** This computer's other organisations that have something waiting on a person. */
+  otherOrgSnapshots: readonly QuiboOrgSnapshot[]
+  claudeLimits: QuiboClaudeLimits
 }
 
 export const QUIBO_SHELL_THEME_VARS: Record<string, string> = {

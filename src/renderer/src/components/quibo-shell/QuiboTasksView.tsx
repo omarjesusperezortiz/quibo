@@ -1,5 +1,6 @@
 import type React from 'react'
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslate } from '@/i18n/use-translate'
 import type {
   QuiboEngineTicket,
   QuiboOrgSnapshot,
@@ -14,11 +15,16 @@ import type {
   NormalizedTaskItem,
   TaskPreviewData
 } from '../task-page/split-list/types'
+import { QuiboLaunchTicketButton } from './QuiboLaunchTicketButton'
+import { NO_TASK_SELECTION, resolveTaskSelection } from './quibo-task-selection'
 
 type QuiboTasksViewProps = {
   target: RuntimeClientTarget
   activeOrg: QuiboOrgSummary | null
   snapshot: QuiboOrgSnapshot | null
+  busyActionId: string | null
+  actionNotice: string | null
+  onLaunchTicket: (ticketId: string) => void
   onOpenExternal: (url: string) => void
   onRefreshEngine: () => void
 }
@@ -71,11 +77,16 @@ export function QuiboTasksView({
   target,
   activeOrg,
   snapshot,
+  busyActionId,
+  actionNotice,
+  onLaunchTicket,
   onOpenExternal,
   onRefreshEngine
 }: QuiboTasksViewProps): React.JSX.Element {
+  const t = useTranslate()
   const [query, setQuery] = useState('')
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selection, setSelection] = useState(NO_TASK_SELECTION)
+  const selectedId = selection.id
 
   const isLearningHeroes = Boolean(activeOrg?.name.toLowerCase().includes('learning heroes'))
 
@@ -110,7 +121,8 @@ export function QuiboTasksView({
   const items = useMemo<NormalizedTaskItem[]>(() => {
     const q = query.trim().toLowerCase()
     const engineTickets = (snapshot?.tickets ?? []).filter(
-      (t) => !q || t.title.toLowerCase().includes(q) || t.cardId.toLowerCase().includes(q)
+      (ticket) =>
+        !q || ticket.title.toLowerCase().includes(q) || ticket.cardId.toLowerCase().includes(q)
     )
     const normalizedEngine = engineTickets.map(engineTicketToNormalized)
 
@@ -118,7 +130,7 @@ export function QuiboTasksView({
       return normalizedEngine
     }
     const normalizedNotion = notionList.tasks.map(notionTaskToNormalized)
-    const seenTitles = new Set(normalizedNotion.map((t) => t.title.trim().toLowerCase()))
+    const seenTitles = new Set(normalizedNotion.map((task) => task.title.trim().toLowerCase()))
     const extraEngine = normalizedEngine.filter((item) => {
       const bare = item.title
         .replace(/^[^·]+·\s*/, '')
@@ -129,22 +141,15 @@ export function QuiboTasksView({
     return [...normalizedNotion, ...extraEngine]
   }, [useNotionSource, notionList.tasks, snapshot?.tickets, query])
 
-  useEffect(() => {
-    if (selectedId && !items.some((item) => item.id === selectedId)) {
-      setSelectedId(items[0]?.id ?? null)
-    } else if (!selectedId && items.length > 0) {
-      setSelectedId(items[0].id)
-    } else if (
-      useNotionSource &&
-      notionList.tasks.length > 0 &&
-      selectedId?.startsWith('engine:')
-    ) {
-      const firstNotion = items.find((item) => !item.id.startsWith('engine:'))
-      if (firstNotion) {
-        setSelectedId(firstNotion.id)
-      }
-    }
-  }, [items, selectedId, useNotionSource, notionList.tasks.length])
+  // Why: stored, not only derived, so a poll that reorders the list keeps the current ticket open.
+  const resolvedSelection = resolveTaskSelection(
+    items,
+    selection,
+    useNotionSource && notionList.tasks.length > 0
+  )
+  if (resolvedSelection !== selection) {
+    setSelection(resolvedSelection)
+  }
 
   const notionPageId =
     useNotionSource && selectedId && !selectedId.startsWith('engine:') ? selectedId : null
@@ -154,6 +159,10 @@ export function QuiboTasksView({
     () => items.find((item) => item.id === selectedId) ?? null,
     [items, selectedId]
   )
+
+  const selectedTicket = selectedId?.startsWith('engine:')
+    ? snapshot?.tickets.find((ticket) => `engine:${ticket.id}` === selectedId)
+    : undefined
 
   const preview = useMemo<TaskPreviewData>(() => {
     if (!selectedItem) {
@@ -167,35 +176,45 @@ export function QuiboTasksView({
         return {
           state: 'error',
           task: selectedItem,
-          error: 'Could not load this ticket preview right now. Try refreshing.'
+          error: t(
+            'quibo.shell.tasks.previewError',
+            'Could not load this ticket preview right now. Try refreshing.'
+          )
         }
       }
       return {
         state: 'ready',
         task: selectedItem,
-        markdown: notionDetail.result.markdown || '_No description yet._',
+        markdown:
+          notionDetail.result.markdown ||
+          `_${t('quibo.shell.tasks.noDescription', 'No description yet.')}_`,
         truncated: notionDetail.result.truncated
       }
     }
-    const rawId = selectedItem.id.replace(/^engine:/, '')
-    const ticket = snapshot?.tickets.find((t) => t.id === rawId)
     const sections: string[] = []
-    if (ticket?.reason) {
-      sections.push(`**Status note:** ${ticket.reason}`)
+    if (selectedTicket?.reason) {
+      sections.push(
+        `**${t('quibo.shell.tasks.statusNote', 'Status note:')}** ${selectedTicket.reason}`
+      )
     }
-    if (ticket?.body) {
-      sections.push(ticket.body)
+    if (selectedTicket?.body) {
+      sections.push(selectedTicket.body)
     }
     return {
       state: 'ready',
       task: selectedItem,
-      markdown: sections.join('\n\n') || '_No description written for this ticket yet._'
+      markdown:
+        sections.join('\n\n') ||
+        `_${t('quibo.shell.tasks.noTicketDescription', 'No description written for this ticket yet.')}_`
     }
-  }, [selectedItem, useNotionSource, notionDetail.result, snapshot?.tickets])
+  }, [selectedItem, useNotionSource, notionDetail.result, selectedTicket, t])
 
   const sourceLabel = useNotionSource
-    ? notionList.dataSourceName || `Notion · ${activeOrg?.name ?? 'Tasks'}`
-    : `Quibo Engine · ${activeOrg?.name ?? 'Tasks'}`
+    ? notionList.dataSourceName ||
+      `Notion · ${activeOrg?.name ?? t('quibo.shell.nav.tasks', 'Tasks')}`
+    : `Quibo Engine · ${activeOrg?.name ?? t('quibo.shell.nav.tasks', 'Tasks')}`
+
+  const listLoading = useNotionSource ? notionList.loading : !snapshot
 
   const friendlyError =
     !useNotionSource && items.length === 0 && snapshot?.error ? snapshot.error : null
@@ -203,20 +222,29 @@ export function QuiboTasksView({
   return (
     <div
       data-testid="quibo-tasks-view"
+      aria-busy={listLoading || undefined}
       className="dark flex min-h-0 flex-1 flex-col overflow-hidden bg-[#0b0b0c] text-[#ececef]"
     >
+      {actionNotice ? (
+        <div
+          role="status"
+          className="m-2 rounded-lg border border-border bg-card px-3.5 py-2 text-xs text-card-foreground"
+        >
+          {actionNotice}
+        </div>
+      ) : null}
       <TaskSplitList
-        title="Tasks"
+        title={t('quibo.shell.nav.tasks', 'Tasks')}
         sourceLabel={sourceLabel}
         items={items}
-        loading={useNotionSource ? notionList.loading : !snapshot}
+        loading={listLoading}
         loadingMore={useNotionSource ? notionList.loadingMore : false}
         hasMore={useNotionSource ? Boolean(notionList.nextCursor) : false}
         error={friendlyError}
         query={query}
         onQueryChange={setQuery}
         selectedId={selectedId}
-        onSelect={setSelectedId}
+        onSelect={(id) => setSelection({ id, picked: true })}
         onReload={() => {
           if (useNotionSource) {
             notionList.reload()
@@ -225,7 +253,17 @@ export function QuiboTasksView({
         }}
         onLoadMore={useNotionSource ? notionList.loadMore : undefined}
         preview={preview}
-        onClosePreview={() => setSelectedId(null)}
+        previewAction={
+          selectedTicket ? (
+            <QuiboLaunchTicketButton
+              ticket={selectedTicket}
+              actorRole={snapshot?.actorRole ?? null}
+              busyActionId={busyActionId}
+              onLaunch={onLaunchTicket}
+            />
+          ) : null
+        }
+        onClosePreview={() => setSelection(NO_TASK_SELECTION)}
         onReloadPreview={useNotionSource ? notionDetail.reload : onRefreshEngine}
         onOpenExternal={onOpenExternal}
       />

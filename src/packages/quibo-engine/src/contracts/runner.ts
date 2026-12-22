@@ -26,10 +26,20 @@ export type SessionInspection = {
   lastProgressAt: Timestamp | null
 }
 
+/** `message` is the last thing the agent said, when the runner knows it. */
 export type RunOutcome =
   | { kind: 'done'; cost: number; summary: string }
-  | { kind: 'blocked'; cost: number; reason: string }
-  | { kind: 'crash'; cost: number; reason: string }
+  /** `question` is what the agent asks its owner; without one, `reason` says what blocked it. */
+  | {
+      kind: 'blocked'
+      cost: number
+      reason: string
+      question?: string
+      message?: string
+      /** What the command that blocked it printed, uncleaned. */
+      errorOutput?: string
+    }
+  | { kind: 'crash'; cost: number; reason: string; message?: string }
   /** The runner's account is out of subscription usage. Null reset when it did not say. */
   | {
       kind: 'usage-limit'
@@ -38,8 +48,9 @@ export type RunOutcome =
       resetsAt: Timestamp | null
       /** IANA zone the reset was stated in (else the runner host's), for showing it as written. */
       resetZone?: string
+      message?: string
     }
-  | { kind: 'unknown'; cost: number; reason: string }
+  | { kind: 'unknown'; cost: number; reason: string; message?: string }
 
 export type RunnerHost = {
   start: (request: RunRequest) => Promise<RunSession>
@@ -53,7 +64,10 @@ export type RunnerHost = {
   tail?: (session: RunSession) => Promise<string | null>
   /** Sessions this host still knows about, for recovery after a restart. */
   sessions: () => Promise<RunSession[]>
+  /** Stops the agent and whatever it left running. */
   stop: (session: RunSession) => Promise<void>
+  /** Stops processes the run left behind in its workspace, never the agent's terminal; never throws. */
+  stopLeftovers?: (session: RunSession) => Promise<void>
   /** Keeps uncommitted and unpushed work and says why; never deletes a folder workspace. */
   cleanup: (session: RunSession) => Promise<string | null>
 }

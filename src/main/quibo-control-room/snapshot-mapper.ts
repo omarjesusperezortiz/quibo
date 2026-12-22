@@ -7,46 +7,19 @@ import type {
   QuiboOrgSummary,
   QuiboProjectSummary
 } from '../../shared/quibo/control-room-types'
+import type {
+  RawEngineApproval,
+  RawEngineClaim,
+  RawEngineMachine,
+  RawEngineProject,
+  RawEngineTicket
+} from './engine-records'
+import { needsYouMarker } from './needs-you-marker'
 import type { ConfiguredQuiboOrg } from './org-registry'
 
 const OFFLINE_MACHINE_MS = 90_000
 const NEEDS_HUMAN_STATUSES = new Set(['needs-approval', 'needs-owner'])
 const DONE_STATUSES = new Set(['done', 'cancelled'])
-
-export type RawEngineTicket = {
-  id: string
-  number: number
-  title: string
-  body?: string
-  status: string
-  reason?: string | null
-  workflowName?: string | null
-  updatedAt: string
-}
-
-export type RawEngineApproval = {
-  id: string
-  ticketId: string
-  kind?: string
-  summary?: string
-  decision?: string
-  createdAt?: string
-}
-
-export type RawEngineClaim = {
-  ticketId: string
-  machineId: string
-  role?: string | null
-  claimedAt?: string
-  expiresAt?: string
-}
-
-export type RawEngineMachine = {
-  id: string
-  name: string
-  runAgents?: boolean
-  lastSeenAt?: string | null
-}
 
 export function offlineSnapshot(
   org: QuiboOrgSummary,
@@ -58,6 +31,7 @@ export function offlineSnapshot(
     online: false,
     error: org.error,
     actorKind: null,
+    actorRole: null,
     notionConnected,
     notionDataSourceName: null,
     tickets: [],
@@ -72,12 +46,13 @@ export function offlineSnapshot(
 export function mapOnlineSnapshot(input: {
   org: ConfiguredQuiboOrg
   actorKind: string | null
+  actorRole: string | null
   notionConnected: boolean
   rawTickets: RawEngineTicket[]
   rawApprovals: RawEngineApproval[]
   rawClaims: RawEngineClaim[]
   rawMachines: RawEngineMachine[]
-  rawProjects: { id?: string; name?: string }[]
+  rawProjects: RawEngineProject[]
   syncedAt: string
 }): QuiboOrgSnapshot {
   const canDecide = input.actorKind === 'person'
@@ -142,7 +117,7 @@ export function mapOnlineSnapshot(input: {
 
   const projects: QuiboProjectSummary[] = []
   for (const p of input.rawProjects) {
-    if (typeof p?.name === 'string' && p.name.length > 0) {
+    if (p.name) {
       projects.push({ id: p.id ?? p.name, name: p.name, branch: null, liveSessions: 0 })
     }
   }
@@ -158,6 +133,7 @@ export function mapOnlineSnapshot(input: {
     engineUrl: input.org.engineUrl,
     online: true,
     needsYouCount: Math.max(approvals.length, needsHumanCount),
+    needsYouMarker: needsYouMarker(input.rawTickets, input.rawApprovals),
     openTasksCount,
     runningAgentsCount: Math.max(claims.length, runningTicketsCount),
     error: null
@@ -168,6 +144,7 @@ export function mapOnlineSnapshot(input: {
     online: true,
     error: null,
     actorKind: input.actorKind,
+    actorRole: input.actorRole,
     notionConnected: input.notionConnected,
     notionDataSourceName: null,
     tickets,
