@@ -33,7 +33,8 @@ Merge, never rebase or cherry-pick.
 | Conflict                                          | Rule                                                                                                                                             |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `src/packages/quibo`, `docs/quibo`, Quibo plugins | Keep ours.                                                                                                                                       |
-| User-visible text                                 | Take upstream's new wording and behavior, then re-apply the Quibo name. Keep the MIT credit. Don't rename internal identifiers.                  |
+| Text in `src/cli`, `src/shared`                   | Take upstream's, name included. The build puts Quibo in: see [BRANDING.md](./BRANDING.md).                                                       |
+| User-visible text elsewhere                       | Take upstream's new wording and behavior, then re-apply the Quibo name. Keep the MIT credit. Don't rename internal identifiers.                  |
 | Updater, reporting, star prompts, plugin catalogs | Keep the gates in `src/shared/upstream-services.ts`.                                                                                             |
 | Locale JSON                                       | Keep upstream's new keys and our Quibo wording. Then run `pnpm sync:localization-catalog` and `pnpm verify:localization-catalogs` (needs `bun`). |
 | Tests                                             | Match the resolved code.                                                                                                                         |
@@ -50,6 +51,8 @@ A clean merge can still bring back the Orca name or a new call to an upstream se
 # New "Orca" text and new upstream URLs
 git diff HEAD^1 HEAD -- src/renderer/src/i18n/locales/en.json | grep -E '^\+.*Orca'
 git diff -U0 HEAD^1 HEAD -- src ':!*.test.*' | grep -E '^\+.*(stablyai|onorca)'
+# Name-only edits to files whose text stays upstream's (must find none)
+node config/quibo-branding/verify-upstream-text.mjs upstream/main
 # New or changed workflows, which may run on the fork
 git diff --stat HEAD^1 HEAD -- .github/workflows
 # Fork changes outside Quibo-owned paths (report only, never fails)

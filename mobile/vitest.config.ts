@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
+import { quiboBrandingVitePlugin } from '../config/quibo-branding/quibo-branding.mjs'
 
 const vitestOxcConfig = { tsconfig: false } as never
 
@@ -7,6 +8,7 @@ export default defineConfig({
   root: import.meta.dirname,
   // Tests are excluded from the app tsconfig; disable that config for OXC so test modules still transform.
   oxc: vitestOxcConfig,
+  plugins: [quiboBrandingVitePlugin()],
   resolve: {
     // A faithful Node stand-in for the native module, rather than a mock in every test that reaches it.
     alias: [

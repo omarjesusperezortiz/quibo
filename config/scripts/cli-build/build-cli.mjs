@@ -3,6 +3,7 @@ import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runProcess } from '@orca/process-host'
+import { brandEmittedCli } from '../../quibo-branding/quibo-branding.mjs'
 import { describeProcessFailure } from '../tool-invocation/process-failure-message.mjs'
 import { isDirectInvocation } from '../tool-invocation/script-entry-detection.mjs'
 import { supportsTsrs } from '../typecheck/project-execution/tsrs-typecheck-compiler.mjs'
@@ -82,6 +83,7 @@ export async function buildCli({
 if (isDirectInvocation(import.meta.url, process.argv[1])) {
   try {
     await buildCli()
+    brandEmittedCli(join(ROOT, 'out'))
   } catch (error) {
     console.error(error.message)
     process.exitCode = 1

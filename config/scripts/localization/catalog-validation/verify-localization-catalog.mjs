@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { brandSource } from '../../../quibo-branding/quibo-branding.mjs'
 import process from 'node:process'
 
 // TypeScript 7 is a native CLI; AST consumers still need the legacy JavaScript API.
@@ -511,7 +512,7 @@ export async function collectLocalizationSourceScan(root, roots = LOCALIZATION_S
     for (const filePath of files) {
       const scan = scanLocalizationFile(
         filePath,
-        await fs.readFile(filePath, 'utf8'),
+        brandSource(filePath, await fs.readFile(filePath, 'utf8')),
         root,
         rawElementViolations
       )

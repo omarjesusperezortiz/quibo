@@ -4,6 +4,7 @@ import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { basename, dirname, join } from 'node:path'
+import { quiboBrandingEsbuildPlugin } from '../../../quibo-branding/quibo-branding.mjs'
 import { verifyProductionTestSeamsInTarget } from '../../desktop-build/output-contracts/verify-production-test-seams.mjs'
 
 const root = join(import.meta.dirname, '../../..', '..')
@@ -160,7 +161,8 @@ export const ORCAD_BUNDLE_PLUGINS = [
   jsoncParserEsm,
   externalNativeAddons,
   claudeSdkAsciiDeviceNames,
-  undiciDisableNodeSqliteProbe
+  undiciDisableNodeSqliteProbe,
+  quiboBrandingEsbuildPlugin
 ]
 
 // One non-ASCII character makes V8 store the ~11MB bundle as ~21MB two-byte text; esbuild escapes strings but leaves regex/tagged-template literals.

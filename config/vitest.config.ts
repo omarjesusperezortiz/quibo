@@ -22,6 +22,7 @@ import { readRunFilters } from './scripts/test-runtime/execution-policy/vitest-r
 import { createWorkspaceSourceResolver } from './scripts/workspace/source-exports/workspace-source-exports.mjs'
 import { moduleCacheResolutionKey } from './scripts/test-runtime/module-cache/vitest-module-cache-resolution-key.ts'
 import { vitestReactCompiler } from './build-plugins/vitest-react-compiler.ts'
+import { quiboBrandingVitePlugin } from './quibo-branding/quibo-branding.mjs'
 import { transformPluginSource } from '../src/main/plugins/source-loading/plugin-source-sucrase-transform.ts'
 
 const nodeRuntimePaths = process.versions.bun
@@ -44,6 +45,7 @@ const transforms = {
   tsconfig: resolve(import.meta.dirname, 'tsconfig.vitest-transform.json'),
   oxc: { exclude: [/\.js$/, phoneContractPattern] },
   plugins: [
+    quiboBrandingVitePlugin(),
     // Bundled plugin panels compile as the app compiles them, so tests can run their handlers.
     {
       name: 'quibo-bundled-plugin-sources',

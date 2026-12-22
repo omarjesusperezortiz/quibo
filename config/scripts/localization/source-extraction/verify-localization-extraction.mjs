@@ -3,6 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
+import { brandSource } from '../../../quibo-branding/quibo-branding.mjs'
 
 import { collectSourceFiles } from '../catalog-validation/verify-localization-catalog.mjs'
 import {
@@ -138,7 +139,7 @@ async function collectSourceKeyEvidence(root) {
     Array.from({ length: Math.min(SOURCE_READ_CONCURRENCY, files.length) }, async () => {
       while (index < files.length) {
         const file = files[index++]
-        const sourceText = await fs.readFile(file, 'utf8')
+        const sourceText = brandSource(file, await fs.readFile(file, 'utf8'))
         collectKeyLiterals(sourceText, evidence)
         const diagnostics = collectSearchKeywordDiagnostics(file, sourceText, root)
         evidence.translatorAliases.push(...diagnostics.translatorAliases)

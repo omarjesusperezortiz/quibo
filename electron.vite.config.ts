@@ -27,6 +27,7 @@ import { createPierreHighlightsCoreAliasPlugin } from './config/build-plugins/pi
 import { createPierreDiffsShikiStubPlugin } from './config/build-plugins/pierre-diffs-shiki-stub'
 import { createProcessHostDevRebuildPlugin } from './config/build-plugins/process-host-dev-rebuild'
 import { createViteCacheRetentionPlugin } from './config/build-plugins/vite-cache-retention'
+import { withQuiboBranding } from './config/quibo-branding/quibo-branding.mjs'
 import { MAIN_BUILD_ENTRY_POINTS } from './config/build-plugins/main-build-entry-points'
 import { createPlainNodeEntryGuardPlugin } from './config/build-plugins/plain-node-entry-guard'
 import { createDevServeConfig } from './config/build-plugins/dev-serve-config'
@@ -180,7 +181,7 @@ function createStartupDiagnosticsBanner(chunkName: string): string {
 const MAIN_MINIFY: 'oxc' | false = process.env.ORCA_UNMINIFIED_MAIN === '1' ? false : 'oxc'
 const mainChunkGrouping = createMainChunkGrouping()
 
-export const electronViteConfig: UserConfig = {
+export const electronViteConfig: UserConfig = withQuiboBranding({
   main: {
     // A Vite `pre` plugin: Rollup-level plugins only see ids Vite's resolver leaves unresolved.
     plugins: [createSucraseUnusedTransformersPlugin()],
@@ -320,7 +321,7 @@ export const electronViteConfig: UserConfig = {
       }
     }
   }
-}
+})
 
 export default defineConfig(({ command }) =>
   command === 'serve' ? createDevServeConfig(electronViteConfig) : electronViteConfig
