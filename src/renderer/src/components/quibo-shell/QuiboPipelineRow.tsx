@@ -1,10 +1,11 @@
 import type React from 'react'
-import { Cloud, ExternalLink, GitBranch, SquareTerminal } from 'lucide-react'
+import { Cloud, ExternalLink, FileText, GitBranch, Globe, SquareTerminal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { QuiboCloudSession } from '../../../../shared/quibo/cloud-session'
 import { QuiboAgentPlaceBadge } from './QuiboAgentPlaceBadge'
+import { QuiboAgentWaitingBadge } from './QuiboAgentWaitingBadge'
 import { COLUMNS } from './quibo-pipeline-plugin'
 import type { QuiboPipelineRow } from './quibo-pipeline-rows'
 import { formatComputerName } from './QuiboTopBar'
@@ -98,6 +99,22 @@ function LinkButton({
   )
 }
 
+function LinkAction({
+  url,
+  onOpenUrl,
+  children
+}: {
+  url: string | null
+  onOpenUrl: (url: string) => void
+  children: React.ReactNode
+}): React.JSX.Element | null {
+  return url ? (
+    <Button variant="ghost-inset" size="xs-compact" title={url} onClick={() => onOpenUrl(url)}>
+      {children}
+    </Button>
+  ) : null
+}
+
 function StatusText({ cell }: { cell: Cell | null }): React.JSX.Element {
   const t = useTranslate()
   if (!cell) {
@@ -116,7 +133,11 @@ function StatusText({ cell }: { cell: Cell | null }): React.JSX.Element {
   )
 }
 
-function Phases({ phase, cancelled }: { phase: number; cancelled: boolean }): React.JSX.Element {
+function Phases({
+  phase,
+  cancelled,
+  waiting
+}: Pick<QuiboPipelineRow, 'phase' | 'cancelled' | 'waiting'>): React.JSX.Element {
   const t = useTranslate()
   if (cancelled) {
     return (
@@ -134,7 +155,7 @@ function Phases({ phase, cancelled }: { phase: number; cancelled: boolean }): Re
           className={cn(
             'size-1.5 rounded-full',
             index < phase && 'bg-muted-foreground',
-            index === phase && 'bg-status-success',
+            index === phase && (waiting ? 'bg-status-warning-text' : 'bg-status-success'),
             index > phase && 'border border-muted-foreground/60'
           )}
         />
@@ -219,14 +240,15 @@ export function QuiboPipelineRowView({
         ) : null}
       </td>
       <td className="px-3 py-2">
-        <span className="inline-flex gap-1">
+        <span className="inline-flex flex-wrap gap-1">
           {row.places.map((place) => (
             <QuiboAgentPlaceBadge key={place} place={place} />
           ))}
+          {row.waiting ? <QuiboAgentWaitingBadge /> : null}
         </span>
       </td>
       <td className="px-3 py-2">
-        <Phases phase={row.phase} cancelled={row.cancelled} />
+        <Phases phase={row.phase} cancelled={row.cancelled} waiting={row.waiting} />
       </td>
       <td className="px-3 py-2">
         {!card.pr ? (
@@ -255,17 +277,19 @@ export function QuiboPipelineRowView({
         <StatusText cell={mergedCell(row.prState, t)} />
       </td>
       <td className="px-3 py-2">
-        <div className="flex items-center justify-end gap-1">
-          {row.sourceUrl ? (
-            <Button
-              variant="ghost-inset"
-              size="xs-compact"
-              onClick={() => row.sourceUrl && onOpenUrl(row.sourceUrl)}
-            >
-              <ExternalLink />
-              {t('quibo.shell.factory.openCard', 'Card')}
-            </Button>
-          ) : null}
+        <div className="flex flex-wrap items-center justify-end gap-1">
+          <LinkAction url={row.sourceUrl} onOpenUrl={onOpenUrl}>
+            <ExternalLink />
+            {t('quibo.shell.factory.openCard', 'Card')}
+          </LinkAction>
+          <LinkAction url={row.specUrl} onOpenUrl={onOpenUrl}>
+            <FileText />
+            {t('quibo.shell.factory.openSpec', 'Spec')}
+          </LinkAction>
+          <LinkAction url={row.previewUrl} onOpenUrl={onOpenUrl}>
+            <Globe />
+            {t('quibo.shell.factory.openPreview', 'Preview')}
+          </LinkAction>
           {workspaceId ? (
             <Button
               variant="ghost-inset"

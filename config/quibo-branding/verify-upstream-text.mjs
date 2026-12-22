@@ -10,7 +10,7 @@ if (!upstream) {
 const scope =
   folders.length > 0
     ? folders
-    : ['src/cli', 'src/shared', 'src/main', 'src/renderer', 'src/preload']
+    : ['src/cli', 'src/shared', 'src/main', 'src/renderer', 'src/preload', 'mobile']
 // Existing installs hold these: they are written to disk and later matched word for word.
 const KEPT = new Set([
   'src/main/amp/agent-status-plugin-source.ts: AMP_PLUGIN_MARKER',

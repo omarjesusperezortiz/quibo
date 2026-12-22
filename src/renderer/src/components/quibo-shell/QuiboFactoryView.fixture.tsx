@@ -107,19 +107,19 @@ const seeded = snapshotWith({
   machines: [
     { id: 'm1', name: 'Studio', kind: 'computer', runAgents: true, lastSeenAt: at, online: true }
   ],
-  claims: [
-    {
-      ticketId: uuid(101),
-      cardId: 'T-101',
-      ticketTitle: tickets[0].title,
+  claims: tickets
+    .filter(({ number }) => [101, 102, 105].includes(number))
+    .map(({ id, cardId, title, status }) => ({
+      ticketId: id,
+      cardId,
+      ticketTitle: title,
       machineId: 'm1',
       machineName: 'Studio',
       role: null,
       claimedAt: at,
       expiresAt: at,
-      status: 'running'
-    }
-  ]
+      status
+    }))
 })
 const facts = (changes: Partial<QuiboTicketFacts>): QuiboTicketFacts => ({
   sourceUrl: null,
@@ -129,6 +129,7 @@ const facts = (changes: Partial<QuiboTicketFacts>): QuiboTicketFacts => ({
   prState: null,
   ciState: null,
   ciUrl: null,
+  previewUrl: null,
   ciFirstPassed: null,
   reviewRounds: null,
   mergedAt: null,
@@ -137,7 +138,7 @@ const facts = (changes: Partial<QuiboTicketFacts>): QuiboTicketFacts => ({
   ...changes
 })
 const run = 'https://github.com/acme/shop/actions/runs'
-/** T-101 open and T-108 merged with every link, T-104 with only a source link, T-105 with no PR. */
+/** T-101 and T-102 open with a preview, T-108 merged, T-104 with only a source link, T-105 with no PR. */
 const FACTS = new Map([
   [
     101,
@@ -149,8 +150,18 @@ const FACTS = new Map([
       prState: 'open',
       ciState: 'failing',
       ciUrl: `${run}/501`,
+      previewUrl: 'https://shop-pr-40.example.com',
       ciFirstPassed: false,
       reviewRounds: 1
+    })
+  ],
+  [
+    102,
+    facts({
+      prNumber: 41,
+      prUrl: 'https://github.com/acme/shop/pull/41',
+      prState: 'open',
+      previewUrl: 'https://shop-pr-41.example.com'
     })
   ],
   [104, facts({ sourceUrl: 'https://example.com/cards/104', checkedAt: null })],
@@ -170,11 +181,21 @@ const FACTS = new Map([
     })
   ]
 ])
+/** T-101, T-102 and T-108 name a file, T-103 its card, T-105 a link; T-104's spec is only words. */
+const BODIES = new Map([
+  [101, 'Keep the cart.\n\n**Spec:** `docs/specs/cart.md`'],
+  [102, 'Spec: docs/specs/payment-retries.md'],
+  [103, 'Card: https://www.notion.so/Export-invoices-0123456789abcdef'],
+  [104, 'Spec: ask Finance'],
+  [105, 'Design doc: https://example.com/designs/order-search'],
+  [108, 'Spec: docs/specs/delivery-date.md']
+])
 const seededWithFacts = snapshotWith({
   ...seeded,
   tickets: [...tickets.slice(0, -1), ticket(108, 'done', 'Show the delivery date in the cart')].map(
     (entry) => ({
       ...entry,
+      body: BODIES.get(entry.number) ?? '',
       facts: FACTS.get(entry.number) ?? null
     })
   )
@@ -326,7 +347,7 @@ function Sample({
   )
 }
 
-/** T-101 and T-102 local, T-103 and T-106 cloud, the rest with no known agent. */
+/** T-101 and T-102 local, with T-102 and T-105 waiting for a person, T-103 and T-106 cloud, the rest with no known agent. */
 export const rows = defineFixture({
   width: 1240,
   setup: seedReview,

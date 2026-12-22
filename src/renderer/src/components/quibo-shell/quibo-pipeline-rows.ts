@@ -1,9 +1,11 @@
 import { engineTicketSlug } from '../../../../packages/quibo/src/workers/worker-list'
 import type { QuiboCloudSession } from '../../../../shared/quibo/cloud-session'
 import type {
+  QuiboAgentClaim,
   QuiboOrgSnapshot,
   QuiboTicketFacts
 } from '../../../../shared/quibo/control-room-types'
+import { waitsForPerson } from '../../../../shared/quibo/waiting-agents'
 import type { HostedReviewInfo } from '../../../../shared/source-control/hosted-review/hosted-review-contracts'
 import type { Worktree } from '../../../../shared/worktree/types'
 import { checkedHttpsUrl } from './quibo-https-url'
@@ -14,6 +16,7 @@ import {
   type PipelinePullRequestFacts
 } from './quibo-pipeline-plugin'
 import { sessionTicketSlug } from './quibo-session-ticket'
+import { ticketSourceUrl, ticketSpec, type QuiboTicketTarget } from './quibo-ticket-links'
 import type { QuiboMachineOverview } from './quibo-shell-types'
 import type { QuiboCloudSessionsByComputer } from './use-quibo-cloud-sessions'
 import type { QuiboSourcedTicket } from './quibo-work-items'
@@ -31,6 +34,8 @@ export type QuiboPipelineRow = PipelineEntry & {
   key: string
   computerName: string | null
   cancelled: boolean
+  /** Its agent holds the ticket and waits for a person. */
+  waiting: boolean
   /** Where the ticket's known agents ran; empty when none is known. */
   places: readonly ('local' | 'cloud')[]
   prState: 'open' | 'draft' | 'closed' | 'merged' | null
@@ -39,6 +44,8 @@ export type QuiboPipelineRow = PipelineEntry & {
   branch: string | null
   branchUrl: string | null
   sourceUrl: string | null
+  specUrl: string | null
+  previewUrl: string | null
   workspaceId: string | null
   cloudSession: QuiboCloudSession | null
 }
@@ -106,8 +113,10 @@ function sourceCardId(title: string): string | null {
   return id && !/^T-\d+$/.test(id) ? id : null
 }
 
-function claimPlace(snapshot: QuiboOrgSnapshot | null, ticketId: string): 'local' | 'cloud' | null {
-  const claim = snapshot?.claims.find((entry) => entry.ticketId === ticketId)
+function claimPlace(
+  snapshot: QuiboOrgSnapshot | null,
+  claim: QuiboAgentClaim | undefined
+): 'local' | 'cloud' | null {
   const kind = claim && snapshot?.machines.find(({ id }) => id === claim.machineId)?.kind
   return kind ? (kind === 'cloud' ? 'cloud' : 'local') : null
 }
@@ -144,6 +153,22 @@ function cloudFacts(session: QuiboCloudSession): PipelinePullRequestFacts | null
       }
 }
 
+const encodedPath = (path: string): string => path.split('/').map(encodeURIComponent).join('/')
+
+/** A file is on the branch while that lives, and on the default branch (HEAD) after. */
+function specLink(
+  spec: QuiboTicketTarget | null,
+  repoUrl: string | null,
+  branch: string | null
+): string | null {
+  if (!spec || 'url' in spec) {
+    return spec && checkedHttpsUrl(spec.url)
+  }
+  return repoUrl
+    ? checkedHttpsUrl(`${repoUrl}/blob/${encodedPath(branch ?? 'HEAD')}/${encodedPath(spec.file)}`)
+    : null
+}
+
 export type QuiboPipelineSources = {
   tickets: readonly QuiboSourcedTicket[]
   /** The snapshot that listed the ticket, which also holds its claim. */
@@ -174,7 +199,9 @@ function buildRow(
     return null
   }
 
-  const claimed = claimPlace(snapshotOf(ticket), ticket.id)
+  const snapshot = snapshotOf(ticket)
+  const claim = snapshot?.claims.find(({ ticketId }) => ticketId === ticket.id)
+  const claimed = claimPlace(snapshot, claim)
   const places = (['local', 'cloud'] as const).filter((place) =>
     place === 'local'
       ? claimed === 'local' || workspace !== null
@@ -209,6 +236,7 @@ function buildRow(
     key: ticket.key,
     computerName: ticket.source?.computerName ?? null,
     cancelled: ticket.status === 'cancelled',
+    waiting: claim !== undefined && waitsForPerson(ticket.status),
     places,
     prState,
     prUrl,
@@ -216,12 +244,20 @@ function buildRow(
     branch,
     branchUrl:
       branch && repoUrl && branchLives
-        ? checkedHttpsUrl(`${repoUrl}/tree/${branch.split('/').map(encodeURIComponent).join('/')}`)
+        ? checkedHttpsUrl(`${repoUrl}/tree/${encodedPath(branch)}`)
         : null,
     sourceUrl:
-      workspace?.linkedWorkItem?.type === 'issue'
+      (workspace?.linkedWorkItem?.type === 'issue'
         ? checkedHttpsUrl(workspace.linkedWorkItem.url)
-        : checkedHttpsUrl(facts?.sourceUrl),
+        : null) ??
+      checkedHttpsUrl(facts?.sourceUrl) ??
+      ticketSourceUrl(ticket.body),
+    specUrl: specLink(ticketSpec(ticket.body), repoUrl, branchLives ? branch : null),
+    // The engine's preview is of its own pull request, which the workspace's may have replaced.
+    previewUrl:
+      branchLives && (!review || review.number === facts?.prNumber)
+        ? checkedHttpsUrl(facts?.previewUrl)
+        : null,
     workspaceId: workspace?.id ?? null,
     cloudSession
   }
