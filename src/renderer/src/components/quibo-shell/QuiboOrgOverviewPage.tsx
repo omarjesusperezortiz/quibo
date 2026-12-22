@@ -1,10 +1,16 @@
 import type React from 'react'
+import { useRef, useState } from 'react'
+import { LogOut } from 'lucide-react'
 import { SettingsGroup } from '@/components/settings/section-layout/SettingsGroup'
+import { Button } from '@/components/ui/button'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
+import type { PluginJsonValue } from '../../../../shared/plugins/workers/plugin-host-api'
 import type { QuiboOrgSummary } from '../../../../shared/quibo/control-room-types'
+import { planOrganisationSignOut } from '../../../../shared/quibo/organisation-sign-out'
 import { computerDotClass } from './quibo-computer-connection'
 import { formatComputerName } from './QuiboTopBar'
 import type { QuiboPipelineComputer } from './quibo-pipeline-computers'
+import { QuiboSignOutDialog } from './QuiboSignOutDialog'
 import type { QuiboOrgFacts } from './use-quibo-org-facts'
 
 export function QuiboOrgPageRow({
@@ -38,14 +44,21 @@ export type QuiboOrgOverviewPageProps = {
   org: QuiboOrgSummary
   entry: QuiboPipelineComputer
   facts: QuiboOrgFacts
+  /** This computer's saved Quibo settings; null when they cannot be changed from here. */
+  savedSettings: Readonly<Record<string, PluginJsonValue | undefined>> | null
+  onSignedOut: () => void
 }
 
 export function QuiboOrgOverviewPage({
   org,
   entry,
-  facts: { directory, accounts }
+  facts: { directory, accounts },
+  savedSettings,
+  onSignedOut
 }: QuiboOrgOverviewPageProps): React.JSX.Element {
   const t = useTranslate()
+  const [signingOut, setSigningOut] = useState(false)
+  const signOutButton = useRef<HTMLButtonElement>(null)
   const computer = formatComputerName(entry.name)
   const { snapshot } = entry
   const identity = (directory?.status === 'ready' ? directory.identity : null) ?? {
@@ -59,6 +72,7 @@ export function QuiboOrgOverviewPage({
   const online = entry.state === 'ready'
   const problem =
     entry.error || (online && directory?.status === 'unavailable' ? directory.error : null)
+  const canSignOut = savedSettings !== null && planOrganisationSignOut(savedSettings, org) !== null
   const activeAccounts = [
     { provider: 'Claude', email: accounts?.claude },
     { provider: 'Codex', email: accounts?.codex }
@@ -120,6 +134,51 @@ export function QuiboOrgOverviewPage({
             { computer }
           )}
         </p>
+      ) : null}
+      <SettingsGroup title={t('quibo.shell.orgPages.connection', 'Connection on this computer')}>
+        <div
+          data-settings-row=""
+          className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-3"
+        >
+          <p className="min-w-0 flex-1 basis-64 text-settings-detail text-muted-foreground">
+            {canSignOut
+              ? t(
+                  'quibo.shell.orgPages.signOutHint',
+                  'Signing out removes the saved connection from this computer only.'
+                )
+              : entry.computer.isLocal
+                ? t(
+                    'quibo.shell.orgPages.signOutUnreadable',
+                    'Quibo cannot change the organisations saved on this computer from here.'
+                  )
+                : t(
+                    'quibo.shell.orgPages.signOutElsewhere',
+                    'The connection is saved on {{computer}}. Sign out in Quibo on that computer.',
+                    { computer }
+                  )}
+          </p>
+          {canSignOut ? (
+            <Button
+              ref={signOutButton}
+              type="button"
+              variant="outline"
+              size="sm"
+              data-testid="quibo-sign-out"
+              onClick={() => setSigningOut(true)}
+            >
+              <LogOut />
+              {t('quibo.shell.orgPages.signOut', 'Sign out of this organisation')}
+            </Button>
+          ) : null}
+        </div>
+      </SettingsGroup>
+      {signingOut ? (
+        <QuiboSignOutDialog
+          org={org}
+          opener={signOutButton}
+          onClose={() => setSigningOut(false)}
+          onSignedOut={onSignedOut}
+        />
       ) : null}
     </>
   )

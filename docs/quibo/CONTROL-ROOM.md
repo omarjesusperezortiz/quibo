@@ -190,7 +190,9 @@ outside. If you have unsaved changes, it asks first.
 
 The switch at the top has two sides. The first has the name of the organisation:
 
-- **Overview**: its engine and who you are signed in as.
+- **Overview**: its engine, who you are signed in as, and **Sign out of this organisation**. That
+  removes only the connection saved on this computer. The token file, the engine and other
+  organisations stay.
 - **Integrations**, **Remote hosts** and **Budgets**: what this organisation uses now.
 - **Workflows** and **Members & roles**: read-only. You see them only if the engine sends them.
 

@@ -418,6 +418,11 @@ export function QuiboShell({
         window={settingsWindow}
         state={state}
         notion={orgNotion}
+        savedSettings={
+          addOrganisation.actions.connectOrganisation
+            ? (addOrganisation.factorySettings.snapshot?.values ?? null)
+            : null
+        }
         settingsSlot={settingsSlot}
         onOpenCosts={() => openFactory('costs')}
       />

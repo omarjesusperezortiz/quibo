@@ -4939,6 +4939,11 @@
         "actorPerson": "A person",
         "actorMachine": "A computer",
         "actorEngine": "The engine itself",
+        "signOutMissing": "This computer has no saved connection for it.",
+        "signOutTitle": "Sign out of {{organisation}}?",
+        "signOutRemoves": "This removes the connection saved on this computer: the organisation’s name, its engine address ({{address}}) and the path to its token file.",
+        "signOutKeeps": "Nothing else changes. The engine keeps running, and its tickets, your other organisations, the token file and the Notion connection stay. To come back, add the organisation again with +.",
+        "signOut": "Sign out of this organisation",
         "name": "Name",
         "engineAddress": "Engine address",
         "engineState": "Engine",
@@ -4948,6 +4953,9 @@
         "aiAccount": "AI account",
         "aiAccountHint": "{{computer}} uses it for every organisation.",
         "needsUpdate": "Quibo on {{computer}} is too old to list members and workflows. Update it to see them.",
+        "connection": "Connection on this computer",
+        "signOutHint": "Signing out removes the saved connection from this computer only.",
+        "signOutElsewhere": "The connection is saved on {{computer}}. Sign out in Quibo on that computer.",
         "notionUnavailable": "This computer cannot keep a Notion connection per organisation. Update Quibo there to connect one.",
         "engineOnlyHost": "Only the engine knows this computer. Pair it to see its CPU and RAM.",
         "pairHost": "Pair or manage remote hosts",
@@ -4964,7 +4972,8 @@
         "windowTitle": "Settings",
         "switch": "Which settings",
         "appSettings": "App settings",
-        "close": "Close settings"
+        "close": "Close settings",
+        "signOutUnreadable": "Quibo cannot change the organisations saved on this computer from here."
       }
     },
     "ticket": {

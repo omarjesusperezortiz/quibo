@@ -177,6 +177,12 @@ export const budgets = settingsWindow(openPage('budgets', '[data-testid="quibo-c
 export const workflows = settingsWindow(openPage('workflows'))
 export const members = settingsWindow(openPage('members'))
 
+export const signOut = settingsWindow(async () => {
+  await openMenuItem('Org settings')
+  ;(await waitFor('[data-testid="quibo-sign-out"]')).click()
+  await waitFor('[data-testid="quibo-sign-out-dialog"]')
+})
+
 /** An older Quibo on the computer, an engine that is away and nothing saved here. */
 export const olderComputer = settingsWindow(openPage('overview'), {
   directory: { status: 'needs-update' },
