@@ -1,5 +1,5 @@
 import type React from 'react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DelayedLoadingStatus } from '@/components/ui/DelayedLoadingStatus'
@@ -17,7 +17,7 @@ import { formatComputerName } from './QuiboTopBar'
 import { usageGroupingLabel } from './QuiboUsageTable'
 import { groupEvals, summariseEvals, type QuiboEvalGrouping } from './quibo-eval-totals'
 import { pipelineComputers, type QuiboPipelineComputer } from './quibo-pipeline-computers'
-import { getQuiboEvalsRpc } from './quibo-runtime-client'
+import { getQuiboEvalsRpc, startQuiboEvaluationRpc } from './quibo-runtime-client'
 import type { QuiboUsagePeriod } from './quibo-usage-totals'
 import { useQuiboPeriodReport } from './use-quibo-usage'
 
@@ -25,6 +25,7 @@ const PERIODS: readonly QuiboUsagePeriod[] = ['four-weeks', 'twelve-weeks', 'all
 const GROUPINGS: readonly (QuiboEvalGrouping | 'ticket')[] = ['week', 'agent', 'model', 'ticket']
 /** Below this, one ticket moves a share by more than 10 points. */
 const FEW_TICKETS = 10
+const RUNNING_REFRESH_MS = 5_000
 
 function Summary({ outcomes }: { outcomes: readonly QuiboTicketOutcome[] }): React.JSX.Element {
   const t = useTranslate()
@@ -76,13 +77,25 @@ function ComputerEvals({
 }): React.JSX.Element {
   const t = useTranslate()
   const offline = entry.state === 'offline'
+  const [rereads, setRereads] = useState(0)
   const report = useQuiboPeriodReport(getQuiboEvalsRpc, {
     target: entry.computer.target,
     reachable: entry.computer.connection === 'connected' && !offline,
     orgName,
     period,
-    refreshCount
+    refreshCount: refreshCount + rereads
   })
+  const evaluating =
+    report?.status === 'ready' &&
+    report.tickets.some(({ evaluationRun }) => evaluationRun?.status === 'running')
+  // Polled only while an evaluation runs; the engine ends one that takes too long.
+  useEffect(() => {
+    if (!evaluating) {
+      return
+    }
+    const timer = setInterval(() => setRereads((count) => count + 1), RUNNING_REFRESH_MS)
+    return () => clearInterval(timer)
+  }, [evaluating])
   const computer = formatComputerName(entry.name)
   if (offline) {
     return (
@@ -149,6 +162,18 @@ function ComputerEvals({
           key={period}
           outcomes={report.tickets}
           tickets={entry.snapshot?.tickets ?? []}
+          mayEvaluate={
+            !entry.snapshot ||
+            (entry.snapshot.actorKind === 'person' && entry.snapshot.actorRole !== 'viewer')
+          }
+          onEvaluate={async (ticketId) => {
+            const result = await startQuiboEvaluationRpc(entry.computer.target, {
+              orgName,
+              ticketId
+            })
+            setRereads((count) => count + 1)
+            return result
+          }}
           onFindInPipeline={onFindInPipeline}
         />
       ) : (
@@ -198,6 +223,10 @@ export function QuiboEvalsTab({
     t(
       'quibo.shell.evals.startNote',
       'Start is when an agent first took the ticket. Costs are US dollars at API list prices, for recorded sessions only.'
+    ),
+    t(
+      'quibo.shell.evals.followsNote',
+      'Follows the ticket is an agent’s check of the merged pull request against the ticket. It costs money, so it runs only when you start one (group by Ticket and open a ticket), unless the engine is set to do it. It can be wrong.'
     ),
     ...(several
       ? [
