@@ -17,6 +17,7 @@ import { useLhSprintCounts } from './use-lh-sprint-counts'
 import { QUIBO_SHELL_THEME_VARS, type QuiboSectionId } from './quibo-shell-types'
 import { QuiboTasksView } from './QuiboTasksView'
 import { QuiboTopBar } from './QuiboTopBar'
+import { busyTaskId, launchTaskById } from './quibo-work-items'
 import { useQuiboShellState } from './use-quibo-shell-state'
 
 // The home-folder pseudo-project ("Home", "Home 16", "Home-abc123") is not an org repo.
@@ -350,6 +351,7 @@ export function QuiboShell({
               activeComputer={state.activeComputer}
               activeOrg={state.activeOrg}
               snapshot={state.snapshot}
+              workItems={state.workItems}
               sprintCounts={lhSprintCounts}
               health={state.health}
               healthChecking={state.healthChecking}
@@ -361,17 +363,19 @@ export function QuiboShell({
               busyActionId={state.busyActionId}
               actionNotice={state.actionNotice}
               onNavigate={state.setSection}
-              onApprove={(id) => void state.decideApproval(id, 'approved')}
+              onApprove={(item) => void state.decideApproval(item, 'approved')}
               onRefresh={() => void state.refreshAll()}
             />
           ) : state.section === 'needs-you' ? (
             <QuiboNeedsYouView
               activeOrg={state.activeOrg}
               snapshot={state.snapshot}
+              workItems={state.workItems}
+              showComputer={Boolean(state.activeComputer.isAllMachines) && state.fleet.length > 1}
               busyActionId={state.busyActionId}
               actionNotice={state.actionNotice}
-              onDecide={(id, decision) => void state.decideApproval(id, decision)}
-              onLaunchTicket={(ticketId) => void state.launchTicket(ticketId)}
+              onDecide={(item, decision) => void state.decideApproval(item, decision)}
+              onLaunchTicket={(ticket) => void state.launchTicket(ticket)}
               onRefresh={() => void state.refreshAll()}
             />
           ) : state.section === 'tasks' ? (
@@ -379,9 +383,9 @@ export function QuiboShell({
               target={state.target}
               activeOrg={state.activeOrg}
               snapshot={state.snapshot}
-              busyActionId={state.busyActionId}
+              busyActionId={busyTaskId(state.workItems, state.busyActionId)}
               actionNotice={state.actionNotice}
-              onLaunchTicket={(ticketId) => void state.launchTicket(ticketId)}
+              onLaunchTicket={(id) => launchTaskById(state.workItems, id, state.launchTicket)}
               onOpenExternal={handleOpenExternal}
               onRefreshEngine={() => void state.refreshAll()}
             />
