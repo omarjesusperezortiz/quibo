@@ -15,7 +15,12 @@ import type { QuiboComputerOption, QuiboSectionId } from './quibo-shell-types'
 import { buildAllMachinesOption, mergeFleetOrgs, useQuiboFleet } from './use-quibo-fleet'
 import { useQuiboMachineDetails } from './use-quibo-machine-details'
 import { useQuiboShellActions } from './use-quibo-shell-actions'
-import { collectQuiboWorkItems, type QuiboLoadedSnapshot } from './quibo-work-items'
+import {
+  collectQuiboWorkItems,
+  countNeedsYou,
+  withFleetNeedsYouCounts,
+  type QuiboLoadedSnapshot
+} from './quibo-work-items'
 
 const POLL_MS = 10_000
 const LOCAL_ID = 'local'
@@ -230,20 +235,23 @@ export function useQuiboShellState() {
   const { busyActionId, actionNotice, decideApproval, launchTicket } =
     useQuiboShellActions(refreshComputer)
 
-  const workItems = useMemo(
-    () =>
-      collectQuiboWorkItems({
-        allMachines: Boolean(activeComputer.isAllMachines),
-        fleet,
-        loaded,
-        physicalComputers
-      }),
+  const workItemsInput = useMemo(
+    () => ({
+      allMachines: Boolean(activeComputer.isAllMachines),
+      fleet,
+      loaded,
+      physicalComputers
+    }),
     [activeComputer.isAllMachines, fleet, loaded, physicalComputers]
   )
+  const workItems = useMemo(() => collectQuiboWorkItems(workItemsInput), [workItemsInput])
 
   const effectiveOrgs = useMemo<QuiboOrgSummary[]>(
-    () => (activeComputer.isAllMachines ? mergeFleetOrgs(orgs, fleet) : orgs),
-    [activeComputer.isAllMachines, orgs, fleet]
+    () =>
+      activeComputer.isAllMachines
+        ? withFleetNeedsYouCounts(mergeFleetOrgs(orgs, fleet), workItemsInput)
+        : orgs,
+    [activeComputer.isAllMachines, orgs, fleet, workItemsInput]
   )
 
   const activeOrg = useMemo(
@@ -270,6 +278,9 @@ export function useQuiboShellState() {
     setSection,
     snapshot,
     workItems,
+    needsYouCount: activeComputer.isAllMachines
+      ? countNeedsYou(workItems)
+      : (activeOrg?.needsYouCount ?? 0),
     health,
     healthChecking,
     fleet,

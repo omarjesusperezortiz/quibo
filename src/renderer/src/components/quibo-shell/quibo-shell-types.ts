@@ -59,6 +59,8 @@ export type QuiboMachineOverview = {
   health: QuiboMachineHealth | null
   orgs: readonly QuiboOrgSummary[]
   snapshot: QuiboOrgSnapshot | null
+  /** This computer's other organisations that have something waiting on a person. */
+  otherOrgSnapshots: readonly QuiboOrgSnapshot[]
   claudeLimits: QuiboClaudeLimits
 }
 

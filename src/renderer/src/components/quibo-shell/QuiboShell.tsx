@@ -1,5 +1,5 @@
 import type React from 'react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { appStoreActions } from '@/store/actions'
@@ -19,6 +19,7 @@ import { QuiboTasksView } from './QuiboTasksView'
 import { QuiboTopBar } from './QuiboTopBar'
 import { busyTaskId, launchTaskById } from './quibo-work-items'
 import { useQuiboShellState } from './use-quibo-shell-state'
+import { useQuiboSidebarCollapsed } from './use-quibo-sidebar-collapsed'
 
 // The home-folder pseudo-project ("Home", "Home 16", "Home-abc123") is not an org repo.
 function isHomeFolderRepo(name: string): boolean {
@@ -59,32 +60,7 @@ export function QuiboShell({
   const worktreesByRepo = useAppStoreKey('worktreesByRepo')
   const activeWorktreeId = useAppStoreKey('activeWorktreeId')
   const activeView = useAppStoreKey('activeView')
-  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
-    try {
-      return window.localStorage?.getItem('quibo.sidebarCollapsed') === '1'
-    } catch {
-      return false
-    }
-  })
-  const toggleSidebar = useCallback(() => {
-    const next = !sidebarCollapsed
-    setSidebarCollapsed(next)
-    try {
-      window.localStorage?.setItem('quibo.sidebarCollapsed', next ? '1' : '0')
-    } catch {
-      /* ignore */
-    }
-  }, [sidebarCollapsed])
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent): void => {
-      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b') {
-        e.preventDefault()
-        toggleSidebar()
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [toggleSidebar])
+  const { collapsed: sidebarCollapsed, toggle: toggleSidebar } = useQuiboSidebarCollapsed()
   const lastNonSettingsSectionRef = useRef<QuiboSectionId>('home')
   const enteredSettingsRef = useRef(false)
   useEffect(() => {
@@ -317,6 +293,7 @@ export function QuiboShell({
             health={state.health}
             healthChecking={state.healthChecking}
             lastSyncedAt={state.lastSyncedAt}
+            needsYouCount={state.needsYouCount}
             runningSessionsCount={sessionTabs.length}
             openTasksCount={state.activeOrg?.openTasksCount ?? 0}
           />
