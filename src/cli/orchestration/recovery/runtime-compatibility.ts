@@ -1,4 +1,5 @@
 import { basename } from 'node:path'
+import { getPackagedAppRoot } from '../../runtime/app-launch/packaged-cli-interpreter'
 import { RuntimeClientError } from '../../runtime/connection/types'
 import { quiboCliCommand } from '../../../shared/quibo/branding'
 
@@ -57,7 +58,7 @@ export function isDevCliInvocation(): boolean {
 // SSH/headless Node CLIs stay `orca`.
 export function resolveInvokedCliCommand(): string {
   if (process.platform !== 'linux') {
-    return quiboCliCommand() ?? 'orca'
+    return quiboCliCommand(process.platform, getPackagedAppRoot() ?? process.argv[1]) ?? 'orca'
   }
   const configured = process.env.ORCA_CLI_COMMAND?.trim()
   if (configured) {

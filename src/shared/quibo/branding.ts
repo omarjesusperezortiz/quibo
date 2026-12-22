@@ -9,9 +9,7 @@ const MAC_APP_RESOURCES = /\.app\/Contents\/Resources\//
 /** `quibo` when that is the command the user can type, else undefined. */
 export function quiboCliCommand(
   platform: NodeJS.Platform = process.platform,
-  entry: string | undefined = process.env.ORCA_CLI_APP_ROOT
-    ? `${process.env.ORCA_CLI_APP_ROOT}/`
-    : process.argv[1]
+  entry: string | undefined = process.argv[1]
 ): string | undefined {
   if (platform !== 'darwin' || !entry) {
     return undefined
