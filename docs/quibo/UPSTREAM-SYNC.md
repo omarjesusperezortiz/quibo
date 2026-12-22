@@ -36,6 +36,7 @@ Merge, never rebase or cherry-pick.
 | User-visible text                                 | Take upstream's new wording and behavior, then re-apply the Quibo name. Keep the MIT credit. Don't rename internal identifiers.                  |
 | Updater, reporting, star prompts, plugin catalogs | Keep the gates in `src/shared/upstream-services.ts`.                                                                                             |
 | Locale JSON                                       | Keep upstream's new keys and our Quibo wording. Then run `pnpm sync:localization-catalog` and `pnpm verify:localization-catalogs` (needs `bun`). |
+| Quibo-only UI text                                | Lives in `src/renderer/src/i18n/quibo/`, never in Orca's `locales/`. `pnpm sync:localization-catalog` adds new keys there.                       |
 | Tests                                             | Match the resolved code.                                                                                                                         |
 | `pnpm-lock.yaml`                                  | Take upstream's, then run `pnpm install` to re-add our dependencies.                                                                             |
 | Unsure                                            | Stop and ask. `git merge --abort` costs nothing but the resolutions not yet recorded.                                                            |

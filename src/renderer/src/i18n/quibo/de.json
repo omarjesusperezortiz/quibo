@@ -1,0 +1,11 @@
+{
+  "auto": {
+    "components": {
+      "settings": {
+        "PluginAuthor": {
+          "bundledClaim": "Mit Quibo gebündelt."
+        }
+      }
+    }
+  }
+}

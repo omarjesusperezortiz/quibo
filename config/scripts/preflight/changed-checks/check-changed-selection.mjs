@@ -351,8 +351,12 @@ function translationEvidence(readVersions) {
   const namesCatalogKey = (text) => {
     if (catalogKeys === undefined) {
       const english = readVersions(`${LOCALES}locales/en.json`)[0]
+      const quibo = readVersions(`${LOCALES}quibo/en.json`)[0]
       try {
         catalogKeys = english === null ? null : flattenCatalogKeys(JSON.parse(english))
+        if (catalogKeys && quibo) {
+          flattenCatalogKeys(JSON.parse(quibo), '', catalogKeys)
+        }
       } catch {
         catalogKeys = null
       }

@@ -16799,8 +16799,7 @@
           "manifestClaim": "Herausgeber vom Plugin angegeben. Die Urheberschaft ist nicht verifiziert.",
           "shownPluginCount_one": "{{count}} passendes Plugin angezeigt, einschließlich dieses Plugins",
           "shownPluginCount_other": "{{count}} passende Plugins angezeigt, einschließlich dieses Plugins",
-          "samePublisher": "Weitere unter {{value0}} aufgeführte Plugins",
-          "bundledClaim": "Mit Quibo gebündelt."
+          "samePublisher": "Weitere unter {{value0}} aufgeführte Plugins"
         },
         "DeepSeekAccountsSection": {
           "usingEnvOnHostHelp": "Quibo liest DEEPSEEK_API_KEY aus der Umgebung des Hosts „{{host}}“. Speichere unten einen Schlüssel, damit Quibo diesen stattdessen verwendet.",

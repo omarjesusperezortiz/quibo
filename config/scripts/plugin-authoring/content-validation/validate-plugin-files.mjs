@@ -10,6 +10,7 @@ import {
   loadPluginSchemaModule,
   REPO_ROOT
 } from '../generated-contracts/plugin-schema-module-loader.mjs'
+import { withQuiboCatalog } from '../../localization/catalog-validation/quibo-catalog.mjs'
 
 const { validatePluginFile, pluginManifestWarnings, parsePluginFileText } = loadPluginSchemaModule(
   'installation/plugin-file-validation.ts'
@@ -39,10 +40,14 @@ let englishSource = null
 // Why Orca's English: pack strings are capped relative to the text they translate.
 function englishLookup() {
   englishSource ??= englishSourceLookup(
-    JSON.parse(
-      readFileSync(
-        path.join(REPO_ROOT, 'src', 'renderer', 'src', 'i18n', 'locales', 'en.json'),
-        'utf8'
+    withQuiboCatalog(
+      REPO_ROOT,
+      'en',
+      JSON.parse(
+        readFileSync(
+          path.join(REPO_ROOT, 'src', 'renderer', 'src', 'i18n', 'locales', 'en.json'),
+          'utf8'
+        )
       )
     )
   )

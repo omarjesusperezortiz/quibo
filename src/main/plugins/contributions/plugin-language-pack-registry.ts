@@ -52,6 +52,7 @@ async function buildEnglishSource(): Promise<EnglishSource> {
       import('../../../shared/plugins/languages/plugin-language-pack-coverage'),
       import('../../../shared/plugins/languages/plugin-translation-string-policy')
     ])
+  const { QUIBO_CATALOGS, withQuiboCatalog } = await import('../../../shared/i18n/quibo-catalog')
   let english: unknown = parseEnglishCatalog(await readFile(englishCatalogPath, 'utf8'))
   await yieldToEvents()
   assertValidEnglishCatalogTree(english)
@@ -59,8 +60,11 @@ async function buildEnglishSource(): Promise<EnglishSource> {
   if (translatablePaths.size === 0) {
     throw new Error('English catalog has no translatable strings')
   }
+  for (const path of translatableCatalogPaths(QUIBO_CATALOGS.en)) {
+    translatablePaths.add(path)
+  }
   await yieldToEvents()
-  const lookup = englishSourceLookup(english)
+  const lookup = englishSourceLookup(withQuiboCatalog('en', english))
   english = null
   return { translatablePaths, lookup }
 }

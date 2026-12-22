@@ -16739,8 +16739,7 @@
           "declaredByline": "Beyan edilen yayıncı: {{publisher}}",
           "shownPluginCount_one": "Bu dahil eşleşen {{count}} eklenti gösteriliyor",
           "shownPluginCount_other": "Bu dahil eşleşen {{count}} eklenti gösteriliyor",
-          "samePublisher": "{{value0}} olarak listelenen diğerleri",
-          "bundledClaim": "Quibo ile birlikte gelir."
+          "samePublisher": "{{value0}} olarak listelenen diğerleri"
         },
         "editorTypography": {
           "typographyKw": "tipografi",

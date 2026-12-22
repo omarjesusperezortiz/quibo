@@ -11,6 +11,7 @@ import {
   translatableCatalogPaths
 } from '../../../shared/plugins/languages/plugin-language-pack-coverage'
 import { englishSourceLookup } from '../../../shared/plugins/languages/plugin-translation-string-policy'
+import { withQuiboCatalog } from '../../../shared/i18n/quibo-catalog'
 import { pluginManifestSchema } from '../../../shared/plugins/manifest/plugin-manifest'
 import { PluginContentVerifier } from '../artifacts/plugin-content-integrity'
 import type { ValidDiscoveredPlugin } from '../discovery/plugin-discovery'
@@ -20,7 +21,7 @@ const ENGLISH_PATH = resolve('src/renderer/src/i18n/locales/en.json')
 const LOADING_CELL = 'csv.loadingCell'
 const MULTILINE = 'auto.components.settings.TerminalPane.f58cb71f53'
 
-const full: Record<string, unknown> = JSON.parse(readFileSync(ENGLISH_PATH, 'utf8'))
+const full = withQuiboCatalog('en', JSON.parse(readFileSync(ENGLISH_PATH, 'utf8')))
 const fullLookup = englishSourceLookup(full)
 const fullPaths = [...translatableCatalogPaths(full)].sort()
 let subset: Record<string, unknown>

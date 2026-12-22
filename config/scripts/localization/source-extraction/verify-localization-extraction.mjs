@@ -4,6 +4,7 @@ import path from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 
+import { withQuiboCatalog } from '../catalog-validation/quibo-catalog.mjs'
 import { collectSourceFiles } from '../catalog-validation/verify-localization-catalog.mjs'
 import {
   collectSearchKeywordDiagnostics,
@@ -229,7 +230,9 @@ export async function main(root = process.cwd()) {
   try {
     const [extractedCatalog, englishCatalog, keyEvidence] = await Promise.all([
       extractToTemporaryCatalog(root, tempDir),
-      fs.readFile(path.join(root, EN_CATALOG_PATH), 'utf8').then(JSON.parse),
+      fs
+        .readFile(path.join(root, EN_CATALOG_PATH), 'utf8')
+        .then((text) => withQuiboCatalog(root, 'en', JSON.parse(text))),
       collectSourceKeyEvidence(root)
     ])
     const result = compareExtraction(extractedCatalog, englishCatalog, keyEvidence.keywordSpecs)

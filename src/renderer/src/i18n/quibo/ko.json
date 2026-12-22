@@ -1,0 +1,11 @@
+{
+  "auto": {
+    "components": {
+      "settings": {
+        "PluginAuthor": {
+          "bundledClaim": "Quibo에 포함되어 있습니다."
+        }
+      }
+    }
+  }
+}

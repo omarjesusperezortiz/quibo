@@ -415,22 +415,6 @@
       "rootDescription": "The app shell could not finish rendering. Retry to remount it, or relaunch Quibo if the error persists.",
       "webTitle": "Quibo web hit a renderer error.",
       "webDescription": "Retry the web client or reconnect to the paired runtime."
-    },
-    "factoryPage": {
-      "title": "Factory",
-      "close": "Close Factory",
-      "open": "Open Factory"
-    },
-    "libraryPage": {
-      "title": "Library",
-      "close": "Close Library",
-      "scope": {
-        "all": "All",
-        "org": "Org-wide",
-        "repo": "Per repo"
-      },
-      "search": "Search the library",
-      "empty": "Nothing indexed here yet."
     }
   },
   "browser": {
@@ -6048,73 +6032,7 @@
         "gitlabSearchMrs": "Search GitLab merge requests",
         "blockedBadge": "Blocked",
         "blockedByOpenIssues_one": "Blocked by {{count}} open issue",
-        "blockedByOpenIssues_other": "Blocked by {{count}} open issues",
-        "notionNotConnected": "Notion is not connected",
-        "hideNotion": "Hide Notion",
-        "notion": "Notion",
-        "notionUnavailable": "Notion is unavailable",
-        "notionUnavailableHint": "This host cannot reach Notion. Pick another task source host.",
-        "notionConnectHint": "Connect Notion in Settings.",
-        "notionOpenSettings": "Open Settings",
-        "notionUnmapped": "No Notion database chosen",
-        "notionUnmappedHint": "Choose the database that holds your tasks in Settings.",
-        "notionBack": "Notion list",
-        "notionOpen": "Open in Notion",
-        "notionRetry": "Retry",
-        "notionNoContent": "This page has no content.",
-        "notionTruncated": "This page is long. Open it in Notion to read the rest.",
-        "notionTasks": "Notion tasks",
-        "notionStartWorkspace": "Start workspace",
-        "notionComment": "Add a comment…",
-        "notionCommentShortcut": "Add a comment… ({{value0}} to send)",
-        "notionSendComment": "Send comment",
-        "notionStatus": "Status",
-        "notionNoStatus": "No status",
-        "notionCommentAdded": "Comment added to Notion.",
-        "notionReadOnly": "Read-only: status changes and comments are off for this database.",
-        "notionViewList": "List",
-        "notionViewBoard": "Board",
-        "boardQueued": "Queued",
-        "boardSpec": "Spec",
-        "boardInProgress": "In progress",
-        "boardReview": "Review",
-        "boardDone": "Done",
-        "boardTitle": "Board",
-        "boardSync": "Sync from Notion",
-        "splitTaskPreview": "Task preview",
-        "splitPreview": "Preview",
-        "splitOpenIn": "Open in {{value0}}",
-        "splitStart": "Start",
-        "splitOpenFullTask": "Open full task view",
-        "splitOpenFullView": "Open full view",
-        "splitClosePreview": "Close preview",
-        "splitClosePreviewEsc": "Close preview (Esc)",
-        "splitEditedAgo": "edited {{value0}}",
-        "splitRelatedLink": "1 related link",
-        "splitRelatedLinks": "{{value0}} related links",
-        "splitLoadingContent": "Loading page content...",
-        "splitTruncated": "This page is long. Open in {{value0}} to read the rest.",
-        "splitTabAll": "All",
-        "splitColumnTitle": "Title",
-        "splitColumnPriority": "Priority",
-        "splitColumnAssignee": "Assignee",
-        "splitColumnEdited": "Edited",
-        "splitNoMatches": "No tasks match the current filters.",
-        "splitLoadMore": "Load more",
-        "splitShownCount": "{{value0}} of {{value1}} tasks",
-        "splitKeyboardHint": "j/k navigate · / search · Enter open · Esc close",
-        "splitTabMine": "Mine",
-        "splitTabSprint": "Sprint",
-        "splitTabOpen": "Open",
-        "splitTaskViews": "Task views",
-        "splitSearchPlaceholder": "Search titles (/)",
-        "splitSearchTitles": "Search titles",
-        "splitGroupByStatus": "Group by status",
-        "splitGroup": "Group",
-        "splitToggleCompact": "Toggle compact rows",
-        "splitCompactRows": "Compact rows",
-        "splitRefresh": "Refresh",
-        "splitFilterByStatus": "Filter by status"
+        "blockedByOpenIssues_other": "Blocked by {{count}} open issues"
       },
       "Terminal": {
         "73768427cf": "Close",
@@ -9432,8 +9350,7 @@
           "fee535205b": "External tasks",
           "d599269755": "Hide from sidebar",
           "artifacts": "Artifacts",
-          "skills": "Skills",
-          "openNotionTasks": "Open Notion tasks"
+          "skills": "Skills"
         },
         "SidebarRepositoryFilterSection": {
           "d3a9c4cea1": "Clear",
@@ -9646,8 +9563,7 @@
           "cliCreatedFromShell": "Created via `orca worktree create`",
           "cliStartupAgent": "Started with {{value0}}",
           "cliCreated": "Created by Quibo CLI",
-          "linkedJira": "Linked Jira {{value0}}",
-          "linkedNotion": "Linked Notion task"
+          "linkedJira": "Linked Jira {{value0}}"
         },
         "WorktreeCardMetadataStatusBadges": {
           "fe188062a1": "State: Open",
@@ -12349,9 +12265,7 @@
           "integrationsLink": "Integrations",
           "skillHint": ". After Linear is connected, usage examples stay under Settings → Linear.",
           "incompleteBannerBodyWithLinear": "Expand a provider to connect or hide it. For Linear, set up API access, install the skill and enable Show in Tasks.",
-          "30255b39dc": "Task providers",
-          "notion": "Notion",
-          "notionDescription": "Show Notion in Tasks."
+          "30255b39dc": "Task providers"
         },
         "TerminalAppearanceSection": {
           "db632cb50e": "Dim panes that don’t have focus.",
@@ -14188,8 +14102,7 @@
             "apiKey": "api key",
             "skill": "skill",
             "connect": "connect",
-            "12d2fdff3c": "Task providers",
-            "notion": "notion"
+            "12d2fdff3c": "Task providers"
           }
         },
         "terminal": {
@@ -15212,8 +15125,7 @@
             "workspaceCreate": "Create workspaces (new Git branches and worktrees) in your projects, local and SSH; a project's setup script runs as its settings say",
             "automationRead": "Read your automations: their names, prompts, agents, projects, workspaces and schedules",
             "automationWrite": "Create automations that start agents in your projects on a schedule, even when the plugin is not running, and change or delete them (Quibo asks you first for ones the plugin did not create, and before it changes what one with extra agent settings runs)",
-            "historyRead": "Read the list of your past agent sessions on this computer, from the history files of the coding agents Quibo supports, including running WSL distributions on Windows (not SSH or other machines, Antigravity IDE conversations or subagent transcripts): each session's title, which is often the start of its first message, agent, workspace, branch, times, and message and token counts; never the conversation itself",
-            "factoryWorkerChat": "Chat with factory workers in local terminals and send them the messages you type"
+            "historyRead": "Read the list of your past agent sessions on this computer, from the history files of the coding agents Quibo supports, including running WSL distributions on Windows (not SSH or other machines, Antigravity IDE conversations or subagent transcripts): each session's title, which is often the start of its first message, agent, workspace, branch, times, and message and token counts; never the conversation itself"
           },
           "decisionFailed": "Could not save the permission decision. Try again.",
           "fullAccessWarning": "Full access: runs as a normal program and can read your files, use your saved logins and SSH keys, use the network, run other programs and control Quibo, including your terminals and agents.",
@@ -15492,8 +15404,7 @@
           "addServer": "Add server",
           "nameLabel": "Name",
           "optional": "(optional)",
-          "headlessHelpPrefix": "Running Quibo without a window? On that computer, run",
-          "createLinkHelp": "To get a link, open Quibo on the other computer, go to Share this computer and click Create link, or run"
+          "headlessHelpPrefix": "Running Quibo without a window? On that computer, run"
         },
         "CloudVmSetupGuide": {
           "cardTitle": "Cloud VMs",
@@ -16578,8 +16489,7 @@
           "manifestClaim": "Publisher declared by the plugin. Authorship is not verified.",
           "shownPluginCount_one": "{{count}} matching plugin shown, including this one",
           "shownPluginCount_other": "{{count}} matching plugins shown, including this one",
-          "samePublisher": "More listed as {{value0}}",
-          "bundledClaim": "Bundled with Quibo."
+          "samePublisher": "More listed as {{value0}}"
         },
         "PluginDetailInfo": {
           "previous": "Previous",
@@ -17014,9 +16924,6 @@
           "noArgs": "No args",
           "repoCustomArgs": "Repository custom args",
           "globalCustomArgs": "Global custom args"
-        },
-        "TaskSourceNotionSetup": {
-          "connectTitle": "Connect Notion"
         }
       },
       "right": {
@@ -20698,13 +20605,7 @@
             "c845170b3b": "Lines {{value0}}-{{value1}}",
             "f6c449191e": "Add note for the AI",
             "5fa4bfebaa": "Add note",
-            "5e9b3d0c2e": "Adding...",
-            "sendToFactoryAgent": "Send to Factory Agent",
-            "sendingToFactoryAgent": "Sending...",
-            "factoryTarget": "Send to",
-            "factoryTargetNote": "Note",
-            "factoryTargetArchitect": "Architect",
-            "addToReview": "Add to Review"
+            "5e9b3d0c2e": "Adding..."
           },
           "useDiffCommentDecorator": {
             "995fa28b50": "This note"
@@ -20714,21 +20615,7 @@
           },
           "displacedFailedSubmit": "Failed to save comment on line {{line}}",
           "restoreDraft": "Restore",
-          "discardDraft": "Discard",
-          "factorySendFailed": "Could not send to the agent",
-          "factoryHeld": "Not delivered to {{value0}} yet. Check the Factory Inbox.",
-          "factorySent": "Sent to {{value0}}",
-          "ReviewBundle": {
-            "send": "Send Review Bundle ({{value0}})",
-            "show": "Show queued comments",
-            "recipient": "To {{value0}}",
-            "remove": "Remove from review"
-          },
-          "DiffCommentAgentStatus": {
-            "openFailed": "Could not open the commit",
-            "resolved": "Resolved",
-            "replied": "Replied"
-          }
+          "discardDraft": "Discard"
         }
       },
       "dictation": {
@@ -22936,24 +22823,6 @@
         "rejectedHost": {
           "message": "{{name}} no longer accepts this computer. Re-pair to continue.",
           "repaired": "Re-paired with {{name}}."
-        }
-      },
-      "ssh": {
-        "host": {
-          "form": {
-            "TailscalePeerList": {
-              "title": "Tailscale peers",
-              "online": "Online",
-              "offline": "Offline",
-              "latency": "{{value0}} ms"
-            }
-          }
-        }
-      },
-      "quibo-sidebars": {
-        "ContextSidebar": {
-          "pages": "Pages",
-          "library": "Library"
         }
       }
     },
@@ -25648,12 +25517,6 @@
         "seconds": "{{seconds}}s",
         "minutesSeconds": "{{minutes}}m {{seconds}}s",
         "hoursMinutesSeconds": "{{hours}}h {{minutes}}m {{seconds}}s"
-      },
-      "FactoryWorkerComposer": {
-        "failed": "The message could not be sent. Check the Raw Terminal.",
-        "label": "Message to worker",
-        "placeholder": "Message this worker",
-        "send": "Send"
       }
     },
     "tab": {
@@ -26733,12 +26596,6 @@
       },
       "plugins": {
         "localOnlyNotice": "Plugins installed on this computer. {{host}} keeps its own plugins."
-      },
-      "KeepTerminalsAlive": {
-        "title": "Keep terminals alive on quit",
-        "description": "Running terminals and agents continue after you quit and reattach on next launch. Turn off to stop local terminals on quit.",
-        "keywordQuit": "quit",
-        "keywordDaemon": "daemon"
       }
     },
     "agentChildRow": {
@@ -27170,50 +27027,6 @@
       "web": {
         "pairFromTerminal": "To pair a phone with this server, open a terminal and run `orca pair --mobile`."
       }
-    },
-    "updates": {
-      "localBuild": "Local build (manual updates)"
-    },
-    "titlebarAccountLaunch": {
-      "title": "New Claude session on account",
-      "current": "Current",
-      "note": "The chosen account becomes the current one."
-    },
-    "NotionConnectForm": {
-      "token": "Integration token",
-      "connect": "Connect"
-    },
-    "NotionMappingEditor": {
-      "truncated": "Only the first databases are listed. Share fewer with the integration to see the rest.",
-      "empty": "No databases found. Share a database with your integration in Notion.",
-      "readOnly": "Read-only",
-      "readOnlyHelp": "Quibo reads tasks but never changes their status or adds comments in Notion."
-    },
-    "NotionMappingFields": {
-      "notMapped": "Not mapped",
-      "todo": "To do",
-      "inProgress": "In progress",
-      "done": "Done",
-      "database": "Database",
-      "status": "Status property",
-      "assignee": "Assignee property",
-      "priority": "Priority property",
-      "statuses": "Task status for each option"
-    },
-    "RepositoryNotionSection": {
-      "title": "Notion database",
-      "description": "Notion database and field mapping for this project. Overrides the workspace default.",
-      "keywordNotion": "notion",
-      "inherit": "Use workspace default",
-      "connect": "Connect Notion in Tasks settings to choose a database."
-    },
-    "NotionSetupSteps": {
-      "connected": "Connected.",
-      "connectHint": "Paste the token of a Notion internal integration.",
-      "disconnect": "Disconnect",
-      "mappingTitle": "Choose a task database",
-      "mappingDescription": "Default for every project. Override it in project settings.",
-      "noDatabase": "No database"
     }
   },
   "dashboardPopout": {
@@ -27296,8 +27109,7 @@
       "dashboardLabel": "Agent Dashboard",
       "openActivity": "View activity",
       "closeActivity": "Turn off activity view",
-      "workspaces": "Workspaces",
-      "projectsRepos": "Projects (repos)"
+      "workspaces": "Workspaces"
     }
   },
   "runtimeRpc": {
@@ -28705,8 +28517,7 @@
       "personalOrganization": "Personal",
       "signedInAsOther": "Signed in as {{value0}} instead. Sign in again to use this account",
       "signedInAsOtherInfo": "Needs attention · Signed in as {{value0}} instead",
-      "signedInAsOtherShort": "Signed in as {{value0}} instead",
-      "workersInUse": "Claude sessions: {{value0}}"
+      "signedInAsOtherShort": "Signed in as {{value0}} instead"
     },
     "codex": {
       "signInAgain": "Sign in again",
@@ -28816,33 +28627,6 @@
         "keyring": "API key saved by Vibe in the system keyring",
         "oidc": "Vibe browser sign-in"
       }
-    },
-    "providerStatus": {
-      "ready": "Available",
-      "signedOut": "Not signed in",
-      "checking": "Checking",
-      "noModel": "No Qwen model",
-      "unreachable": "Not running",
-      "defaultModel": "Default model",
-      "localQwen": "Local Qwen",
-      "title": "Provider status"
-    },
-    "usageLimit": {
-      "reached": "Limit reached",
-      "near": "Near limit"
-    },
-    "fallback": {
-      "none": "None",
-      "available": "Available",
-      "usageUnknown": "Usage not checked",
-      "exhausted": "Quota used up",
-      "signedOut": "Not signed in",
-      "gated": "Not allowed",
-      "title": "Account fallback",
-      "export": "Export JSON",
-      "allowClaude": "Preview with Claude workers allowed",
-      "allowClaudeDescription": "The dispatcher uses Claude accounts only when {{value0}}=1.",
-      "preview": "Used now: {{value0}}. Next fallback: {{value1}}."
     }
   },
   "fileSearch": {
@@ -29944,11 +29728,7 @@
     "cleanupLocalOnly": "Cleanup shows {{host}} only",
     "showMachine": "Show {{host}}",
     "killAllLocalSessionsMenu": "Kill all local sessions…",
-    "unknownValue": "Unknown",
-    "terminalMemoryHigh": "Terminals and daemon: {{memory}}, above your warning limit",
-    "terminalMemory": "Terminals and daemon: {{memory}}",
-    "ramWarningOff": "Off",
-    "ramWarnAbove": "Warn above"
+    "unknownValue": "Unknown"
   },
   "browserExtensions": {
     "permission": {
@@ -35529,8 +35309,7 @@
     "copyDetails": "Copy details",
     "dontSend": "Don’t send",
     "sending": "Sending…",
-    "sendReport": "Send report",
-    "localBuildDescription": "This local build does not send reports. You can copy the details."
+    "sendReport": "Send report"
   },
   "tabBar": {
     "createRow": {
@@ -36257,8 +36036,7 @@
   },
   "rightSidebar": {
     "loadingNamedPanel": "Loading {{panel}}…",
-    "loadingPanel": "Loading panel…",
-    "pluginPanelUnread": "{{count}} unread"
+    "loadingPanel": "Loading panel…"
   },
   "projectSetup": {
     "absolutePath": "Project path must be an absolute path",
@@ -36324,258 +36102,5 @@
   "repoBaseRefPicker": {
     "wslDistroStopped": "WSL distro '{{distro}}' is not running.",
     "startAndRetry": "Start and retry"
-  },
-  "quibo": {
-    "factoryLayout": {
-      "paletteTitle": "Quibo Factory Layout",
-      "paletteDescription": "Show workspaces on the left, the active agent in the center, and Source Control on the right.",
-      "verbs": {
-        "quiboFactory": "quibo factory",
-        "factoryLayout": "factory layout",
-        "threePanel": "three panel layout"
-      }
-    },
-    "shell": {
-      "home": {
-        "sprintTasks": "Sprint tasks",
-        "totalTasks": "{{count}} total",
-        "openBoard": "Open board →",
-        "inProgress": "In progress",
-        "needsReview": "Needs review",
-        "notStarted": "Not started",
-        "done": "Done",
-        "sourceNotion": "Source: Notion",
-        "sourceEngine": "Source: Quibo Engine",
-        "openTasks": "{{count}} open",
-        "recentAutomations": "Recent automations",
-        "configure": "Configure →",
-        "noAutomations": "No scheduled automations on this computer yet.",
-        "title": "Control room",
-        "selectOrganisation": "Select an organisation",
-        "openQueue": "Open queue →",
-        "allClear": "All clear — nothing is waiting for your approval right now.",
-        "agentsRunning": "Agents running",
-        "activeSessions": "{{count}} active",
-        "allSessions": "All sessions →",
-        "noAgents": "No agents running right now. Launch a task or open Agents to start a session.",
-        "openTerminal": "Open terminal"
-      },
-      "computers": {
-        "local": "Local",
-        "allMachinesCount": "All Machines ({{value}})",
-        "allMachines": "All Machines",
-        "count_one": "{{count}} computer",
-        "count_other": "{{count}} computers",
-        "thisComputer": "This computer",
-        "reconnecting": "Reconnecting…",
-        "offline": "Offline",
-        "reconnectingVia": "reconnecting via {{transport}}…"
-      },
-      "health": {
-        "title": "Machine health · {{machine}}",
-        "cpu": "CPU",
-        "cpuLoad": "{{percent}}% · load {{load1m}} / {{load5m}} / {{load15m}}",
-        "memory": "Memory",
-        "memoryUsage": "{{used}} / {{total}} GB · {{freePercent}}% free",
-        "disk": "Disk",
-        "gbFree": "{{value}} GB free",
-        "swap": "Swap",
-        "swapUsage": "{{used}} / {{total}} GB",
-        "uptime": "Uptime",
-        "topCpu": "Top CPU",
-        "claudeFiveHour": "Claude 5h limit",
-        "claudeWeekly": "Claude weekly limit",
-        "workerSlots": "Workers: {{active}} / {{max}} slots",
-        "unavailable": "Unavailable",
-        "workersPending": "Workers: <pending></pending>"
-      },
-      "engine": {
-        "online": "Engine online",
-        "offline": "Engine offline",
-        "checking": "Checking…",
-        "synced": "Engine synced",
-        "waiting": "Waiting for engine",
-        "connected": "Engine connected",
-        "label": "Engine"
-      },
-      "agents": {
-        "stageSpec": "Spec",
-        "stageImplement": "Implement",
-        "stageReview": "Review",
-        "stageMerge": "Merge",
-        "hideTree": "Hide fleet tree",
-        "showTree": "Show fleet tree",
-        "tree": "Tree",
-        "newSession": "New session",
-        "noSessions": "No active agent sessions on {{computer}}",
-        "noSessionsHint": "Start a new workspace session or pick a project in the sidebar to open a live Claude terminal.",
-        "startSession": "Start Claude session",
-        "ticketContext": "Ticket context",
-        "openTasks": "Tasks ↗",
-        "pipelineStage": "Pipeline stage",
-        "status": "Status",
-        "organisation": "Organisation",
-        "host": "Host",
-        "workflow": "Workflow",
-        "noTicketForSession": "{{session}} ({{project}}) is not working on a ticket.",
-        "noTicketHint": "Select a session tab or launch a ticket from Tasks to see its context here.",
-        "otherSessions": "Other sessions",
-        "openNeedsYou": "Open Needs you"
-      },
-      "nav": {
-        "home": "Home",
-        "needsYou": "Needs you",
-        "settings": "Settings",
-        "tasks": "Tasks",
-        "agents": "Agents",
-        "automations": "Automations"
-      },
-      "age": {
-        "justNow": "just now",
-        "minutes": "{{value}}m ago",
-        "hours": "{{value}}h ago",
-        "days": "{{value}}d ago"
-      },
-      "refresh": "Refresh",
-      "review": "Review",
-      "saving": "Saving…",
-      "approve": "Approve",
-      "fleet": {
-        "title": "Fleet tree",
-        "hosts_one": "{{count}} host",
-        "hosts_other": "{{count}} hosts",
-        "localMachine": "Local ({{machine}})",
-        "toggle": "Toggle {{name}}",
-        "idle": "· idle",
-        "noOrgs": "· no orgs"
-      },
-      "needsYou": {
-        "subtitle": "Approvals, spec reviews, and agent questions for {{organisation}}",
-        "subtitleNoOrg": "Approvals, spec reviews, and agent questions for this organisation",
-        "empty": "Nothing needs you right now",
-        "emptyHint": "When an agent asks a question, opens a spec for approval, or waits for a merge gate, it will appear here.",
-        "hideDetails": "Hide details",
-        "reject": "Reject",
-        "waitingOnGate": "Waiting on human gate ({{status}})",
-        "hideSpec": "Hide spec",
-        "viewSpec": "View spec",
-        "launching": "Launching…",
-        "resume": "Resume"
-      },
-      "orca": {
-        "label": "Orca bots and automations for {{org}}",
-        "title": "{{org}} · Orca Bots & Automations",
-        "profileSummary": "Profile: <code>{{profile}}</code> · Zero Orca Cloud enforced · Mode: <strong>{{mode}}</strong>",
-        "modeWatchOnly": "WATCH-ONLY (DRY-RUN)",
-        "modeActive": "ACTIVE",
-        "quotaTitle": "Claude Quota ({{account}})",
-        "quotaUsageAutoSwitchOn": "Weekly usage: <strong>{{used}}%</strong> (chores pause at {{chorePause}}%, owner alert at {{ownerAlert}}%, auto-switch on)",
-        "quotaUsageAutoSwitchOff": "Weekly usage: <strong>{{used}}%</strong> (chores pause at {{chorePause}}%, owner alert at {{ownerAlert}}%, auto-switch off)",
-        "botsTitle": "Orca Bots ({{value}})",
-        "noBots": "No bots registered for this organization.",
-        "botBlocked": "[BLOCKED: Orca Cloud]",
-        "botLocalOnly": "[Local only]",
-        "automationsTitle": "Per-Org Automations ({{value}})",
-        "noAutomations": "No automations configured for this organization.",
-        "automationState": "{{state}} · last: <lastRun></lastRun>",
-        "stateDryRun": "DRY-RUN",
-        "stateEnabled": "ENABLED",
-        "statePaused": "PAUSED",
-        "runNow": "Run now",
-        "gate": {
-          "title": "Needs you · {{kind}}",
-          "slackOn": "Slack Socket Mode: ON",
-          "slackOff": "Slack Socket Mode: OFF (in-app only)",
-          "approve": "Approve ({{kind}})",
-          "reject": "Reject"
-        },
-        "status": {
-          "idle": "Idle",
-          "running": "Running",
-          "paused": "Paused",
-          "error": "Error",
-          "dispatched": "Dispatched",
-          "dryRun": "Dry run",
-          "blockedQuota": "Blocked by quota",
-          "never": "Never"
-        },
-        "trigger": {
-          "notion": "Notion",
-          "github": "GitHub",
-          "webhook": "Webhook",
-          "schedule": "Schedule"
-        }
-      },
-      "orgRail": {
-        "organisation": "Organisation: {{name}}",
-        "offline": "{{name}} (offline)",
-        "add": "Add organisation"
-      },
-      "session": {
-        "agent": "Agent",
-        "status": "Status: {{status}}",
-        "activeTerminal": "Active terminal session"
-      },
-      "couldNotReach": "Could not reach {{computer}}",
-      "retry": "Retry",
-      "sidebar": {
-        "syncing": "Syncing…",
-        "syncedSeconds": "Synced {{value}}s",
-        "syncedMinutes": "Synced {{value}}m",
-        "notionConnected": "Notion connected",
-        "repos_one": "{{count}} repo",
-        "repos_other": "{{count}} repos",
-        "noOrganisation": "No organisation",
-        "selectComputer": "Select a computer or add an org",
-        "projects": "Projects",
-        "noRepositories": "No repositories linked yet",
-        "liveSessions": "{{count}} live",
-        "workers": "Workers: {{active}} / {{max}}"
-      },
-      "statusBar": {
-        "openHealth": "Open machine health & refresh",
-        "cpuUsed": "Used <strong>{{percent}}%</strong> CPU",
-        "openAccounts": "Open AI Provider Accounts",
-        "claudeFiveHour": "<strong>{{fiveHour}}%</strong> 5h",
-        "claudeFiveHourAndWeek": "<strong>{{fiveHour}}%</strong> 5h · {{week}}% 7d",
-        "viewHost": "View host overview",
-        "refreshEngine": "Refresh engine status",
-        "openTasks": "Open Tasks board",
-        "notionSynced": "Notion synced",
-        "notionChecking": "Checking Notion…",
-        "notionOff": "Notion off",
-        "openAgents": "Open Agents terminal",
-        "agents_one": "{{count}} agent",
-        "agents_other": "{{count}} agents",
-        "cpuPending": "CPU <pending></pending>"
-      },
-      "tasks": {
-        "previewError": "Could not load this ticket preview right now. Try refreshing.",
-        "noDescription": "No description yet.",
-        "statusNote": "Status note:",
-        "noTicketDescription": "No description written for this ticket yet.",
-        "launchViewer": "Viewers cannot launch tickets in this organisation.",
-        "launchNotReady": "Only tickets that have not started can be launched.",
-        "launch": "Launch"
-      },
-      "topBar": {
-        "brand": "Quibo",
-        "showSidebarShortcut": "Show sidebar ({{shortcut}})",
-        "hideSidebarShortcut": "Hide sidebar ({{shortcut}})",
-        "showSidebar": "Show sidebar",
-        "hideSidebar": "Hide sidebar",
-        "computers": "Computers",
-        "manageServers": "Manage remote servers…",
-        "jumpTo": "Jump to…",
-        "health": "CPU {{cpu}}% · {{free}} GB free"
-      },
-      "notice": {
-        "approved": "Approved.",
-        "rejected": "Rejected.",
-        "launchedTicket": "Launched ticket."
-      },
-      "orgsError": "Could not reach the selected computer. Make sure Quibo is running there and try again.",
-      "pickComputerFirst": "Pick the computer this came from in the top bar, then try again."
-    }
   }
 }

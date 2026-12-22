@@ -17345,8 +17345,7 @@
           "shownPluginCount_other": "Показано подходящих плагинов: {{count}}, включая этот",
           "shownPluginCount_few": "Показано подходящих плагинов: {{count}}, включая этот",
           "shownPluginCount_many": "Показано подходящих плагинов: {{count}}, включая этот",
-          "samePublisher": "Другие под именем {{value0}}",
-          "bundledClaim": "Поставляется вместе с Quibo."
+          "samePublisher": "Другие под именем {{value0}}"
         },
         "editorTypography": {
           "fontSizeUnit": "px",

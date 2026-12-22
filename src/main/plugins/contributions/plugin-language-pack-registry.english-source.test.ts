@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { isProtectedPluginTranslationPath } from '../../../shared/plugins/artifacts/plugin-language-pack-artifact'
+import { withQuiboCatalog } from '../../../shared/i18n/quibo-catalog'
 import { pluginManifestSchema } from '../../../shared/plugins/manifest/plugin-manifest'
 import { PluginContentVerifier } from '../artifacts/plugin-content-integrity'
 import type { ValidDiscoveredPlugin } from '../discovery/plugin-discovery'
@@ -74,7 +75,9 @@ function tree(entries: [string, string][]): Record<string, unknown> {
   return root
 }
 
-const ENGLISH_LEAVES = leafPaths(JSON.parse(readFileSync(ENGLISH_PATH, 'utf8')))
+const ENGLISH_LEAVES = leafPaths(
+  withQuiboCatalog('en', JSON.parse(readFileSync(ENGLISH_PATH, 'utf8')))
+)
 const ELIGIBLE = ENGLISH_LEAVES.filter(
   ([path, value]) => value.length > 0 && !isProtectedPluginTranslationPath(path)
 )

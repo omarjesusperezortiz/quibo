@@ -13206,8 +13206,7 @@
           "shownPluginCount_one": "{{count}} plugin correspondente exibido, incluindo este",
           "shownPluginCount_other": "{{count}} plugins correspondentes exibidos, incluindo este",
           "shownPluginCount_many": "{{count}} plugins correspondentes exibidos, incluindo este",
-          "samePublisher": "Mais itens listados como {{value0}}",
-          "bundledClaim": "Incluído no Quibo."
+          "samePublisher": "Mais itens listados como {{value0}}"
         },
         "editorTypography": {
           "fontSizeUnit": "px",

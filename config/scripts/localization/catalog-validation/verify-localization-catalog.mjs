@@ -7,6 +7,7 @@ import process from 'node:process'
 import ts from 'typescript-api'
 
 import { LOCALIZATION_SURFACES, readLocalizationSurface } from './localization-surfaces.mjs'
+import * as quibo from './quibo-catalog.mjs'
 import {
   collectGenericTermRegressions,
   collectGlossaryViolations,
@@ -15,8 +16,7 @@ import {
 import {
   interpolationVariablesMatch,
   pluralFamilyDefaults,
-  resolveLocaleSourceKey,
-  syncLocalePluralForms
+  resolveLocaleSourceKey
 } from '../../locale-catalog/locale-plural-forms.mjs'
 import {
   collectSearchKeywordFromCall,
@@ -538,10 +538,12 @@ export async function main(
   const localesDir = path.join(root, surface.localesDir)
   const catalogPath = path.join(localesDir, 'en.json')
   const enCatalogLabel = normalizePath(root, catalogPath)
-  const catalog = await readCatalogFile(catalogPath)
-  if (catalog === undefined) {
+  const orcaCatalog = await readCatalogFile(catalogPath)
+  const quiboCatalog = await quibo.readQuiboCatalog(root, surface, 'en', readCatalogFile)
+  if (orcaCatalog === undefined || quiboCatalog === undefined) {
     return 1
   }
+  let catalog = quibo.mergeDisjointCatalogs(orcaCatalog, quiboCatalog)
   const pluginCatalogs = options.pluginCatalogs ?? []
   if (pluginCatalogs.length > 0) {
     if (options.fix) {
@@ -584,10 +586,10 @@ export async function main(
   if (missing.length > 0) {
     const missingFallbacks = referencesMissingFallbacks(missing)
     if (options.fix && missingFallbacks.length === 0) {
-      const added = applyMissingEnglishEntries(catalog, missing)
-      await fs.writeFile(catalogPath, `${JSON.stringify(catalog, null, 2)}\n`, 'utf8')
+      catalog = await quibo.writeMissingEnglish(root, surface, orcaCatalog, quiboCatalog, (own) =>
+        applyMissingEnglishEntries(own, missing)
+      )
       catalogKeys = new Set(flattenCatalogKeys(catalog))
-      console.log(`Added ${added} missing localization key(s) to en.json.`)
     } else {
       if (options.fix && missingFallbacks.length > 0) {
         console.error('Some missing localization keys do not have string fallbacks to bootstrap.')
@@ -636,11 +638,15 @@ export async function main(
     const localeName = fileName.replace(/\.json$/, '')
     const localeCatalogPath = path.join(localesDir, fileName)
     let localeCatalog = await readCatalogFile(localeCatalogPath)
+    const own = await quibo.readQuiboCatalog(root, surface, localeName, readCatalogFile)
+    if (own === undefined || reportDottedCatalogKeys(`quibo/${fileName}`, own)) {
+      return 1
+    }
     if (localeCatalog === undefined || reportDottedCatalogKeys(fileName, localeCatalog) !== 0) {
       return 1
     }
     if (surface.fillsPluralForms) {
-      const plural = await syncLocalePluralForms(localeCatalogPath, localeCatalog, options.fix)
+      const plural = await quibo.syncPlurals(localeCatalogPath, localeCatalog, own, options.fix)
       if (!plural.ok) {
         console.error(
           `Run \`${surface.syncCatalogCommand}\` to copy them from each \`_other\` form.`

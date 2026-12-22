@@ -15601,8 +15601,7 @@
           "manifestClaim": "发布者由插件声明。作者身份未经验证",
           "shownPluginCount_one": "显示 {{count}} 个匹配的插件，包括此插件",
           "shownPluginCount_other": "显示 {{count}} 个匹配的插件，包括此插件",
-          "samePublisher": "更多列为 {{value0}} 的插件",
-          "bundledClaim": "随 Quibo 一起提供。"
+          "samePublisher": "更多列为 {{value0}} 的插件"
         },
         "accountsPaneActionErrors": {
           "codexSignInTimedOut": "Codex 登录等待超时，请重试",
