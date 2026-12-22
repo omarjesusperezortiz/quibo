@@ -31,14 +31,15 @@ function cutDiff(files: readonly ChangedFile[], maxChars: number): { diff: strin
 function cutComments(comments: readonly Message[]): { bodies: string[]; cut: boolean } {
   const bodies: string[] = []
   let left = MAX_COMMENT_CHARS
-  for (const { body } of [...comments].reverse()) {
+  for (let index = comments.length - 1; index >= 0; index -= 1) {
+    const { body } = comments[index]
     left -= body.length
     if (left < 0) {
-      return { bodies: bodies.reverse(), cut: true }
+      return { bodies, cut: true }
     }
-    bodies.push(body)
+    bodies.unshift(body)
   }
-  return { bodies: bodies.reverse(), cut: false }
+  return { bodies, cut: false }
 }
 
 export function evaluationBrief(

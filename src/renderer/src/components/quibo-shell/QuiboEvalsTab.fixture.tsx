@@ -357,7 +357,7 @@ const evaluation = (
   ]
   const tickets =
     options.withField === false
-      ? [first, ...others].map(({ evaluation: _, evaluationRun: __, ...older }) => older)
+      ? [first, ...others].map((ticket) => ({ ...ticket, evaluation: undefined }))
       : [first, ...others]
   return evals(stubEvals(tickets), 'covers', { groupBy: 'Ticket', open: true, ...options })
 }

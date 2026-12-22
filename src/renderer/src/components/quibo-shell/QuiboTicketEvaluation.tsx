@@ -92,12 +92,11 @@ export function QuiboEvaluationToggle({
     <Button
       variant="link"
       size="inlineText"
-      className="font-normal"
       aria-expanded={open}
       aria-controls={open ? detailsId : undefined}
       onClick={onToggle}
     >
-      <span className="flex items-center gap-1 text-xs">
+      <span className="flex items-center gap-1 text-xs font-normal">
         <Chevron className="size-3 text-muted-foreground" />
         <CellText outcome={outcome} />
       </span>
@@ -134,8 +133,8 @@ function Result({ evaluation }: { evaluation: QuiboTicketEvaluation }): React.JS
       ) : null}
       {requirements.length > 0 ? (
         <ul className="divide-y divide-border rounded-md border border-border">
-          {requirements.map(({ requirement, verdict, evidence }, index) => (
-            <li key={index} className="flex items-start gap-3 px-3 py-2">
+          {requirements.map(({ requirement, verdict, evidence }) => (
+            <li key={`${requirement}\n${evidence}`} className="flex items-start gap-3 px-3 py-2">
               <span className="w-24 shrink-0">
                 <Badge variant={VERDICTS[verdict].variant}>{VERDICTS[verdict].label(t)}</Badge>
               </span>
@@ -172,8 +171,8 @@ function Result({ evaluation }: { evaluation: QuiboTicketEvaluation }): React.JS
             t('quibo.shell.evals.evaluatedAt', 'Evaluated'),
             uiDateTimeFormat(WHEN, intlLocale).format(new Date(evaluation.evaluatedAt))
           ]
-        ].map(([label, value], index) => (
-          <div key={index} className="flex gap-1.5">
+        ].map(([label, value]) => (
+          <div key={String(label)} className="flex gap-1.5">
             <dt>{label}</dt>
             <dd className="text-foreground">{value}</dd>
           </div>

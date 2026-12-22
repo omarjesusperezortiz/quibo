@@ -4,6 +4,7 @@ import { RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DelayedLoadingStatus } from '@/components/ui/DelayedLoadingStatus'
 import { useTranslate } from '@/i18n/use-translate'
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import type { QuiboTicketOutcome } from '../../../../shared/quibo/control-room-types'
 import {
   QuiboFactoryChoice,
@@ -93,8 +94,11 @@ function ComputerEvals({
     if (!evaluating) {
       return
     }
-    const timer = setInterval(() => setRereads((count) => count + 1), RUNNING_REFRESH_MS)
-    return () => clearInterval(timer)
+    return installWindowVisibilityInterval({
+      run: () => setRereads((count) => count + 1),
+      intervalMs: RUNNING_REFRESH_MS,
+      slowWhileUnfocused: true
+    })
   }, [evaluating])
   const computer = formatComputerName(entry.name)
   if (offline) {
