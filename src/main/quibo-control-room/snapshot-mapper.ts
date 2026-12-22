@@ -69,7 +69,8 @@ export function mapOnlineSnapshot(input: {
       reason: t.reason ?? null,
       workflowName: t.workflowName ?? null,
       createdAt: t.createdAt ?? undefined,
-      updatedAt: t.updatedAt
+      updatedAt: t.updatedAt,
+      facts: t.facts ?? null
     }))
 
   const ticketById = new Map(tickets.map((t) => [t.id, t] as const))

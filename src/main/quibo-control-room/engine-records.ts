@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { QuiboTicketFactsSchema } from '../../shared/quibo/control-room-schemas'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 
 // Only the fields the control room reads; engines of other versions may omit the nullish ones.
@@ -25,7 +26,8 @@ export const EngineTicketsSchema = lazyZodSchema(() =>
       reason: z.string().nullish(),
       workflowName: z.string().nullish(),
       createdAt: z.string().nullish(),
-      updatedAt: z.string()
+      updatedAt: z.string(),
+      facts: QuiboTicketFactsSchema.nullish().catch(null)
     })
   )
 )
