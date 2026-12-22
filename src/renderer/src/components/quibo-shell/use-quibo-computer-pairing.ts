@@ -3,12 +3,12 @@ import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
 import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
 import { useAppStore } from '@/store/index'
-import type { PublicKnownRuntimeEnvironment } from '../../../../../../shared/remote-runtime/host-catalog/runtime-environments'
-import type { RuntimeStatus } from '../../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
-import { defaultServerNameForAccessLink } from '../../../../../../shared/remote-runtime/host-catalog/runtime-host-default-name'
-import type { RuntimeHostAccessFailure } from '../../../runtime-access/RuntimeHostAccessFailureAlert'
+import type { PublicKnownRuntimeEnvironment } from '../../../../shared/remote-runtime/host-catalog/runtime-environments'
+import type { RuntimeStatus } from '../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
+import { defaultServerNameForAccessLink } from '../../../../shared/remote-runtime/host-catalog/runtime-host-default-name'
+import type { RuntimeHostAccessFailure } from '@/components/runtime-access/RuntimeHostAccessFailureAlert'
 
-export type RuntimeEnvironmentPairingParams = {
+type QuiboComputerPairingParams = {
   allowLocalRuntime: boolean
   mountedRef: MutableRefObject<boolean>
   setAddServerFormOpen: (open: boolean) => void
@@ -34,14 +34,14 @@ async function runPairing(
   }
 }
 
-/** Adds a server from its access link. */
-export function useRuntimeEnvironmentPairing({
+/** Same steps as Orca's Settings > Servers form, kept here so that Orca file stays as upstream has it. */
+export function useQuiboComputerPairing({
   allowLocalRuntime,
   mountedRef,
   setAddServerFormOpen,
   loadEnvironments,
   connectEnvironment
-}: RuntimeEnvironmentPairingParams) {
+}: QuiboComputerPairingParams) {
   const t = useTranslate()
   const [isSaving, setIsSaving] = useState(false)
   const [name, setName] = useState('')

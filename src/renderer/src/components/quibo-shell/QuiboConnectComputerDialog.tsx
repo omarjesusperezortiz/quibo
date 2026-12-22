@@ -2,9 +2,9 @@ import type React from 'react'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { useRuntimeEnvironmentCatalog } from '@/components/settings/runtime-environments/catalog/use-runtime-environment-catalog'
 import { useRuntimeEnvironmentConnectionActions } from '@/components/settings/runtime-environments/catalog/use-runtime-environment-connection-actions'
-import { useRuntimeEnvironmentPairing } from '@/components/settings/runtime-environments/catalog/use-runtime-environment-pairing'
 import { RuntimeAddServerDialog } from '@/components/settings/runtime-environments/pairing/runtime-add-server-dialog'
 import { appStoreActions } from '@/store/actions'
+import { useQuiboComputerPairing } from './use-quibo-computer-pairing'
 
 /** Settings > Servers' access-link pairing, opened without leaving the shell. */
 export function QuiboConnectComputerDialog({
@@ -23,7 +23,7 @@ export function QuiboConnectComputerDialog({
     setActiveRuntimeEnvironmentPreference: appStoreActions.setActiveRuntimeEnvironmentPreference,
     getEnvironmentLabel: (value) => value
   })
-  const pairing = useRuntimeEnvironmentPairing({
+  const pairing = useQuiboComputerPairing({
     allowLocalRuntime,
     mountedRef,
     setAddServerFormOpen: (open) => !open && onClose(),
