@@ -19,6 +19,21 @@ export type RuntimeEnvironmentPairingParams = {
   connectEnvironment: (environment: PublicKnownRuntimeEnvironment) => Promise<boolean>
 }
 
+// React Compiler cannot optimize a hook containing try/finally.
+async function runPairing(
+  pair: () => Promise<void>,
+  onError: (error: unknown) => void,
+  onSettled: () => void
+): Promise<void> {
+  try {
+    await pair()
+  } catch (error) {
+    onError(error)
+  } finally {
+    onSettled()
+  }
+}
+
 /** Adds a server from its access link. */
 export function useRuntimeEnvironmentPairing({
   allowLocalRuntime,
@@ -59,7 +74,7 @@ export function useRuntimeEnvironmentPairing({
     }
     setAddServerFailure(null)
     setIsSaving(true)
-    try {
+    const pair = async (): Promise<void> => {
       // Main distinguishes duplicate names from refreshing the same saved server.
       const result = await window.api.runtimeEnvironments.verifyAndAddFromPairingCode({
         name: trimmedName,
@@ -111,7 +126,8 @@ export function useRuntimeEnvironmentPairing({
       if (mountedRef.current) {
         setAddServerFormOpen(false)
       }
-    } catch (error) {
+    }
+    const onError = (error: unknown): void => {
       if (mountedRef.current) {
         toast.error(
           readIpcErrorDetail(error) ??
@@ -121,11 +137,13 @@ export function useRuntimeEnvironmentPairing({
             )
         )
       }
-    } finally {
+    }
+    const onSettled = (): void => {
       if (mountedRef.current) {
         setIsSaving(false)
       }
     }
+    await runPairing(pair, onError, onSettled)
   }
 
   return {
