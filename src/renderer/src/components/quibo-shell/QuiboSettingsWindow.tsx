@@ -12,7 +12,7 @@ import { appStoreActions } from '@/store/actions'
 import type { QuiboOrgSummary } from '../../../../shared/quibo/control-room-types'
 import { pipelineComputers } from './quibo-pipeline-computers'
 import { QUIBO_SHELL_THEME_VARS } from './quibo-shell-types'
-import { QuiboOrgOverviewPage, type QuiboOrgOverviewPageProps } from './QuiboOrgOverviewPage'
+import { QuiboOrgOverviewPage } from './QuiboOrgOverviewPage'
 import {
   QuiboOrgBudgetsPage,
   QuiboOrgIntegrationsPage,
@@ -29,7 +29,6 @@ type WindowProps = {
   window: QuiboSettingsWindowState
   state: QuiboShellState
   notion: ReturnType<typeof useQuiboOrgNotion>
-  savedSettings: QuiboOrgOverviewPageProps['savedSettings']
   settingsSlot: React.ReactNode
   onOpenCosts: () => void
 }
@@ -42,7 +41,6 @@ function OrganisationPages({
   window: { openOrgPage, openSettings, requestClose },
   state,
   notion,
-  savedSettings,
   onOpenCosts
 }: Omit<WindowProps, 'settingsSlot'> & {
   org: QuiboOrgSummary
@@ -62,15 +60,7 @@ function OrganisationPages({
       id: 'overview',
       icon: Info,
       label: t('quibo.shell.orgPages.overview', 'Overview'),
-      content: (
-        <QuiboOrgOverviewPage
-          org={org}
-          entry={entry}
-          facts={facts}
-          savedSettings={savedSettings}
-          onSignedOut={() => requestClose()}
-        />
-      )
+      content: <QuiboOrgOverviewPage org={org} entry={entry} facts={facts} />
     },
     {
       id: 'integrations',
