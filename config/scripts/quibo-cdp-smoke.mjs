@@ -10,13 +10,16 @@
 // --out-dir needs the app started with QUIBO_SMOKE_DISPLAY=1, so screenshots show a fixed machine.
 // Seeded data: node config/scripts/quibo-cdp-smoke-engine.mjs --profile <dir>, then run the launch
 // command it prints (hidden window, disposable HOME, mock keychain and QUIBO_SMOKE_DISPLAY=1).
-import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { homedir, hostname } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { DROP_STEPS, SLOW_STEP } from './quibo-cdp-smoke-fault-steps.mjs'
+import {
+  findMachineDataLeaks,
+  realMachineStrings,
+  VISIBLE_TEXT_EXPRESSION
+} from './quibo-cdp-smoke-leak-guard.mjs'
 import {
   ALL_MACHINES_STEP,
   APPROVE_STEP,
@@ -90,6 +93,8 @@ export function layoutBSteps(machines, notion = false) {
 }
 
 // Null until either shell has mounted, so a cold start is not mistaken for the legacy layout.
+export { findMachineDataLeaks, realMachineStrings }
+
 export const DETECT_LAYOUT_EXPRESSION = `(() => {
   if (document.querySelector('[data-quibo-shell]')) return 'b'
   const label = (node) => (node.getAttribute('aria-label') || node.textContent || '').trim()
@@ -216,42 +221,6 @@ export function createErrorLog() {
       entries.push({ step, message })
     }
   }
-}
-
-const VISIBLE_TEXT_EXPRESSION = `[
-  document.body.innerText,
-  ...[...document.querySelectorAll('input, textarea')].flatMap((node) => [node.value, node.placeholder]),
-  ...[...document.querySelectorAll('[title], [aria-label]')].flatMap((node) => [
-    node.title,
-    node.getAttribute('aria-label')
-  ])
-].filter(Boolean).join('\\n')`
-
-export function realMachineStrings() {
-  const names = [homedir(), hostname(), hostname().replace(/\.local$/i, '')]
-  if (process.platform === 'darwin') {
-    try {
-      names.push(
-        execFileSync('/usr/sbin/scutil', ['--get', 'ComputerName'], { encoding: 'utf8' }).trim()
-      )
-    } catch {
-      // No friendly name set: the hostname still applies.
-    }
-  }
-  return [...new Set(names)].filter(Boolean)
-}
-
-/** Kinds of real machine data in the page text; never the values, since the log may be shared. */
-export function findMachineDataLeaks(text, machineStrings) {
-  const haystack = text.toLowerCase()
-  const leaks = machineStrings.some((value) => haystack.includes(value.toLowerCase()))
-    ? ['this computer’s name or home path']
-    : []
-  const emails = text.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) ?? []
-  if (emails.some((email) => !email.toLowerCase().endsWith('@example.com'))) {
-    leaks.push('an email address')
-  }
-  return leaks
 }
 
 function layoutBTargetSelector(step) {
