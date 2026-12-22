@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Translate } from '@/i18n/use-translate'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
+import { droppedOrg, droppedSnapshot } from './quibo-affected-computers'
 import {
   getQuiboClaudeLimitsRpc,
   getQuiboMachineHealthRpc,
@@ -46,6 +47,14 @@ async function fetchMachineStats(
   return { health, orgs, snapshot, claudeLimits }
 }
 
+function dropWorkItems(stats: MachineStats): MachineStats {
+  return {
+    ...stats,
+    orgs: stats.orgs.map(droppedOrg),
+    snapshot: stats.snapshot && droppedSnapshot(stats.snapshot)
+  }
+}
+
 export function useQuiboFleet(
   physicalComputers: readonly QuiboComputerOption[],
   preferredOrgName: string | null
@@ -56,27 +65,60 @@ export function useQuiboFleet(
 } {
   const [statsById, setStatsById] = useState<ReadonlyMap<string, MachineStats>>(new Map())
 
-  const refreshFleet = useCallback(async () => {
-    const next = await Promise.all(
-      physicalComputers.map(
-        async (computer) =>
-          [computer.id, await fetchMachineStats(computer, preferredOrgName)] as const
+  const requestCountRef = useRef(0)
+  const shownRequestRef = useRef(new Map<string, number>())
+
+  // Why: a slow poll that started before an action must not bring the acted-on item back.
+  const readComputers = useCallback(
+    async (computers: readonly QuiboComputerOption[]) => {
+      const request = ++requestCountRef.current
+      const next = await Promise.all(
+        computers.map(
+          async (computer) =>
+            [computer.id, await fetchMachineStats(computer, preferredOrgName)] as const
+        )
       )
-    )
-    setStatsById(new Map(next))
-  }, [physicalComputers, preferredOrgName])
+      const fresh = next.filter(([id]) => request > (shownRequestRef.current.get(id) ?? 0))
+      for (const [id] of fresh) {
+        shownRequestRef.current.set(id, request)
+      }
+      setStatsById((prev) => new Map([...prev, ...fresh]))
+    },
+    [preferredOrgName]
+  )
+
+  const refreshFleet = useCallback(
+    () => readComputers(physicalComputers),
+    [readComputers, physicalComputers]
+  )
 
   const refreshFleetComputer = useCallback(
     async (computerId: string) => {
       const computer = physicalComputers.find((c) => c.id === computerId)
-      if (!computer) {
-        return
+      if (computer) {
+        await readComputers([computer])
       }
-      const stats = await fetchMachineStats(computer, preferredOrgName)
-      setStatsById((prev) => new Map(prev).set(computerId, stats))
     },
-    [physicalComputers, preferredOrgName]
+    [physicalComputers, readComputers]
   )
+
+  // Why: forget the items too, so a reconnect does not show them again before fresh ones arrive.
+  useEffect(() => {
+    const dropped = physicalComputers.filter((c) => c.connection !== 'connected')
+    if (dropped.length === 0) {
+      return
+    }
+    setStatsById((prev) => {
+      const next = new Map(prev)
+      for (const { id } of dropped) {
+        const stats = prev.get(id)
+        if (stats) {
+          next.set(id, dropWorkItems(stats))
+        }
+      }
+      return next
+    })
+  }, [physicalComputers])
 
   useEffect(() => {
     void refreshFleet()
@@ -93,7 +135,11 @@ export function useQuiboFleet(
     () =>
       physicalComputers.flatMap((computer) => {
         const stats = statsById.get(computer.id)
-        return stats ? [{ computer, ...stats }] : []
+        if (!stats) {
+          return []
+        }
+        const shown = computer.connection === 'connected' ? stats : dropWorkItems(stats)
+        return [{ computer, ...shown }]
       }),
     [physicalComputers, statsById]
   )
@@ -135,7 +181,8 @@ export function mergeFleetOrgs(
   }
   for (const entry of fleet) {
     for (const org of entry.orgs) {
-      if (!byName.has(org.name)) {
+      const known = byName.get(org.name)
+      if (!known || (!known.online && org.online)) {
         byName.set(org.name, org)
       }
     }

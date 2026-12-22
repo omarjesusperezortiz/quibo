@@ -5,6 +5,13 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { QuiboOrgSummary } from '../../../../shared/quibo/control-room-types'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import {
+  computersToRefresh,
+  droppedOrg,
+  droppedSnapshot,
+  isComputerConnected,
+  type QuiboActedItem
+} from './quibo-affected-computers'
+import {
   computerConnectionSignature,
   computerSubtitle,
   computerTransport,
@@ -61,7 +68,6 @@ export function useQuiboShellState() {
   const [orgsLoading, setOrgsLoading] = useState(true)
   const [orgsFailed, setOrgsFailed] = useState(false)
   const [loaded, setLoaded] = useState<QuiboLoadedSnapshot | null>(null)
-  const snapshot = loaded?.snapshot ?? null
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null)
   const autoSwitchedRemoteRef = useRef(false)
 
@@ -101,6 +107,22 @@ export function useQuiboShellState() {
     }
     return list
   }, [runtimeEnvironments, connectionSignature, t])
+
+  const loadedDropped =
+    loaded !== null && !isComputerConnected(loaded.computerId, physicalComputers)
+  const shownLoaded = useMemo<QuiboLoadedSnapshot | null>(
+    () =>
+      loaded && loadedDropped ? { ...loaded, snapshot: droppedSnapshot(loaded.snapshot) } : loaded,
+    [loaded, loadedDropped]
+  )
+  const snapshot = useMemo(() => {
+    if (!shownLoaded || !loadedDropped) {
+      return shownLoaded?.snapshot ?? null
+    }
+    const computer = physicalComputers.find((c) => c.id === shownLoaded.computerId)?.label ?? ''
+    const error = t('quibo.shell.couldNotReach', 'Could not reach {{computer}}', { computer })
+    return { ...shownLoaded.snapshot, error }
+  }, [shownLoaded, loadedDropped, physicalComputers, t])
 
   const computers = useMemo<QuiboComputerOption[]>(
     () => [buildAllMachinesOption(physicalComputers, t), ...physicalComputers],
@@ -194,6 +216,22 @@ export function useQuiboShellState() {
     return () => uninstall()
   }, [refreshAll])
 
+  // Why: forget a dropped computer's items, and on reconnect read them again without waiting for the poll.
+  const targetConnected = isComputerConnected(targetComputerId(target), physicalComputers)
+  const lastConnectionRef = useRef({ target, connected: targetConnected })
+  useEffect(() => {
+    const last = lastConnectionRef.current
+    lastConnectionRef.current = { target, connected: targetConnected }
+    if (last.target === target && !last.connected && targetConnected) {
+      void refreshAll()
+    }
+  }, [target, targetConnected, refreshAll])
+  useEffect(() => {
+    if (loadedDropped) {
+      setLoaded((prev) => prev && { ...prev, snapshot: droppedSnapshot(prev.snapshot) })
+    }
+  }, [loadedDropped])
+
   const selectComputer = useCallback(
     (hostId: string) => {
       setSelectedHostId(hostId)
@@ -217,34 +255,40 @@ export function useQuiboShellState() {
   )
 
   const loadedComputerId = loaded?.computerId ?? null
-  const refreshComputer = useCallback(
-    async (computerId: string) => {
+  // Why: a poll can change the fleet while the action runs, so read it when the action ends.
+  const fleetRef = useRef(fleet)
+  useEffect(() => {
+    fleetRef.current = fleet
+  }, [fleet])
+  const refreshItem = useCallback(
+    async (item: QuiboActedItem) => {
+      const computerIds = computersToRefresh(item, fleetRef.current)
       await Promise.all([
-        refreshFleetComputer(computerId),
-        computerId === loadedComputerId ? refreshAll() : undefined
+        ...computerIds.map(refreshFleetComputer),
+        loadedComputerId && computerIds.includes(loadedComputerId) ? refreshAll() : undefined
       ])
     },
     [refreshFleetComputer, refreshAll, loadedComputerId]
   )
 
   const { busyActionId, actionNotice, decideApproval, launchTicket } =
-    useQuiboShellActions(refreshComputer)
+    useQuiboShellActions(refreshItem)
 
   const workItems = useMemo(
     () =>
       collectQuiboWorkItems({
         allMachines: Boolean(activeComputer.isAllMachines),
         fleet,
-        loaded,
+        loaded: shownLoaded,
         physicalComputers
       }),
-    [activeComputer.isAllMachines, fleet, loaded, physicalComputers]
+    [activeComputer.isAllMachines, fleet, shownLoaded, physicalComputers]
   )
 
-  const effectiveOrgs = useMemo<QuiboOrgSummary[]>(
-    () => (activeComputer.isAllMachines ? mergeFleetOrgs(orgs, fleet) : orgs),
-    [activeComputer.isAllMachines, orgs, fleet]
-  )
+  const effectiveOrgs = useMemo<QuiboOrgSummary[]>(() => {
+    const shownOrgs = loadedDropped ? orgs.map(droppedOrg) : orgs
+    return activeComputer.isAllMachines ? mergeFleetOrgs(shownOrgs, fleet) : shownOrgs
+  }, [activeComputer.isAllMachines, orgs, loadedDropped, fleet])
 
   const activeOrg = useMemo(
     () => effectiveOrgs.find((o) => o.name === selectedOrgName) ?? effectiveOrgs[0] ?? null,
