@@ -54,6 +54,7 @@ export function useQuiboFleet(
 ): {
   fleet: readonly QuiboMachineOverview[]
   refreshFleet: () => Promise<void>
+  refreshFleetComputer: (computerId: string) => Promise<void>
 } {
   const [readings, setReadings] = useState<Readonly<Record<string, MachineReadings>>>({})
   const preferredOrgRef = useRef(preferredOrgName)
@@ -61,35 +62,48 @@ export function useQuiboFleet(
     preferredOrgRef.current = preferredOrgName
   }, [preferredOrgName])
 
-  const refreshFleet = useCallback(async () => {
-    // Each reading lands on its own, so one slow computer never holds back the others.
-    await Promise.all(
-      physicalComputers.map(async ({ id, target }) => {
-        const apply = (patch: Partial<MachineReadings>): void =>
-          setReadings((prev) => ({ ...prev, [id]: { ...(prev[id] ?? NO_READINGS), ...patch } }))
-        const readOrgs = async (): Promise<void> => {
-          const orgs = await listQuiboOrgsRpc(target).catch(() => [])
-          apply({ orgs })
-          const orgName = pickFleetOrg(orgs, preferredOrgName)
-          const snapshot = orgName
-            ? await getQuiboOrgSnapshotRpc(target, orgName).catch(() => null)
-            : null
-          if (preferredOrgRef.current === preferredOrgName) {
-            apply({ snapshot })
-          }
+  const readComputer = useCallback(
+    async ({ id, target }: QuiboComputerOption): Promise<void> => {
+      const apply = (patch: Partial<MachineReadings>): void =>
+        setReadings((prev) => ({ ...prev, [id]: { ...(prev[id] ?? NO_READINGS), ...patch } }))
+      const readOrgs = async (): Promise<void> => {
+        const orgs = await listQuiboOrgsRpc(target).catch(() => [])
+        apply({ orgs })
+        const orgName = pickFleetOrg(orgs, preferredOrgName)
+        const snapshot = orgName
+          ? await getQuiboOrgSnapshotRpc(target, orgName).catch(() => null)
+          : null
+        if (preferredOrgRef.current === preferredOrgName) {
+          apply({ snapshot })
         }
-        await Promise.all([
-          getQuiboMachineHealthRpc(target)
-            .catch(() => null)
-            .then((health) => apply({ health, healthChecked: true })),
-          readOrgs(),
-          getQuiboClaudeLimitsRpc(target)
-            .catch(() => EMPTY_LIMITS)
-            .then((claudeLimits) => apply({ claudeLimits }))
-        ])
-      })
-    )
-  }, [physicalComputers, preferredOrgName])
+      }
+      await Promise.all([
+        getQuiboMachineHealthRpc(target)
+          .catch(() => null)
+          .then((health) => apply({ health, healthChecked: true })),
+        readOrgs(),
+        getQuiboClaudeLimitsRpc(target)
+          .catch(() => EMPTY_LIMITS)
+          .then((claudeLimits) => apply({ claudeLimits }))
+      ])
+    },
+    [preferredOrgName]
+  )
+
+  // Each reading lands on its own, so one slow computer never holds back the others.
+  const refreshFleet = useCallback(async () => {
+    await Promise.all(physicalComputers.map(readComputer))
+  }, [physicalComputers, readComputer])
+
+  const refreshFleetComputer = useCallback(
+    async (computerId: string) => {
+      const computer = physicalComputers.find((c) => c.id === computerId)
+      if (computer) {
+        await readComputer(computer)
+      }
+    },
+    [physicalComputers, readComputer]
+  )
 
   useEffect(() => {
     void refreshFleet()
@@ -112,7 +126,7 @@ export function useQuiboFleet(
     [physicalComputers, readings]
   )
 
-  return { fleet, refreshFleet }
+  return { fleet, refreshFleet, refreshFleetComputer }
 }
 
 export function buildAllMachinesOption(
