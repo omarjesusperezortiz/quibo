@@ -57,6 +57,7 @@ export type QuiboSprintCounts = {
 export type QuiboMachineOverview = {
   computer: QuiboComputerOption
   health: QuiboMachineHealth | null
+  healthChecking?: boolean
   orgs: readonly QuiboOrgSummary[]
   snapshot: QuiboOrgSnapshot | null
   /** This computer's other organisations that have something waiting on a person. */

@@ -88,7 +88,8 @@ function dedupe<T>(
 }
 
 function listOrigins({ allMachines, fleet, loaded }: WorkItemsInput): SnapshotOrigin[] {
-  if (allMachines && fleet.length > 0) {
+  // Until a machine's snapshot arrives, the selected computer's own snapshot is the best known.
+  if (allMachines && fleet.some((entry) => entry.snapshot)) {
     return fleet.flatMap(({ snapshot, computer, health }) =>
       snapshot ? [{ snapshot, computerId: computer.id, hostname: health?.hostname }] : []
     )

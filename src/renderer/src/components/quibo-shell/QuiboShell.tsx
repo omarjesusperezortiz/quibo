@@ -1,6 +1,7 @@
 import type React from 'react'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
+import { toggleWorktreePaletteFromShortcut } from '@/hooks/app-commands/settings-sidebar-ipc-bridge'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
@@ -47,6 +48,8 @@ type QuiboShellProps = {
   automationsSlot: React.ReactNode
   settingsSlot: React.ReactNode
 }
+
+const openSearch = (): void => toggleWorktreePaletteFromShortcut({ openOnly: true })
 
 export function QuiboShell({
   renderTerminalSlot,
@@ -175,10 +178,6 @@ export function QuiboShell({
     appStoreActions.openModal('add-repo')
   }, [setSection])
 
-  const handleOpenSearch = useCallback(() => {
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true }))
-  }, [])
-
   const runningSessionsForHome = useMemo(() => {
     const claimItems = (state.snapshot?.claims ?? []).map((claim) => ({
       id: `claim:${claim.ticketId}`,
@@ -260,7 +259,7 @@ export function QuiboShell({
         activeComputer={state.activeComputer}
         onSelectComputer={state.selectComputer}
         onOpenSettings={() => openSettingsForActiveHost('general')}
-        onOpenSearch={handleOpenSearch}
+        onOpenSearch={openSearch}
         sidebarCollapsed={sidebarCollapsed}
         onToggleSidebar={toggleSidebar}
         health={state.health}
