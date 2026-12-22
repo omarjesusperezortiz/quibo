@@ -4,12 +4,14 @@ import type {
   QuiboAgentClaimSchema,
   QuiboApprovalItemSchema,
   QuiboEngineTicketSchema,
+  QuiboEvalsReportSchema,
   QuiboMachineHealthSchema,
   QuiboMachineSummarySchema,
   QuiboOrgSnapshotSchema,
   QuiboOrgSummarySchema,
   QuiboProjectSummarySchema,
   QuiboTicketFactsSchema,
+  QuiboTicketOutcomesSchema,
   QuiboTopProcessSchema,
   QuiboUsageReportSchema
 } from './control-room-schemas'
@@ -29,3 +31,5 @@ export type QuiboUsageReport = z.infer<typeof QuiboUsageReportSchema>
 export type QuiboUsageReady = Extract<QuiboUsageReport, { status: 'ready' }>
 export type QuiboUsageGrouping = 'ticket' | 'agent' | 'model' | 'week'
 export type QuiboUsageGroup = QuiboUsageReady[QuiboUsageGrouping][number]
+export type QuiboEvalsReport = z.infer<typeof QuiboEvalsReportSchema>
+export type QuiboTicketOutcome = z.infer<typeof QuiboTicketOutcomesSchema>[number]
