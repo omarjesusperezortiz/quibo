@@ -7,12 +7,15 @@ import { WebSocketServer } from 'ws'
 const DEVICE_TOKEN = 'smoke-device-token'
 const COMPUTER_NAME = 'smoke-mini'
 const ORG_NAME = 'Globex Labs'
+// Id prefix per org; the smoke never selects the last two, so they are read only for their badges.
+const ORGS = { [ORG_NAME]: 'g', 'Side Lab': 'side-g', 'Field Ops': 'field-g' }
 const RUNTIME_ID = 'smoke-mini-runtime'
 
-function buildSnapshot(state, now = Date.now()) {
+function buildSnapshot(state, orgName, now = Date.now()) {
+  const prefix = ORGS[orgName]
   const ago = (min) => new Date(now - min * 60_000).toISOString()
   const ticket = (number, title, status, minutesAgo, reason = null) => ({
-    id: `g${number}`,
+    id: `${prefix}${number}`,
     number,
     cardId: `T-${number}`,
     title,
@@ -21,7 +24,7 @@ function buildSnapshot(state, now = Date.now()) {
     reason,
     workflowName: 'build',
     updatedAt: ago(minutesAgo),
-    ...state.tickets.get(`g${number}`)
+    ...state.tickets.get(`${prefix}${number}`)
   })
   const tickets = [
     ticket(201, 'Cache the search index', 'running', 4),
@@ -31,8 +34,8 @@ function buildSnapshot(state, now = Date.now()) {
   ]
   const approvals = [
     {
-      id: 'ga1',
-      ticketId: 'g202',
+      id: `${prefix}a1`,
+      ticketId: `${prefix}202`,
       cardId: 'T-202',
       ticketTitle: 'Approve the invoice template',
       kind: 'merge',
@@ -45,12 +48,16 @@ function buildSnapshot(state, now = Date.now()) {
   const count = (...statuses) => tickets.filter((t) => statuses.includes(t.status)).length
   return {
     org: {
-      id: 'globex-labs',
-      name: ORG_NAME,
-      initials: 'GL',
+      id: orgName.toLowerCase().replace(' ', '-'),
+      name: orgName,
+      initials: orgName.replace(/[^A-Z]/g, ''),
       engineUrl: 'http://127.0.0.1:2',
       online: true,
       needsYouCount: count('needs-approval', 'needs-owner'),
+      needsYouMarker: JSON.stringify([
+        tickets.map((t) => [t.id, t.status]),
+        approvals.map((a) => a.id)
+      ]),
       openTasksCount: tickets.length - count('done'),
       runningAgentsCount: count('running'),
       error: null
@@ -64,7 +71,7 @@ function buildSnapshot(state, now = Date.now()) {
     approvals,
     claims: [
       {
-        ticketId: 'g201',
+        ticketId: `${prefix}201`,
         cardId: 'T-201',
         ticketTitle: 'Cache the search index',
         machineId: 'gm1',
@@ -113,22 +120,22 @@ const METHODS = {
     hostPlatform: 'darwin',
     headlessServer: true
   }),
-  'quibo.listOrgs': (state) => [buildSnapshot(state).org],
+  'quibo.listOrgs': (state) => Object.keys(ORGS).map((name) => buildSnapshot(state, name).org),
   'quibo.getMachineHealth': () => HEALTH,
   'quibo.getOrgSnapshot': (state, { orgName }) => {
-    if (orgName !== ORG_NAME) {
+    if (!Object.hasOwn(ORGS, orgName)) {
       throw new Error(`Unknown organisation: ${orgName}`)
     }
-    return buildSnapshot(state)
+    return buildSnapshot(state, orgName)
   },
   'quibo.decideApproval': (state, { orgName, approvalId, decision }) => {
-    if (orgName !== ORG_NAME || approvalId !== 'ga1') {
+    if (!Object.hasOwn(ORGS, orgName) || approvalId !== `${ORGS[orgName]}a1`) {
       return { ok: false, error: 'Unknown approval' }
     }
     state.received.push({ orgName, approvalId, decision })
     state.decisions.set(approvalId, decision)
     state.tickets.set(
-      'g202',
+      `${ORGS[orgName]}202`,
       decision === 'approved'
         ? { status: 'open', reason: null }
         : { status: 'needs-owner', reason: 'merge was rejected' }
@@ -154,6 +161,8 @@ const METHODS = {
 
 function answer(state, { id, method, params }) {
   const _meta = { runtimeId: RUNTIME_ID }
+  const call = params?.orgName ? `${method} ${params.orgName}` : method
+  state.calls[call] = (state.calls[call] ?? 0) + 1
   const fail = (code, message) => ({ id, ok: false, error: { code, message }, _meta })
   if (!Object.hasOwn(METHODS, method)) {
     return fail('method_not_found', `Unknown method: ${method}`)
@@ -213,8 +222,9 @@ function serveConnection(socket, secretKey, state) {
 /** Starts the computer; `environment` is its saved pairing for the profile's orca-environments.json. */
 export async function startSmokeComputer(port = 0) {
   const { publicKey, secretKey } = nacl.box.keyPair()
-  const state = { tickets: new Map(), decisions: new Map(), received: [] }
-  // Plain HTTP is for the smoke, not the app: GET lists the decisions received, DELETE reseeds.
+  const state = { tickets: new Map(), decisions: new Map(), received: [], calls: {} }
+  // Plain HTTP is for the smoke, not the app: GET lists the decisions received, GET /calls counts
+  // the RPCs served, DELETE reseeds.
   const server = createServer((req, res) => {
     if (req.method === 'DELETE') {
       state.tickets.clear()
@@ -222,7 +232,7 @@ export async function startSmokeComputer(port = 0) {
       state.received.length = 0
     }
     res.writeHead(200, { 'Content-Type': 'application/json' })
-    res.end(JSON.stringify(state.received))
+    res.end(JSON.stringify(req.url === '/calls' ? state.calls : state.received))
   })
   const sockets = new WebSocketServer({ server })
   await new Promise((resolve, reject) =>
