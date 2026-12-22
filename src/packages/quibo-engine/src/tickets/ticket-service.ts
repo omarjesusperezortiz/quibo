@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { z } from 'zod'
 import {
   EngineError,
   type Actor,
@@ -21,6 +22,9 @@ import {
   requireWrite
 } from './access'
 import { toEvent, type EventRow } from './event-store'
+import { repeatedFailures } from './repeated-failures'
+
+const failuresQuerySchema = z.object({ from: z.iso.datetime() })
 
 const STATUSES: readonly TicketStatus[] = [
   'open',
@@ -275,6 +279,16 @@ export function createTicketService(context: EngineContext): TicketService {
         [ticketId]
       )
       return rows.map(toEvent)
+    },
+    async repeatedFailures(actor, query) {
+      if (actor.role === 'cloud-runner') {
+        forbid('A cloud runner only sees its own tickets')
+      }
+      const parsed = failuresQuerySchema.safeParse(query)
+      if (!parsed.success) {
+        throw new EngineError('invalid', z.prettifyError(parsed.error))
+      }
+      return repeatedFailures(context.db, parsed.data.from)
     }
   }
 }
