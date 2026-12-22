@@ -7,8 +7,13 @@ import {
   getQuiboOrgSnapshotRpc,
   listQuiboOrgsRpc
 } from './quibo-runtime-client'
-import type { QuiboOrgSummary } from '../../../../shared/quibo/control-room-types'
-import { allMachinesTarget, liveReadings } from './quibo-computer-readings'
+import type { QuiboOrgSnapshot, QuiboOrgSummary } from '../../../../shared/quibo/control-room-types'
+import {
+  allMachinesTarget,
+  dropOrgItems,
+  dropSnapshotItems,
+  liveReadings
+} from './quibo-computer-readings'
 import {
   ALL_MACHINES_ID,
   type QuiboClaudeLimits,
@@ -34,7 +39,17 @@ const NO_READINGS: MachineReadings = {
   healthChecked: false,
   orgs: [],
   snapshot: null,
+  otherOrgSnapshots: [],
   claudeLimits: EMPTY_LIMITS
+}
+
+function dropReadingItems(reading: MachineReadings): MachineReadings {
+  return {
+    ...reading,
+    orgs: reading.orgs.map(dropOrgItems),
+    snapshot: reading.snapshot && dropSnapshotItems(reading.snapshot),
+    otherOrgSnapshots: []
+  }
 }
 
 function pickFleetOrg(
@@ -63,19 +78,38 @@ export function useQuiboFleet(
     preferredOrgRef.current = preferredOrgName
   }, [preferredOrgName])
 
+  const requestCountRef = useRef(0)
+  const shownRequestRef = useRef(new Map<string, number>())
+
   const readComputer = useCallback(
-    async ({ id, target }: QuiboComputerOption): Promise<void> => {
+    async ({ id, target, connection }: QuiboComputerOption): Promise<void> => {
       const apply = (patch: Partial<MachineReadings>): void =>
         setReadings((prev) => ({ ...prev, [id]: { ...(prev[id] ?? NO_READINGS), ...patch } }))
+      // Why: forget a dropped computer's items, so a reconnect does not show them before fresh ones arrive.
+      if (connection !== 'connected') {
+        setReadings((prev) => (prev[id] ? { ...prev, [id]: dropReadingItems(prev[id]) } : prev))
+      }
+      const request = ++requestCountRef.current
+      // Why: a slow poll that started before an action must not bring the acted-on item back.
+      const isNewest = (): boolean => request > (shownRequestRef.current.get(id) ?? 0)
       const readOrgs = async (): Promise<void> => {
         const orgs = await listQuiboOrgsRpc(target).catch(() => [])
-        apply({ orgs })
+        if (isNewest()) {
+          apply({ orgs })
+        }
         const orgName = pickFleetOrg(orgs, preferredOrgName)
-        const snapshot = orgName
-          ? await getQuiboOrgSnapshotRpc(target, orgName).catch(() => null)
-          : null
-        if (preferredOrgRef.current === preferredOrgName) {
-          apply({ snapshot })
+        const loadSnapshot = (name: string): Promise<QuiboOrgSnapshot | null> =>
+          getQuiboOrgSnapshotRpc(target, name).catch(() => null)
+        // Why: other orgs' snapshots feed their badges; only orgs with something waiting are read.
+        const [snapshot, ...others] = await Promise.all([
+          orgName ? loadSnapshot(orgName) : null,
+          ...orgs
+            .filter((org) => org.name !== orgName && org.needsYouCount > 0)
+            .map((org) => loadSnapshot(org.name))
+        ])
+        if (preferredOrgRef.current === preferredOrgName && isNewest()) {
+          shownRequestRef.current.set(id, request)
+          apply({ snapshot, otherOrgSnapshots: others.filter((other) => other !== null) })
         }
       }
       await Promise.all([
