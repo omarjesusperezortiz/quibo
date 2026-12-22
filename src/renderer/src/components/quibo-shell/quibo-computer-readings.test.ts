@@ -69,13 +69,53 @@ describe('liveReadings', () => {
   }
 
   it('leaves nothing to count or act on once the computer is not connected', () => {
-    const snapshot = {
+    const ticket = { cardId: 'T-1', ticketId: 't1', ticketTitle: 'One' }
+    const snapshot: QuiboOrgSnapshot = {
       org: readings.orgs[0],
       online: true,
-      tickets: [{ id: 't1' }],
-      approvals: [{ id: 'a1', ticketId: 't1' }],
-      claims: [{ ticketId: 't1' }]
-    } as QuiboOrgSnapshot
+      error: null,
+      actorKind: 'person',
+      notionConnected: false,
+      notionDataSourceName: null,
+      tickets: [
+        {
+          id: 't1',
+          number: 1,
+          cardId: 'T-1',
+          title: 'One',
+          body: '',
+          status: 'needs-approval',
+          reason: null,
+          workflowName: null,
+          updatedAt: ''
+        }
+      ],
+      approvals: [
+        {
+          ...ticket,
+          id: 'a1',
+          kind: 'merge',
+          summary: '',
+          createdAt: '',
+          status: 'pending',
+          canDecide: true
+        }
+      ],
+      claims: [
+        {
+          ...ticket,
+          machineId: 'm1',
+          machineName: 'mini',
+          role: 'Builder',
+          claimedAt: '',
+          expiresAt: '',
+          status: 'running'
+        }
+      ],
+      machines: [],
+      projects: [],
+      syncedAt: ''
+    }
     for (const connection of ['connecting', 'offline'] as const) {
       const live = liveReadings(connection, { ...readings, snapshot })
       expect(live.snapshot).toMatchObject({ online: false, tickets: [], approvals: [], claims: [] })

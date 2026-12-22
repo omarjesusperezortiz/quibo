@@ -1,15 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import type { QuiboOrgSnapshot } from '../../../../shared/quibo/control-room-types'
 import { computersToRefresh } from './quibo-affected-computers'
-import type { QuiboComputerOption } from './quibo-shell-types'
 
 function holder(id: string, ticketIds: string[], approvals: { id: string; ticketId: string }[]) {
   return {
-    computer: { id } as QuiboComputerOption,
+    computer: { id },
     snapshot: {
       tickets: ticketIds.map((ticketId) => ({ id: ticketId })),
       approvals
-    } as QuiboOrgSnapshot
+    }
   }
 }
 
@@ -19,7 +17,7 @@ describe('computersToRefresh', () => {
     holder('mini', ['t1'], []),
     holder('studio', [], [{ id: 'a1', ticketId: 't1' }]),
     holder('other', ['t9'], [{ id: 'a9', ticketId: 't9' }]),
-    { computer: { id: 'empty' } as QuiboComputerOption, snapshot: null }
+    { computer: { id: 'empty' }, snapshot: null }
   ]
 
   it('picks the source once and every other computer showing the ticket or its approval', () => {

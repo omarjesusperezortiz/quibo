@@ -42,6 +42,14 @@ const NO_READINGS: MachineReadings = {
   claudeLimits: EMPTY_LIMITS
 }
 
+function dropReadingItems(reading: MachineReadings): MachineReadings {
+  return {
+    ...reading,
+    orgs: reading.orgs.map(dropOrgItems),
+    snapshot: reading.snapshot && dropSnapshotItems(reading.snapshot)
+  }
+}
+
 function pickFleetOrg(
   orgs: readonly QuiboOrgSummary[],
   preferredOrgName: string | null
@@ -72,9 +80,13 @@ export function useQuiboFleet(
   const shownRequestRef = useRef(new Map<string, number>())
 
   const readComputer = useCallback(
-    async ({ id, target }: QuiboComputerOption): Promise<void> => {
+    async ({ id, target, connection }: QuiboComputerOption): Promise<void> => {
       const apply = (patch: Partial<MachineReadings>): void =>
         setReadings((prev) => ({ ...prev, [id]: { ...(prev[id] ?? NO_READINGS), ...patch } }))
+      // Why: forget a dropped computer's items, so a reconnect does not show them before fresh ones arrive.
+      if (connection !== 'connected') {
+        setReadings((prev) => (prev[id] ? { ...prev, [id]: dropReadingItems(prev[id]) } : prev))
+      }
       const request = ++requestCountRef.current
       // Why: a slow poll that started before an action must not bring the acted-on item back.
       const isNewest = (): boolean => request > (shownRequestRef.current.get(id) ?? 0)
@@ -119,28 +131,6 @@ export function useQuiboFleet(
     },
     [physicalComputers, readComputer]
   )
-
-  // Why: forget the items too, so a reconnect does not show them again before fresh ones arrive.
-  useEffect(() => {
-    const dropped = physicalComputers.filter((c) => c.connection !== 'connected')
-    if (dropped.length === 0) {
-      return
-    }
-    setReadings((prev) => {
-      const next = { ...prev }
-      for (const { id } of dropped) {
-        const reading = prev[id]
-        if (reading) {
-          next[id] = {
-            ...reading,
-            orgs: reading.orgs.map(dropOrgItems),
-            snapshot: reading.snapshot && dropSnapshotItems(reading.snapshot)
-          }
-        }
-      }
-      return next
-    })
-  }, [physicalComputers])
 
   useEffect(() => {
     void refreshFleet()

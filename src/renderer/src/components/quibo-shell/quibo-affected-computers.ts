@@ -1,15 +1,21 @@
-import type { QuiboMachineOverview } from './quibo-shell-types'
-
 export type QuiboActedItem = {
   computerId: string
   ticketId: string
   approvalId?: string
 }
 
+type ItemHolder = {
+  computer: { id: string }
+  snapshot: {
+    tickets: readonly { id: string }[]
+    approvals: readonly { id: string; ticketId: string }[]
+  } | null
+}
+
 /** The computer that ran the action, plus every other one whose snapshot shows the same item. */
 export function computersToRefresh(
   { computerId, ticketId, approvalId }: QuiboActedItem,
-  fleet: readonly Pick<QuiboMachineOverview, 'computer' | 'snapshot'>[]
+  fleet: readonly ItemHolder[]
 ): string[] {
   const holders = fleet.filter(
     ({ snapshot }) =>
