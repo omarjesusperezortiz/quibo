@@ -14,6 +14,7 @@ type QuiboShellContentProps = {
   sprintCounts: HomeProps['sprintCounts']
   runningSessions: HomeProps['runningSessions']
   liveAgentCount: HomeProps['liveAgentCount']
+  factorySlot: React.JSX.Element
   automationsSlot: React.ReactNode
   settingsSlot: React.ReactNode
 }
@@ -29,6 +30,7 @@ export function QuiboShellContent({
   sprintCounts,
   runningSessions,
   liveAgentCount,
+  factorySlot,
   automationsSlot,
   settingsSlot
 }: QuiboShellContentProps): React.JSX.Element | null {
@@ -96,7 +98,9 @@ export function QuiboShellContent({
       onOpenExternal={openExternal}
       onRefreshEngine={() => void state.refreshAll()}
     />
-  ) : state.section === 'agents' ? null : state.section === 'automations' ? (
+  ) : state.section === 'agents' ? null : state.section === 'factory' ? (
+    factorySlot
+  ) : state.section === 'automations' ? (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{automationsSlot}</div>
   ) : (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{settingsSlot}</div>
