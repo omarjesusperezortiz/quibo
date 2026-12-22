@@ -2,7 +2,6 @@ import { readFile } from 'node:fs/promises'
 import { join, normalize, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { transform } from 'oxc-transform-react'
-import { quiboBrandingEsbuildPlugin } from '../../../quibo-branding/quibo-branding.mjs'
 // Matches the desktop renderer's REACT_COMPILER_OPTIONS (config/build-plugins/react-compiler.ts).
 const REACT_COMPILER_OPTIONS = { target: '19' }
 
@@ -37,7 +36,6 @@ export const reactCompilerShim = {
 export const mobileReactCompilerPlugin = {
   name: REACT_COMPILER_PLUGIN_NAME,
   setup(build) {
-    quiboBrandingEsbuildPlugin.setup(build)
     if (process.env.ORCA_REACT_COMPILER === '0') {
       return
     }

@@ -1,5 +1,6 @@
 import { withInvokedCliCommand } from '../orchestration/recovery/runtime-compatibility'
 import type { CommandSpec } from './command-spec'
+import { brandName } from '../../shared/quibo/branding'
 import {
   findCommandSpec,
   isCommandGroup,
@@ -15,7 +16,7 @@ import { ROOT_HELP_TEXT_SECONDARY } from './root-help-text-secondary'
 const ROOT_HELP_TEXT = [ROOT_HELP_TEXT_PRIMARY, ROOT_HELP_TEXT_SECONDARY].join('\n')
 
 export function printHelp(specs: CommandSpec[], commandPath: string[] = []): void {
-  console.log(formatHelp(specs, commandPath))
+  console.log(brandName(formatHelp(specs, commandPath)))
 }
 
 function formatHelp(specs: CommandSpec[], commandPath: string[]): string {

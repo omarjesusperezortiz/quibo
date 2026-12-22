@@ -1,7 +1,6 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { brandSource } from '../../../quibo-branding/quibo-branding.mjs'
 import process from 'node:process'
 
 // TypeScript 7 is a native CLI; AST consumers still need the legacy JavaScript API.
@@ -615,7 +614,7 @@ export async function main(root = process.cwd(), argv = process.argv.slice(2)) {
   const catalogEnglish = await readCatalogEnglish(root)
 
   for (const filePath of files) {
-    const sourceText = brandSource(filePath, await fs.readFile(filePath, 'utf8'))
+    const sourceText = await fs.readFile(filePath, 'utf8')
     reports.push(
       ...collectLocalizationCandidates(filePath, sourceText, root, { ...options, catalogEnglish })
     )

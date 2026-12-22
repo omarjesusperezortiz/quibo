@@ -2,7 +2,6 @@
 // Ship self-contained builtins-only CommonJS WSL hook/network/profile/Codex/SQLite/OpenCode text-task programs via out/relay/wsl extraResources.
 import { build } from 'esbuild'
 import { JSONC_PARSER_ESM_ALIAS } from '../../../build-plugins/jsonc-parser-esm.ts'
-import { quiboBrandingEsbuildPlugin } from '../../../quibo-branding/quibo-branding.mjs'
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -36,7 +35,6 @@ const bundle = (entry, outfile, extra = {}) =>
     sourcemap: false,
     minify: true,
     define: { 'process.env.NODE_ENV': '"production"' },
-    plugins: [quiboBrandingEsbuildPlugin],
     ...extra
   })
 

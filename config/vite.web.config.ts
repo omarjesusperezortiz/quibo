@@ -13,7 +13,6 @@ import { createInlinedWasmAssetsPlugin } from './build-plugins/inlined-wasm-asse
 import { createPierreHighlightsCoreAliasPlugin } from './build-plugins/pierre-highlights-core-alias.ts'
 import { createPierreDiffsShikiStubPlugin } from './build-plugins/pierre-diffs-shiki-stub.ts'
 import { createViteCacheRetentionPlugin } from './build-plugins/vite-cache-retention.ts'
-import { quiboBrandingVitePlugin } from './quibo-branding/quibo-branding.mjs'
 import {
   ignoreIneffectiveDynamicImport,
   RENDERER_CHUNK_SIZE_WARNING_LIMIT_KB
@@ -34,7 +33,6 @@ export default defineConfig({
   // Resolve assets relatively for reverse-proxy pairing prefixes such as /orca/web-index.html.
   base: './',
   plugins: [
-    quiboBrandingVitePlugin(),
     createDarkBuildMarkerPlugin(),
     react(reactPluginOptions()),
     tailwindcss(),

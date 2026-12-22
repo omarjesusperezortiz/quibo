@@ -3,8 +3,10 @@ import os from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
-import { brandSource } from '../../../quibo-branding/quibo-branding.mjs'
 
+import { brandName } from '../../../../src/shared/quibo/branding.ts'
+import { LOCALIZATION_SURFACES } from '../catalog-validation/localization-surfaces.mjs'
+import { readMergedCatalog } from '../catalog-validation/quibo-locale-overlay.mjs'
 import { collectSourceFiles } from '../catalog-validation/verify-localization-catalog.mjs'
 import {
   collectSearchKeywordDiagnostics,
@@ -93,7 +95,9 @@ export function compareExtraction(extractedCatalog, englishCatalog, keywordSpecs
     if (
       extractedValue.length === 0 ||
       englishValue === undefined ||
-      englishValue === extractedValue
+      englishValue === extractedValue ||
+      // Orca-owned sources keep Orca's text; the catalog carries Quibo's name.
+      englishValue === brandName(extractedValue)
     ) {
       continue
     }
@@ -139,7 +143,7 @@ async function collectSourceKeyEvidence(root) {
     Array.from({ length: Math.min(SOURCE_READ_CONCURRENCY, files.length) }, async () => {
       while (index < files.length) {
         const file = files[index++]
-        const sourceText = brandSource(file, await fs.readFile(file, 'utf8'))
+        const sourceText = await fs.readFile(file, 'utf8')
         collectKeyLiterals(sourceText, evidence)
         const diagnostics = collectSearchKeywordDiagnostics(file, sourceText, root)
         evidence.translatorAliases.push(...diagnostics.translatorAliases)
@@ -228,13 +232,20 @@ export async function main(root = process.cwd()) {
   const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'orca-i18next-extraction-'))
 
   try {
-    const [extractedCatalog, englishCatalog, keyEvidence] = await Promise.all([
+    const [extractedCatalog, englishCatalog, orcaCatalog, keyEvidence] = await Promise.all([
       extractToTemporaryCatalog(root, tempDir),
+      readMergedCatalog(root, LOCALIZATION_SURFACES.desktop, path.join(root, EN_CATALOG_PATH)),
       fs.readFile(path.join(root, EN_CATALOG_PATH), 'utf8').then(JSON.parse),
       collectSourceKeyEvidence(root)
     ])
     const result = compareExtraction(extractedCatalog, englishCatalog, keyEvidence.keywordSpecs)
-    const unreferenced = findUnreferencedKeys(result.orphans, result.extracted, keyEvidence)
+    // A key Orca ships is Orca's to delete, even when Quibo no longer uses it.
+    const orcaKeys = flattenCatalog(orcaCatalog)
+    const unreferenced = findUnreferencedKeys(
+      result.orphans.filter((key) => !orcaKeys.has(key)),
+      result.extracted,
+      keyEvidence
+    )
 
     console.log(
       `Extracted ${result.extracted.size} keys; ${result.dynamicDefaults.length} dynamic defaults are report-only, ${result.orphans.length} existing English entries are not statically referenced (${unreferenced.length} named nowhere in source), and ${result.fallbackDrift.length} inline defaults differ from en.json.`

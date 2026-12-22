@@ -1,5 +1,6 @@
 import { basename } from 'node:path'
 import { RuntimeClientError } from '../../runtime/connection/types'
+import { quiboCliCommand } from '../../../shared/quibo/branding'
 
 // A packaged launcher and a shared tool process publish ORCA_CLI_COMMAND as their executable's path.
 function compatibilityCommand(
@@ -56,7 +57,7 @@ export function isDevCliInvocation(): boolean {
 // SSH/headless Node CLIs stay `orca`.
 export function resolveInvokedCliCommand(): string {
   if (process.platform !== 'linux') {
-    return 'orca'
+    return quiboCliCommand() ?? 'orca'
   }
   const configured = process.env.ORCA_CLI_COMMAND?.trim()
   if (configured) {

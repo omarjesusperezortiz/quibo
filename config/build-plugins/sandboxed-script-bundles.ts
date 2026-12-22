@@ -1,6 +1,5 @@
 import { resolve } from 'node:path'
 import { build, type Plugin } from 'vite'
-import { quiboBrandingVitePlugin } from '../quibo-branding/quibo-branding.mjs'
 import { verifySandboxPreloadImports } from '../scripts/desktop-build/output-contracts/sandbox-preload-imports.mjs'
 import {
   BROWSER_EXTENSION_CONTENT_SCRIPT_FILE,
@@ -58,7 +57,6 @@ async function bundleScript(
   const result = await build({
     configFile: false,
     logLevel: 'silent',
-    plugins: [quiboBrandingVitePlugin()],
     build: {
       write: false,
       minify: SANDBOXED_MINIFY,

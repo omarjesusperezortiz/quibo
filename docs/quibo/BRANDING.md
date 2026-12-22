@@ -1,33 +1,31 @@
-# Branding overlay
+# Branding
 
-Users see "Quibo", but the Orca-owned files in `src/cli` and `src/shared` keep upstream's text, "Orca" included. Builds and tests put the name in, so upstream changes to those files merge without a rename conflict.
+Users see "Quibo", but Orca-owned files keep upstream's text, "Orca" included, so upstream changes merge without rename conflicts. Nothing rewrites source at build time. The Quibo name is added in three places.
 
-The name and every rule live in [`config/quibo-branding/quibo-branding.mjs`](../../config/quibo-branding/quibo-branding.mjs).
+| What users see                      | Where the name comes from                                                                                                                                 |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App name, window title, About, menu | `APP_NAME` in [`src/shared/quibo/branding.ts`](../../src/shared/quibo/branding.ts), and `productName` and `appId` in `config/electron-builder.config.cjs` |
+| Desktop UI text, in every language  | [`src/renderer/src/i18n/quibo/`](../../src/renderer/src/i18n/quibo), merged over Orca's `locales/` when a language loads                                  |
+| CLI help                            | `brandName` and `quiboCliCommand` in `branding.ts`, applied when help is printed                                                                          |
 
-## What it does
+`appId`, `productName`, the data folder, Keychain names, `quibo://`, env vars and RPC names identify existing installs. Never change them.
 
-- Turns the whole word `Orca` into `Quibo`, and `an Orca` into `a Quibo`, in JS/TS sources under `src/cli` and `src/shared`. Identifiers such as `ORCA_HOME` or `openInOrca` are untouched.
-- Leaves paths, file names and `owner/repo` alone, plus the `KEEP` list: text that is parsed or names something real, such as the `[Orca: …]` marker, `X-Orca-*` headers, `Orca Computer Use` and the `'Orca'` data folder.
-- Skips the files in `UNBRANDED_SOURCES`.
+## Locale overlay
 
-Write new text in those folders with "Orca". If a string must stay "Orca" for users, add it to `KEEP` and say why.
+- Leave `locales/*.json` and `en-runtime-required.json` as upstream ships them. `i18n/quibo/<language>.json` holds only entries that differ from Orca's or that Orca doesn't have.
+- `pnpm sync:localization-catalog` and `pnpm sync:localization-runtime-catalog` read the merged catalogs and write only the overlay. The localization checks read the merged result too.
+- An inline default may say "Orca" where the catalog says "Quibo"; the checks accept a difference in name only.
+- New upstream text that says "Orca" shows as "Orca" until the overlay has an entry for it.
+- The phone app has its own catalogs in `mobile/src/i18n`. They still hold Quibo's text directly.
 
-## Where it runs
+## CLI
 
-| Output                                       | Hook                                                                  |
-| -------------------------------------------- | --------------------------------------------------------------------- |
-| Desktop app, web client, sandboxed scripts   | Vite plugin                                                           |
-| `orca` CLI                                   | `brandEmittedCli`, after `build-cli.mjs` emits                        |
-| Headless server, WSL guest, phone's web page | esbuild plugin                                                        |
-| Phone app                                    | Babel plugin (`mobile/babel.config.js`)                               |
-| Tests                                        | Vite plugin in both Vitest configs; test files are branded too        |
-| Localization checks                          | `brandSource` on each file read, to match the Quibo text in `en.json` |
+Help says Quibo. It names the `quibo` command only when run from the packaged Mac app, because Windows ships `orca` and Linux `orca-ide`. Commands suggested in errors and JSON follow the same rule, but the rest of that text, and prompts sent to agents, still say Orca.
 
-Not covered: the Bun-compiled targets (`build-cli-bun-aot`, `build-orcad-bun`, `build-desktop-bun-aot-runtime`) may skip these hooks and say "Orca". The Mac build doesn't ship them. Plugin schemas, typings and docs are generated from the sources and keep upstream's text.
+## Checking for renames
 
-## Moving another folder over
+```sh
+node config/quibo-branding/verify-upstream-text.mjs <last synced upstream commit> [folder or file…]
+```
 
-1. Restore upstream's text in the folder, keeping real Quibo changes.
-2. Add the folder to `BRANDED_SOURCE` and to the esbuild filter.
-3. Run `node config/quibo-branding/verify-upstream-text.mjs <last synced upstream commit> <folder>`. It fails on any line that differs only by name. The last sync (#348) is `53042fb6dba`.
-4. Build before and after, and compare the text. Anything parsed, stored or used as a path belongs in `KEEP`.
+It fails on any line that differs from upstream only by name, in `src/cli` and `src/shared` by default. The last sync (#348) is `53042fb6dba`.
