@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Translate } from '@/i18n/use-translate'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
-import { droppedOrg, droppedSnapshot } from './quibo-affected-computers'
 import {
   getQuiboClaudeLimitsRpc,
   getQuiboMachineHealthRpc,
@@ -9,6 +8,12 @@ import {
   listQuiboOrgsRpc
 } from './quibo-runtime-client'
 import type { QuiboOrgSummary } from '../../../../shared/quibo/control-room-types'
+import {
+  allMachinesTarget,
+  dropOrgItems,
+  dropSnapshotItems,
+  liveReadings
+} from './quibo-computer-readings'
 import {
   ALL_MACHINES_ID,
   type QuiboClaudeLimits,
@@ -25,34 +30,28 @@ const EMPTY_LIMITS: QuiboClaudeLimits = {
   weeklyReset: null
 }
 
-type MachineStats = Omit<QuiboMachineOverview, 'computer'>
+type MachineReadings = Omit<QuiboMachineOverview, 'computer' | 'healthChecking'> & {
+  healthChecked: boolean
+}
 
-async function fetchMachineStats(
-  computer: QuiboComputerOption,
+const NO_READINGS: MachineReadings = {
+  health: null,
+  healthChecked: false,
+  orgs: [],
+  snapshot: null,
+  claudeLimits: EMPTY_LIMITS
+}
+
+function pickFleetOrg(
+  orgs: readonly QuiboOrgSummary[],
   preferredOrgName: string | null
-): Promise<MachineStats> {
-  const [health, orgs, claudeLimits] = await Promise.all([
-    getQuiboMachineHealthRpc(computer.target).catch(() => null),
-    listQuiboOrgsRpc(computer.target).catch(() => []),
-    getQuiboClaudeLimitsRpc(computer.target).catch(() => EMPTY_LIMITS)
-  ])
-  const chosenOrg =
+): string | null {
+  return (
     (preferredOrgName && orgs.find((o) => o.name === preferredOrgName)?.name) ??
     orgs.find((o) => o.name.toLowerCase().includes('learning heroes'))?.name ??
     orgs[0]?.name ??
     null
-  const snapshot = chosenOrg
-    ? await getQuiboOrgSnapshotRpc(computer.target, chosenOrg).catch(() => null)
-    : null
-  return { health, orgs, snapshot, claudeLimits }
-}
-
-function dropWorkItems(stats: MachineStats): MachineStats {
-  return {
-    ...stats,
-    orgs: stats.orgs.map(droppedOrg),
-    snapshot: stats.snapshot && droppedSnapshot(stats.snapshot)
-  }
+  )
 }
 
 export function useQuiboFleet(
@@ -63,43 +62,62 @@ export function useQuiboFleet(
   refreshFleet: () => Promise<void>
   refreshFleetComputer: (computerId: string) => Promise<void>
 } {
-  const [statsById, setStatsById] = useState<ReadonlyMap<string, MachineStats>>(new Map())
+  const [readings, setReadings] = useState<Readonly<Record<string, MachineReadings>>>({})
+  const preferredOrgRef = useRef(preferredOrgName)
+  useEffect(() => {
+    preferredOrgRef.current = preferredOrgName
+  }, [preferredOrgName])
 
   const requestCountRef = useRef(0)
   const shownRequestRef = useRef(new Map<string, number>())
 
-  // Why: a slow poll that started before an action must not bring the acted-on item back.
-  const readComputers = useCallback(
-    async (computers: readonly QuiboComputerOption[]) => {
+  const readComputer = useCallback(
+    async ({ id, target }: QuiboComputerOption): Promise<void> => {
+      const apply = (patch: Partial<MachineReadings>): void =>
+        setReadings((prev) => ({ ...prev, [id]: { ...(prev[id] ?? NO_READINGS), ...patch } }))
       const request = ++requestCountRef.current
-      const next = await Promise.all(
-        computers.map(
-          async (computer) =>
-            [computer.id, await fetchMachineStats(computer, preferredOrgName)] as const
-        )
-      )
-      const fresh = next.filter(([id]) => request > (shownRequestRef.current.get(id) ?? 0))
-      for (const [id] of fresh) {
-        shownRequestRef.current.set(id, request)
+      // Why: a slow poll that started before an action must not bring the acted-on item back.
+      const isNewest = (): boolean => request > (shownRequestRef.current.get(id) ?? 0)
+      const readOrgs = async (): Promise<void> => {
+        const orgs = await listQuiboOrgsRpc(target).catch(() => [])
+        if (isNewest()) {
+          apply({ orgs })
+        }
+        const orgName = pickFleetOrg(orgs, preferredOrgName)
+        const snapshot = orgName
+          ? await getQuiboOrgSnapshotRpc(target, orgName).catch(() => null)
+          : null
+        if (preferredOrgRef.current === preferredOrgName && isNewest()) {
+          shownRequestRef.current.set(id, request)
+          apply({ snapshot })
+        }
       }
-      setStatsById((prev) => new Map([...prev, ...fresh]))
+      await Promise.all([
+        getQuiboMachineHealthRpc(target)
+          .catch(() => null)
+          .then((health) => apply({ health, healthChecked: true })),
+        readOrgs(),
+        getQuiboClaudeLimitsRpc(target)
+          .catch(() => EMPTY_LIMITS)
+          .then((claudeLimits) => apply({ claudeLimits }))
+      ])
     },
     [preferredOrgName]
   )
 
-  const refreshFleet = useCallback(
-    () => readComputers(physicalComputers),
-    [readComputers, physicalComputers]
-  )
+  // Each reading lands on its own, so one slow computer never holds back the others.
+  const refreshFleet = useCallback(async () => {
+    await Promise.all(physicalComputers.map(readComputer))
+  }, [physicalComputers, readComputer])
 
   const refreshFleetComputer = useCallback(
     async (computerId: string) => {
       const computer = physicalComputers.find((c) => c.id === computerId)
       if (computer) {
-        await readComputers([computer])
+        await readComputer(computer)
       }
     },
-    [physicalComputers, readComputers]
+    [physicalComputers, readComputer]
   )
 
   // Why: forget the items too, so a reconnect does not show them again before fresh ones arrive.
@@ -108,12 +126,16 @@ export function useQuiboFleet(
     if (dropped.length === 0) {
       return
     }
-    setStatsById((prev) => {
-      const next = new Map(prev)
+    setReadings((prev) => {
+      const next = { ...prev }
       for (const { id } of dropped) {
-        const stats = prev.get(id)
-        if (stats) {
-          next.set(id, dropWorkItems(stats))
+        const reading = prev[id]
+        if (reading) {
+          next[id] = {
+            ...reading,
+            orgs: reading.orgs.map(dropOrgItems),
+            snapshot: reading.snapshot && dropSnapshotItems(reading.snapshot)
+          }
         }
       }
       return next
@@ -130,18 +152,18 @@ export function useQuiboFleet(
     return () => uninstall()
   }, [refreshFleet])
 
-  // Why: joined at render so connection changes show at once instead of waiting for slow stats.
-  const fleet = useMemo(
+  const fleet = useMemo<QuiboMachineOverview[]>(
     () =>
-      physicalComputers.flatMap((computer) => {
-        const stats = statsById.get(computer.id)
-        if (!stats) {
-          return []
-        }
-        const shown = computer.connection === 'connected' ? stats : dropWorkItems(stats)
-        return [{ computer, ...shown }]
+      physicalComputers.map((computer) => {
+        const { healthChecked, ...reading } = readings[computer.id] ?? NO_READINGS
+        const live = liveReadings(computer.connection, reading)
+        // A failed read while the computer is still connecting does not mean its engine is offline.
+        const pending =
+          computer.connection === 'connecting' ||
+          (computer.connection === 'connected' && !healthChecked)
+        return { computer, ...live, healthChecking: live.health === null && pending }
       }),
-    [physicalComputers, statsById]
+    [physicalComputers, readings]
   )
 
   return { fleet, refreshFleet, refreshFleetComputer }
@@ -151,7 +173,6 @@ export function buildAllMachinesOption(
   physicalComputers: readonly QuiboComputerOption[],
   t: Translate
 ): QuiboComputerOption {
-  const primary = physicalComputers.length > 1 ? physicalComputers[1] : physicalComputers[0]
   const anyOnline = physicalComputers.some((c) => c.online)
   const count = physicalComputers.length
   return {
@@ -161,7 +182,7 @@ export function buildAllMachinesOption(
       count,
       defaultValue_one: '{{count}} computer'
     }),
-    target: primary.target,
+    target: allMachinesTarget(physicalComputers),
     online: anyOnline,
     connection: anyOnline ? 'connected' : 'offline',
     transport: 'network',
@@ -181,8 +202,7 @@ export function mergeFleetOrgs(
   }
   for (const entry of fleet) {
     for (const org of entry.orgs) {
-      const known = byName.get(org.name)
-      if (!known || (!known.online && org.online)) {
+      if (!byName.has(org.name)) {
         byName.set(org.name, org)
       }
     }

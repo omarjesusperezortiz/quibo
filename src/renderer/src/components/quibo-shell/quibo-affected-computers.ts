@@ -1,5 +1,4 @@
-import type { QuiboOrgSnapshot, QuiboOrgSummary } from '../../../../shared/quibo/control-room-types'
-import type { QuiboComputerOption, QuiboMachineOverview } from './quibo-shell-types'
+import type { QuiboMachineOverview } from './quibo-shell-types'
 
 export type QuiboActedItem = {
   computerId: string
@@ -20,26 +19,4 @@ export function computersToRefresh(
       )
   )
   return [...new Set([computerId, ...holders.map(({ computer }) => computer.id)])]
-}
-
-export function isComputerConnected(
-  computerId: string,
-  physicalComputers: readonly QuiboComputerOption[]
-): boolean {
-  return physicalComputers.some((c) => c.id === computerId && c.connection === 'connected')
-}
-
-export function droppedSnapshot(snapshot: QuiboOrgSnapshot): QuiboOrgSnapshot {
-  return {
-    ...snapshot,
-    org: droppedOrg(snapshot.org),
-    online: false,
-    tickets: [],
-    approvals: [],
-    claims: []
-  }
-}
-
-export function droppedOrg(org: QuiboOrgSummary): QuiboOrgSummary {
-  return { ...org, online: false, needsYouCount: 0, openTasksCount: 0, runningAgentsCount: 0 }
 }
