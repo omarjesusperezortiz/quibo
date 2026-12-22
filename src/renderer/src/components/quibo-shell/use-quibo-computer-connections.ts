@@ -14,35 +14,30 @@ export function useQuiboComputerConnections(): ReadonlyMap<string, QuiboComputer
   // Why: select a primitive signature so unrelated host-status churn does not re-render the shell.
   const signature = useAppStoreKey('runtimeStatusByEnvironmentId', computerConnectionSignature)
   const [graceOver, setGraceOver] = useState<ReadonlySet<string>>(new Set())
-  const timersRef = useRef(new Map<string, ReturnType<typeof setTimeout>>())
+  const lostAtRef = useRef(new Map<string, number>())
 
   useEffect(() => {
-    const timers = timersRef.current
+    const lostAt = lostAtRef.current
     const connections = parseComputerConnectionSignature(signature)
-    for (const [id, timer] of timers) {
-      if (connections.get(id) !== 'reconnecting') {
-        clearTimeout(timer)
-        timers.delete(id)
-        setGraceOver((prev) => new Set([...prev].filter((other) => other !== id)))
+    const isLost = (id: string): boolean => connections.get(id) === 'reconnecting'
+    for (const id of lostAt.keys()) {
+      if (!isLost(id)) {
+        lostAt.delete(id)
       }
     }
-    for (const [id, connection] of connections) {
-      if (connection === 'reconnecting' && !timers.has(id)) {
-        timers.set(
-          id,
-          setTimeout(() => setGraceOver((prev) => new Set(prev).add(id)), RECONNECT_GRACE_MS)
-        )
-      }
-    }
+    setGraceOver((prev) => ([...prev].every(isLost) ? prev : new Set([...prev].filter(isLost))))
+    // Why: another computer's change restarts this effect, so each wait resumes from its own start.
+    const now = performance.now()
+    const timers = [...connections.keys()].filter(isLost).map((id) => {
+      const since = lostAt.get(id) ?? now
+      lostAt.set(id, since)
+      return setTimeout(
+        () => setGraceOver((prev) => (prev.has(id) ? prev : new Set(prev).add(id))),
+        Math.max(0, since + RECONNECT_GRACE_MS - now)
+      )
+    })
+    return () => timers.forEach(clearTimeout)
   }, [signature])
-
-  useEffect(() => {
-    const timers = timersRef.current
-    return () => {
-      timers.forEach(clearTimeout)
-      timers.clear()
-    }
-  }, [])
 
   return useMemo(() => {
     const byId = parseComputerConnectionSignature(signature)

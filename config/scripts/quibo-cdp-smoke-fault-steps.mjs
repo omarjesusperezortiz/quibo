@@ -141,6 +141,12 @@ const goTo = (section) => `document.querySelector('[data-testid="quibo-nav-${sec
 async function dropSecondMachine({ evaluate, waitUntilReady, timeoutMs }) {
   const url = await computerUrl(evaluate, 'smoke-mini')
   await evaluate(goTo('home'))
+  // The approve step reseeds the second computer; its approval is listed again only after a refresh.
+  await evaluate(
+    inPage(
+      `[...document.querySelectorAll('main button')].find((node) => textOf(node) === 'Refresh').click()`
+    )
+  )
   const notReady = await waitUntilReady(
     () =>
       evaluate(
