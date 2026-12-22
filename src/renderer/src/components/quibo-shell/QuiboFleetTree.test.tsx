@@ -102,7 +102,7 @@ describe('QuiboFleetTree', () => {
               status: 'running',
               reason: null,
               workflowName: 'build',
-              updatedAt: new Date().toISOString()
+              updatedAt: '2026-01-01T00:00:00.000Z'
             },
             {
               id: 't2',
@@ -113,7 +113,7 @@ describe('QuiboFleetTree', () => {
               status: 'cancelled',
               reason: null,
               workflowName: 'bugfix',
-              updatedAt: new Date().toISOString()
+              updatedAt: '2026-01-01T00:00:00.000Z'
             }
           ],
           approvals: [],
@@ -125,14 +125,14 @@ describe('QuiboFleetTree', () => {
               machineId: 'mini',
               machineName: 'Mac mini',
               role: 'ORCHESTRATOR',
-              claimedAt: new Date().toISOString(),
-              expiresAt: new Date().toISOString(),
+              claimedAt: '2026-01-01T00:00:00.000Z',
+              expiresAt: '2026-01-01T00:00:00.000Z',
               status: 'running'
             }
           ],
           machines: [],
           projects: [],
-          syncedAt: new Date().toISOString()
+          syncedAt: '2026-01-01T00:00:00.000Z'
         },
         otherOrgSnapshots: [],
         claudeLimits: EMPTY_LIMITS
