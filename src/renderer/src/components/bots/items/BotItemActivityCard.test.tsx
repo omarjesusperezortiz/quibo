@@ -27,7 +27,7 @@ it("shows Orca's own status move as a plain row, not an avatar card", () => {
       />
     </TooltipProvider>
   )
-  expect(screen.getByText('Quibo').parentElement?.textContent).toBe('Orca moved this to Waiting')
+  expect(screen.getByText('Quibo').parentElement?.textContent).toBe('Quibo moved this to Waiting')
   expect(container.querySelector('[data-item-activity-card]')).toBeNull()
 })
 
@@ -84,8 +84,8 @@ it('hides the sender header on Orca-authored comments while keeping person and a
   for (const orcaCard of [checkBackCard, statusNoteCard]) {
     expect(orcaCard?.querySelector('b')).toBeNull()
     expect(orcaCard?.querySelector('[aria-hidden]')).toBeNull()
-    expect(orcaCard?.textContent).not.toContain('Orca')
-    expect(orcaCard?.getAttribute('aria-label')).not.toContain('Orca')
+    expect(orcaCard?.textContent).not.toContain('Quibo')
+    expect(orcaCard?.getAttribute('aria-label')).not.toContain('Quibo')
     expect(orcaCard?.querySelector('time')).not.toBeNull()
   }
   expect(checkBackCard?.textContent).toContain(

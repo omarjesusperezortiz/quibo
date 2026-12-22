@@ -1,12 +1,13 @@
 # Branding
 
-Users see "Quibo", but Orca-owned files keep upstream's text, "Orca" included, so upstream changes merge without rename conflicts. Nothing rewrites source at build time. The Quibo name is added in three places.
+Users see "Quibo", but Orca-owned files keep upstream's text, "Orca" included, so upstream changes merge without rename conflicts. Nothing rewrites source at build time. The Quibo name is added in four places.
 
 | What users see                      | Where the name comes from                                                                                                                                 |
 | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | App name, window title, About, menu | `APP_NAME` in [`src/shared/quibo/branding.ts`](../../src/shared/quibo/branding.ts), and `productName` and `appId` in `config/electron-builder.config.cjs` |
 | Desktop UI text, in every language  | [`src/renderer/src/i18n/quibo/`](../../src/renderer/src/i18n/quibo), merged over Orca's `locales/` when a language loads                                  |
 | CLI help                            | `brandName` and `quiboCliCommand` in `branding.ts`, applied when help is printed                                                                          |
+| Orca's untranslated messages        | `brandDisplayText` in [`display-text.ts`](../../src/shared/quibo/display-text.ts), applied only where text is shown                                       |
 
 `appId`, `productName`, the data folder, Keychain names, `quibo://`, env vars and RPC names identify existing installs. Never change them.
 
@@ -17,6 +18,15 @@ Users see "Quibo", but Orca-owned files keep upstream's text, "Orca" included, s
 - An inline default may say "Orca" where the catalog says "Quibo"; the checks accept a difference in name only.
 - New upstream text that says "Orca" shows as "Orca" until the overlay has an entry for it.
 - The phone app has its own catalogs in `mobile/src/i18n`. They still hold Quibo's text directly.
+
+## Untranslated messages
+
+Many messages in `src/shared` (host errors, refusals, notices) are plain English with no catalog entry. `display-text.ts` lists the exact phrases that say "Orca" and swaps the name when the app shows them, so a path, project or bot called Orca is never renamed.
+
+- It runs in toasts, the shared IPC and host error readers, terminal notices, chat option descriptions, bot activity, and phone toasts and bot cards. Inline `translate` defaults go through `brandName`.
+- Never brand a message before it is shown: code compares the original text.
+- A component that shows `error.message` itself, without the shared readers, still shows "Orca". Use `extractIpcErrorMessage`, or wrap the text in `brandDisplayText`.
+- A test fails when upstream rewords a listed phrase.
 
 ## CLI
 
