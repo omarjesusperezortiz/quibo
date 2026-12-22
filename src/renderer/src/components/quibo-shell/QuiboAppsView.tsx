@@ -58,7 +58,7 @@ export function QuiboAppsView({
         </ul>
       ) : loading ? (
         <DelayedLoadingStatus
-          className="mt-5 text-sm"
+          className="mt-5"
           label={t('quibo.shell.apps.loading', 'Loading apps…')}
         />
       ) : unread.length === 0 ? (
@@ -113,29 +113,33 @@ function AppRow({
           })
   return (
     <Collapsible>
-      <CollapsibleTrigger className={`group ${ROW}`}>
-        {label}
-        <span className="shrink-0 text-xs text-muted-foreground">
-          {repoId
-            ? t('quibo.shell.apps.noWorkspaceShort', 'No open workspace')
-            : t('quibo.shell.apps.notAdded', 'Not added')}
-        </span>
-        <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
+      <CollapsibleTrigger asChild>
+        <button type="button" className={`group ${ROW}`}>
+          {label}
+          <span className="shrink-0 text-xs text-muted-foreground">
+            {repoId
+              ? t('quibo.shell.apps.noWorkspaceShort', 'No open workspace')
+              : t('quibo.shell.apps.notAdded', 'Not added')}
+          </span>
+          <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
+        </button>
       </CollapsibleTrigger>
-      <CollapsibleContent className="flex flex-wrap items-center justify-between gap-3 px-3.5 pt-1 pb-3 pl-10.5 text-xs text-muted-foreground">
-        <div className="min-w-0">
-          <p>{explanation}</p>
-          {app.location ? <p className="mt-0.5 font-mono break-all">{app.location}</p> : null}
+      <CollapsibleContent>
+        <div className="flex flex-wrap items-center justify-between gap-3 px-3.5 pt-1 pb-3 pl-10.5 text-xs text-muted-foreground">
+          <div className="min-w-0">
+            <p>{explanation}</p>
+            {app.location ? <p className="mt-0.5 font-mono break-all">{app.location}</p> : null}
+          </div>
+          {repoId ? (
+            <Button size="xs" variant="outline" onClick={() => onNewWorkspace(repoId)}>
+              {t('quibo.shell.apps.newWorkspace', 'New workspace')}
+            </Button>
+          ) : (
+            <Button size="xs" variant="outline" onClick={onAddRepository}>
+              {t('quibo.shell.apps.addRepository', 'Add repository')}
+            </Button>
+          )}
         </div>
-        {repoId ? (
-          <Button size="xs" variant="outline" onClick={() => onNewWorkspace(repoId)}>
-            {t('quibo.shell.apps.newWorkspace', 'New workspace')}
-          </Button>
-        ) : (
-          <Button size="xs" variant="outline" onClick={onAddRepository}>
-            {t('quibo.shell.apps.addRepository', 'Add repository')}
-          </Button>
-        )}
       </CollapsibleContent>
     </Collapsible>
   )
