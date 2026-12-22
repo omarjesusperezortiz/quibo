@@ -7,7 +7,7 @@ import {
   getQuiboOrgSnapshotRpc,
   listQuiboOrgsRpc
 } from './quibo-runtime-client'
-import type { QuiboOrgSummary } from '../../../../shared/quibo/control-room-types'
+import type { QuiboOrgSnapshot, QuiboOrgSummary } from '../../../../shared/quibo/control-room-types'
 import {
   ALL_MACHINES_ID,
   type QuiboClaudeLimits,
@@ -40,10 +40,21 @@ async function fetchMachineStats(
     orgs.find((o) => o.name.toLowerCase().includes('learning heroes'))?.name ??
     orgs[0]?.name ??
     null
-  const snapshot = chosenOrg
-    ? await getQuiboOrgSnapshotRpc(computer.target, chosenOrg).catch(() => null)
-    : null
-  return { health, orgs, snapshot, claudeLimits }
+  const loadSnapshot = (orgName: string): Promise<QuiboOrgSnapshot | null> =>
+    getQuiboOrgSnapshotRpc(computer.target, orgName).catch(() => null)
+  const [snapshot, ...others] = await Promise.all([
+    chosenOrg ? loadSnapshot(chosenOrg) : null,
+    ...orgs
+      .filter((org) => org.name !== chosenOrg && org.needsYouCount > 0)
+      .map((org) => loadSnapshot(org.name))
+  ])
+  return {
+    health,
+    orgs,
+    snapshot,
+    otherOrgSnapshots: others.filter((other) => other !== null),
+    claudeLimits
+  }
 }
 
 export function useQuiboFleet(

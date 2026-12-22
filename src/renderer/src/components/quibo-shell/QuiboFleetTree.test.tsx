@@ -34,6 +34,7 @@ describe('QuiboFleetTree', () => {
         health: null,
         orgs: [],
         snapshot: null,
+        otherOrgSnapshots: [],
         claudeLimits: EMPTY_LIMITS
       },
       {
@@ -133,6 +134,7 @@ describe('QuiboFleetTree', () => {
           projects: [],
           syncedAt: new Date().toISOString()
         },
+        otherOrgSnapshots: [],
         claudeLimits: EMPTY_LIMITS
       }
     ]

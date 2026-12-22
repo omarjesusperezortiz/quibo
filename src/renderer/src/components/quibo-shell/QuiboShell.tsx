@@ -316,6 +316,7 @@ export function QuiboShell({
             health={state.health}
             healthChecking={state.healthChecking}
             lastSyncedAt={state.lastSyncedAt}
+            needsYouCount={state.needsYouCount}
             runningSessionsCount={sessionTabs.length}
             openTasksCount={state.activeOrg?.openTasksCount ?? 0}
           />
