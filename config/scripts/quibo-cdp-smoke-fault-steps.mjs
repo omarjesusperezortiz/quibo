@@ -62,24 +62,31 @@ async function control(url, path) {
   }
 }
 
+async function reloadIntoAllMachines({ evaluate, waitUntilReady, reload, timeoutMs }) {
+  await evaluate('window.__smokeOldPage = true')
+  await reload()
+  const blocked = await waitUntilReady(
+    () =>
+      evaluate(`!window.__smokeOldPage && document.querySelector('[data-testid="quibo-computer-switcher"]') &&
+        window.__store?.getState().runtimeEnvironments?.length ? null : 'shell not back after a reload'`),
+    timeoutMs
+  )
+  if (blocked) {
+    return blocked
+  }
+  return (await evaluate(buildSelectComputerExpression(ALL_MACHINES_STEP))) === true
+    ? null
+    : 'All Machines not found'
+}
+
 async function slowSecondMachine({ evaluate, waitUntilReady, reload, timeoutMs }) {
   const url = await computerUrl(evaluate, 'smoke-mini')
   await control(url, '/hold-health')
   try {
     // Checking only shows before the first health reply, so the page has to start over.
-    await evaluate('window.__smokeOldPage = true')
-    await reload()
-    const blocked = await waitUntilReady(
-      () =>
-        evaluate(`!window.__smokeOldPage && document.querySelector('[data-testid="quibo-computer-switcher"]') &&
-          window.__store?.getState().runtimeEnvironments?.length ? null : 'shell not back after a reload'`),
-      timeoutMs
-    )
+    const blocked = await reloadIntoAllMachines({ evaluate, waitUntilReady, reload, timeoutMs })
     if (blocked) {
       return blocked
-    }
-    if ((await evaluate(buildSelectComputerExpression(ALL_MACHINES_STEP))) !== true) {
-      return 'All Machines not found'
     }
     const notChecking = await waitUntilReady(async () => {
       const { heldHealth } = await (await fetch(url)).json()
@@ -135,8 +142,13 @@ async function slowSecondMachine({ evaluate, waitUntilReady, reload, timeoutMs }
 
 const goTo = (section) => `document.querySelector('[data-testid="quibo-nav-${section}"]').click()`
 
-async function dropSecondMachine({ evaluate, waitUntilReady, timeoutMs }) {
+async function dropSecondMachine({ evaluate, waitUntilReady, reload, timeoutMs }) {
   const url = await computerUrl(evaluate, 'smoke-mini')
+  // Why: the approve step removed this approval at once; a hidden window polls slowly, so reload for the reseeded one.
+  const blocked = await reloadIntoAllMachines({ evaluate, waitUntilReady, reload, timeoutMs })
+  if (blocked) {
+    return blocked
+  }
   await evaluate(goTo('home'))
   const notReady = await waitUntilReady(
     () =>
@@ -224,7 +236,6 @@ export const DROP_STEPS = [
   { name: 'Dropped second machine', run: dropSecondMachine, ignoreErrors: UNREACHABLE },
   {
     name: 'Dropped items leave at once',
-    expectedFailure: 'Q-412 not merged: its items stay until the next failed poll',
     ignoreErrors: UNREACHABLE,
     run: async ({ evaluate }) =>
       (await evaluate(`window.__smokeWatch?.name`)) === 'drop'
@@ -233,7 +244,8 @@ export const DROP_STEPS = [
   },
   {
     name: 'Dropped card reads Engine offline',
-    expectedFailure: 'the app treats a lost link as reconnecting, so the card stays on Checking…',
+    expectedFailure:
+      'Q-420: the app treats a lost link as reconnecting, so the card stays on Checking…',
     ignoreErrors: UNREACHABLE,
     run: ({ evaluate }) =>
       evaluate(
