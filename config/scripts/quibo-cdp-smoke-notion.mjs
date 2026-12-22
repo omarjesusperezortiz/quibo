@@ -100,7 +100,7 @@ export const NOTION_STEPS = [
     name: 'Notion computer',
     kind: 'machine',
     label: 'smoke-mini',
-    subtitle: 'connected via network',
+    subtitle: '127.0.0.1',
     view: HOME_VIEW,
     // Notion's five tasks, not the engine's four tickets.
     lines: ['5 total', 'Source: Notion', 'Not started\n2', 'Done\n1']
