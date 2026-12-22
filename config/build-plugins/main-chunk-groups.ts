@@ -256,7 +256,7 @@ export function createMainChunkGrouping(): MainChunkGrouping {
           test: (id: string) => isMainLocaleCatalog(id) && basename(id, '.json') === locale
         })),
         ...MAIN_CHUNK_TIERS.map(({ name, priority }) => ({
-          name: name as string,
+          name,
           priority,
           test: (id: string) => chunkNameByModuleId.get(id) === name
         }))
