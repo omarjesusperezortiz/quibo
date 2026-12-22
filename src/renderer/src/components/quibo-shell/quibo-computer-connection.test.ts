@@ -10,7 +10,14 @@ import {
   settledComputerConnection
 } from './quibo-computer-connection'
 
-const ANSWER = { runtimeId: 'mini' } as RuntimeStatus
+const ANSWER: RuntimeStatus = {
+  runtimeId: 'mini',
+  rendererGraphEpoch: 0,
+  graphStatus: 'ready',
+  authoritativeWindowId: null,
+  liveTabCount: 0,
+  liveLeafCount: 0
+}
 
 function entry(
   snapshot: Pick<RuntimeHostStatusSnapshot, 'verification' | 'transport' | 'status'>

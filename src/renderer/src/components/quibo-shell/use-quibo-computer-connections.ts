@@ -26,18 +26,25 @@ export function useQuiboComputerConnections(): ReadonlyMap<string, QuiboComputer
       }
     }
     setGraceOver((prev) => ([...prev].every(isLost) ? prev : new Set([...prev].filter(isLost))))
-    // Why: another computer's change restarts this effect, so each wait resumes from its own start.
     const now = performance.now()
-    const timers = [...connections.keys()].filter(isLost).map((id) => {
-      const since = lostAt.get(id) ?? now
-      lostAt.set(id, since)
-      return setTimeout(
-        () => setGraceOver((prev) => (prev.has(id) ? prev : new Set(prev).add(id))),
-        Math.max(0, since + RECONNECT_GRACE_MS - now)
-      )
-    })
-    return () => timers.forEach(clearTimeout)
-  }, [signature])
+    for (const id of connections.keys()) {
+      if (isLost(id) && !lostAt.has(id)) {
+        lostAt.set(id, now)
+      }
+    }
+    const waiting = [...lostAt].filter(([id]) => !graceOver.has(id))
+    if (waiting.length === 0) {
+      return
+    }
+    // Why: any computer's change restarts this effect, so the wait counts from when the link was lost.
+    const since = Math.min(...waiting.map(([, at]) => at))
+    const due = waiting.filter(([, at]) => at === since).map(([id]) => id)
+    const timer = setTimeout(
+      () => setGraceOver((prev) => new Set([...prev, ...due])),
+      Math.max(0, since + RECONNECT_GRACE_MS - now)
+    )
+    return () => clearTimeout(timer)
+  }, [signature, graceOver])
 
   return useMemo(() => {
     const byId = parseComputerConnectionSignature(signature)
