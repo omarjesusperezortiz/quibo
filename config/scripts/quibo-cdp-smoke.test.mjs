@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   createErrorLog,
   describeCdpError,
-  listTargets,
-  parseSmokeArgs,
-  pickPageTarget
+  findMachineDataLeaks,
+  parseSmokeArgs
 } from './quibo-cdp-smoke.mjs'
+import { listTargets, pickPageTarget, waitForPageTarget } from './quibo-cdp-smoke-targets.mjs'
 
 describe('CDP target discovery', () => {
   it('picks the app page and skips devtools, workers and targets without a socket', () => {
@@ -29,6 +29,19 @@ describe('CDP target discovery', () => {
     )
     const notOk = () => Promise.resolve({ ok: false, status: 500 })
     await expect(listTargets(9229, notOk)).rejects.toThrow(/HTTP 500/)
+  })
+
+  it('waits through a closed port and an empty target list until the app page exists', async () => {
+    const page = { type: 'page', url: 'app://quibo', webSocketDebuggerUrl: 'ws://app' }
+    const answers = [null, [], [page]]
+    const coldStart = async () => {
+      const targets = answers.shift()
+      if (!targets) {
+        throw new Error('ECONNREFUSED')
+      }
+      return { ok: true, json: async () => targets }
+    }
+    await expect(waitForPageTarget(9229, 5000, coldStart)).resolves.toEqual(page)
   })
 })
 
@@ -62,9 +75,31 @@ describe('CDP error aggregation', () => {
   })
 })
 
+describe('real machine data guard', () => {
+  const machine = ['/Users/jane', 'Janes-Mac-mini.local', 'Jane’s Mac mini']
+
+  it('flags the home path, computer name and email addresses, and passes synthetic values', () => {
+    const name = ['this computer’s name or home path']
+    expect(findMachineDataLeaks('Folder /Users/jane/orca', machine)).toEqual(name)
+    expect(findMachineDataLeaks('JANE’S MAC MINI', machine)).toEqual(name)
+    expect(findMachineDataLeaks('Signed in as jane@corp.io', machine)).toEqual(['an email address'])
+    expect(findMachineDataLeaks('smoke-mac /Users/smoke/orca smoke@example.com', machine)).toEqual(
+      []
+    )
+  })
+})
+
 describe('smoke arguments', () => {
   it('defaults to port 9229 and rejects an out-of-range port', () => {
-    expect(parseSmokeArgs([])).toEqual({ port: 9229, outDir: undefined, settleMs: 800 })
+    expect(parseSmokeArgs([])).toEqual({
+      port: 9229,
+      outDir: undefined,
+      settleMs: 800,
+      appTimeoutMs: 240000,
+      readyTimeoutMs: 30000,
+      machines: 1,
+      notion: false
+    })
     expect(() => parseSmokeArgs(['--port', '70000'])).toThrow(/--port/)
   })
 })

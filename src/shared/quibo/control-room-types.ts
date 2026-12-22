@@ -1,0 +1,24 @@
+import type { z } from 'zod'
+import type {
+  QuiboActionResultSchema,
+  QuiboAgentClaimSchema,
+  QuiboApprovalItemSchema,
+  QuiboEngineTicketSchema,
+  QuiboMachineHealthSchema,
+  QuiboMachineSummarySchema,
+  QuiboOrgSnapshotSchema,
+  QuiboOrgSummarySchema,
+  QuiboProjectSummarySchema,
+  QuiboTopProcessSchema
+} from './control-room-schemas'
+
+export type QuiboOrgSummary = z.infer<typeof QuiboOrgSummarySchema>
+export type QuiboEngineTicket = z.infer<typeof QuiboEngineTicketSchema>
+export type QuiboApprovalItem = z.infer<typeof QuiboApprovalItemSchema>
+export type QuiboAgentClaim = z.infer<typeof QuiboAgentClaimSchema>
+export type QuiboMachineSummary = z.infer<typeof QuiboMachineSummarySchema>
+export type QuiboProjectSummary = z.infer<typeof QuiboProjectSummarySchema>
+export type QuiboOrgSnapshot = z.infer<typeof QuiboOrgSnapshotSchema>
+export type QuiboTopProcess = z.infer<typeof QuiboTopProcessSchema>
+export type QuiboMachineHealth = z.infer<typeof QuiboMachineHealthSchema>
+export type QuiboActionResult = z.infer<typeof QuiboActionResultSchema>

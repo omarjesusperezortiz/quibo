@@ -1,0 +1,252 @@
+import { z } from 'zod'
+import type {
+  QuiboActionResult,
+  QuiboMachineHealth,
+  QuiboOrgSnapshot,
+  QuiboOrgSummary
+} from '../../shared/quibo/control-room-types'
+import type { OrcaRuntimeService } from '../runtime/orca-runtime'
+import { EngineClientError, engineConnect, engineRpc } from './engine-http-client'
+import {
+  EngineApprovalsSchema,
+  EngineClaimsSchema,
+  EngineMachinesSchema,
+  EngineProjectsSchema,
+  EngineTicketsSchema
+} from './engine-records'
+import { buildMachineHealth, readNotionConnected } from './machine-health'
+import { needsYouMarker } from './needs-you-marker'
+import { listConfiguredOrgs, readOrgEngineToken, type ConfiguredQuiboOrg } from './org-registry'
+import { mapOnlineSnapshot, offlineSnapshot } from './snapshot-mapper'
+import { readOrgWorkerCap, totalWorkerCap } from './worker-cap'
+
+const NEEDS_HUMAN_STATUSES = new Set(['needs-approval', 'needs-owner'])
+const DONE_STATUSES = new Set(['done', 'cancelled'])
+
+function friendlyEngineError(error: unknown): string {
+  if (error instanceof EngineClientError) {
+    return error.message
+  }
+  return 'Could not reach this organisation engine right now. Make sure the engine service is running on the selected computer.'
+}
+
+async function probeOrgSummary(org: ConfiguredQuiboOrg): Promise<QuiboOrgSummary> {
+  const token = await readOrgEngineToken(org.engineTokenFile)
+  if (!token) {
+    return {
+      id: org.id,
+      name: org.name,
+      initials: org.initials,
+      engineUrl: org.engineUrl,
+      online: false,
+      needsYouCount: 0,
+      openTasksCount: 0,
+      runningAgentsCount: 0,
+      error: 'Connect this organisation engine in Settings to load live data.'
+    }
+  }
+  try {
+    const [tickets, approvals, claims] = await Promise.all([
+      engineRpc(org.engineUrl, token, 'tickets.list', EngineTicketsSchema, [], 3500),
+      engineRpc(org.engineUrl, token, 'approvals.list', EngineApprovalsSchema, [], 3500).catch(
+        () => []
+      ),
+      engineRpc(org.engineUrl, token, 'claims.list', EngineClaimsSchema, [], 3500).catch(() => [])
+    ])
+    const pendingApprovals = approvals.filter((a) => a.decision === 'pending')
+    const needsHumanTickets = tickets.filter((t) => NEEDS_HUMAN_STATUSES.has(t.status))
+    const openTasks = tickets.filter((t) => !DONE_STATUSES.has(t.status))
+    const runningTickets = tickets.filter((t) => t.status === 'running')
+    return {
+      id: org.id,
+      name: org.name,
+      initials: org.initials,
+      engineUrl: org.engineUrl,
+      online: true,
+      needsYouCount: Math.max(pendingApprovals.length, needsHumanTickets.length),
+      needsYouMarker: needsYouMarker(tickets, approvals),
+      openTasksCount: openTasks.length,
+      runningAgentsCount: Math.max(claims.length, runningTickets.length),
+      error: null
+    }
+  } catch (error) {
+    return {
+      id: org.id,
+      name: org.name,
+      initials: org.initials,
+      engineUrl: org.engineUrl,
+      online: false,
+      needsYouCount: 0,
+      openTasksCount: 0,
+      runningAgentsCount: 0,
+      error: friendlyEngineError(error)
+    }
+  }
+}
+
+export async function listQuiboOrgs(userDataPath?: string): Promise<QuiboOrgSummary[]> {
+  const orgs = await listConfiguredOrgs(userDataPath)
+  return Promise.all(orgs.map((org) => probeOrgSummary(org)))
+}
+
+async function resolveOrg(
+  orgName: string,
+  userDataPath?: string
+): Promise<ConfiguredQuiboOrg | null> {
+  const orgs = await listConfiguredOrgs(userDataPath)
+  return (
+    orgs.find(
+      (entry) =>
+        entry.name === orgName ||
+        entry.id === orgName ||
+        entry.name.toLowerCase() === orgName.toLowerCase()
+    ) ?? null
+  )
+}
+
+export async function getQuiboOrgSnapshot(
+  orgName: string,
+  runtime: OrcaRuntimeService,
+  userDataPath?: string
+): Promise<QuiboOrgSnapshot> {
+  const org = await resolveOrg(orgName, userDataPath)
+  const syncedAt = new Date().toISOString()
+  const notionConnected = await readNotionConnected(runtime)
+  if (!org) {
+    return offlineSnapshot(
+      {
+        id: orgName,
+        name: orgName,
+        initials: orgName.slice(0, 2).toUpperCase() || '?',
+        engineUrl: '',
+        online: false,
+        needsYouCount: 0,
+        openTasksCount: 0,
+        runningAgentsCount: 0,
+        error:
+          'Organisation not found on this computer. Pick another organisation or add one in Settings.'
+      },
+      notionConnected,
+      syncedAt
+    )
+  }
+  const token = await readOrgEngineToken(org.engineTokenFile)
+  if (!token) {
+    return offlineSnapshot(
+      {
+        id: org.id,
+        name: org.name,
+        initials: org.initials,
+        engineUrl: org.engineUrl,
+        online: false,
+        needsYouCount: 0,
+        openTasksCount: 0,
+        runningAgentsCount: 0,
+        error: 'Connect this organisation engine in Settings to load live data.'
+      },
+      notionConnected,
+      syncedAt
+    )
+  }
+  try {
+    const [connectInfo, rawTickets, rawApprovals, rawClaims, rawMachines, rawProjects] =
+      await Promise.all([
+        engineConnect(org.engineUrl, token),
+        engineRpc(org.engineUrl, token, 'tickets.list', EngineTicketsSchema),
+        engineRpc(org.engineUrl, token, 'approvals.list', EngineApprovalsSchema).catch(() => []),
+        engineRpc(org.engineUrl, token, 'claims.list', EngineClaimsSchema).catch(() => []),
+        engineRpc(org.engineUrl, token, 'machines.list', EngineMachinesSchema).catch(() => []),
+        engineRpc(org.engineUrl, token, 'members.projects', EngineProjectsSchema).catch(() => [])
+      ])
+    return mapOnlineSnapshot({
+      org,
+      actorKind: connectInfo.actor?.kind ?? null,
+      actorRole: connectInfo.actor?.role ?? null,
+      notionConnected,
+      rawTickets,
+      rawApprovals,
+      rawClaims,
+      rawMachines,
+      rawProjects,
+      syncedAt
+    })
+  } catch (error) {
+    return offlineSnapshot(
+      {
+        id: org.id,
+        name: org.name,
+        initials: org.initials,
+        engineUrl: org.engineUrl,
+        online: false,
+        needsYouCount: 0,
+        openTasksCount: 0,
+        runningAgentsCount: 0,
+        error: friendlyEngineError(error)
+      },
+      notionConnected,
+      syncedAt
+    )
+  }
+}
+
+export async function decideQuiboApproval(
+  args: { orgName: string; approvalId: string; decision: 'approved' | 'rejected'; note?: string },
+  userDataPath?: string
+): Promise<QuiboActionResult> {
+  const org = await resolveOrg(args.orgName, userDataPath)
+  if (!org) {
+    return { ok: false, error: 'Organisation not found on this computer.' }
+  }
+  const token = await readOrgEngineToken(org.engineTokenFile)
+  if (!token) {
+    return { ok: false, error: 'This organisation engine is not connected yet.' }
+  }
+  try {
+    await engineRpc(org.engineUrl, token, 'approvals.decide', z.unknown(), [
+      args.approvalId,
+      args.decision,
+      args.note ?? ''
+    ])
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, error: friendlyEngineError(error) }
+  }
+}
+
+export async function launchQuiboTicket(
+  args: { orgName: string; ticketId: string },
+  userDataPath?: string
+): Promise<QuiboActionResult> {
+  const org = await resolveOrg(args.orgName, userDataPath)
+  if (!org) {
+    return { ok: false, error: 'Organisation not found on this computer.' }
+  }
+  const token = await readOrgEngineToken(org.engineTokenFile)
+  if (!token) {
+    return { ok: false, error: 'This organisation engine is not connected yet.' }
+  }
+  try {
+    await engineRpc(org.engineUrl, token, 'dispatcher.launch', z.unknown(), [args.ticketId])
+    return { ok: true }
+  } catch (error) {
+    return { ok: false, error: friendlyEngineError(error) }
+  }
+}
+
+export async function getQuiboMachineHealth(
+  runtime: OrcaRuntimeService,
+  userDataPath?: string
+): Promise<QuiboMachineHealth> {
+  const configured = await listConfiguredOrgs(userDataPath).catch(() => [])
+  const orgs = await Promise.all(
+    configured.map(async (org) => {
+      const [summary, cap] = await Promise.all([probeOrgSummary(org), readOrgWorkerCap(org)])
+      return { summary, cap }
+    })
+  )
+  return buildMachineHealth(
+    runtime,
+    orgs.map((org) => org.summary),
+    totalWorkerCap(orgs)
+  )
+}

@@ -1,5 +1,9 @@
 import { translate } from '@/i18n/i18n'
-import { claudeAccountWorkersLine } from './claude-account-workers-line'
+import { displayEmail } from '@/lib/smoke-display'
+import {
+  ClaudeSystemDefaultCard,
+  claudeSystemDefaultView
+} from '../../../quibo-extensions/QuiboClaudeSystemDefault'
 import type { Translate } from '@/i18n/use-translate'
 import { selectClaudeProviderAccount } from '@/runtime/provider-accounts/observations/runtime-provider-account-selection'
 import {
@@ -14,7 +18,7 @@ import { AccountProvider, useAccountFilter } from '../account-provider'
 import { AccountRosterStatus } from '../account-roster-status'
 import { managedProviderSummary } from '../managed-provider-summary'
 import { renderClaudeAccountRow } from './accounts-pane-claude-account-row'
-import { AccountCard, AccountCardPlaceholder } from '../account-card'
+import { AccountCardPlaceholder } from '../account-card'
 import { getProviderAccountRuntime } from '../../../provider-accounts/provider-account-visibility'
 import { AccountUsageDetails, AccountUsageSummary } from '../account-card-usage'
 import { getClaudeAccountRuntimeLabel, joinAccountDetails } from '../scope/accounts-pane-runtime'
@@ -89,7 +93,7 @@ function ClaudeAccounts({
   const shownLaneBlocked = isRemoteAccountScope && accountRuntime.runtime === 'wsl'
   // System default belongs to the host home, never a WSL distro.
   const systemDefaultEmail =
-    accountRuntime.runtime === 'host' ? claudeAccounts.systemDefaultEmail : undefined
+    accountRuntime.runtime === 'host' ? displayEmail(claudeAccounts.systemDefaultEmail) : undefined
   const systemDefaultAuthWarning = summary.systemActive
     ? getClaudeSystemDefaultAuthWarning({
         runtime: accountRuntime.runtime,
@@ -108,12 +112,19 @@ function ClaudeAccounts({
       (account) => account.email.toLowerCase() === systemDefaultEmail.toLowerCase()
     )
   const systemLabel = t('auto.components.settings.AccountsPane.f2a265f8c7', 'System default')
-  const showSystem = match(systemLabel, systemDefaultEmail)
+  const systemDefault = claudeSystemDefaultView({
+    email: systemDefaultEmail,
+    active: summary.systemActive,
+    needsSignIn: systemClaudeNeedsSignIn,
+    savedAccounts: visibleClaudeAccounts,
+    savedCount: summary.count
+  })
+  const showSystem = !systemDefault.hidden && match(systemLabel, systemDefaultEmail)
   return (
     <AccountProvider
       id="accounts-claude"
       name={name}
-      count={summary.count}
+      count={systemDefault.count}
       current={summary.current}
       limits={systemClaudeNeedsSignIn ? null : summary.limits}
       matches={showSystem}
@@ -171,7 +182,8 @@ function ClaudeAccounts({
               }
             />
             {showSystem && (
-              <AccountCard
+              <ClaudeSystemDefaultCard
+                workers={model.claudeAccountWorkers?.get(null)}
                 label={joinAccountDetails([
                   'Claude',
                   systemLabel,
@@ -201,38 +213,35 @@ function ClaudeAccounts({
                   t('auto.components.settings.AccountsPane.93c47b333a', 'Needs sign-in')
                 }
                 detail={
-                  <>
-                    <span className="truncate">
-                      {shownLaneBlocked
+                  <span className="truncate">
+                    {shownLaneBlocked
+                      ? t(
+                          'accounts.selection.claudeWslLanesNotReset',
+                          "WSL Claude accounts can't be reset from here yet."
+                        )
+                      : skipsWslLanes
                         ? t(
-                            'accounts.selection.claudeWslLanesNotReset',
-                            "WSL Claude accounts can't be reset from here yet."
+                            'accounts.selection.claudeSwitchesHostOnly',
+                            'Switches the host only. WSL keeps its current Claude account.'
                           )
-                        : skipsWslLanes
-                          ? t(
-                              'accounts.selection.claudeSwitchesHostOnly',
-                              'Switches the host only. WSL keeps its current Claude account.'
-                            )
-                          : systemClaudeNeedsSignIn
-                            ? systemDefaultAuthWarning === 'missing'
-                              ? t(
-                                  'accounts.claude.systemDefaultMissingSignIn',
-                                  'No Claude sign-in was found for {{value0}}.',
-                                  { value0: accountRuntimeSentenceLabel }
-                                )
-                              : t(
-                                  'accounts.claude.systemDefaultExpiredSignIn',
-                                  'The Claude login for {{value0}} needs a fresh sign-in.',
-                                  { value0: accountRuntimeSentenceLabel }
-                                )
-                            : t(
-                                'auto.components.settings.AccountsPane.e05d0ff737',
-                                'Use the Claude login on {{value0}}.',
+                        : systemClaudeNeedsSignIn
+                          ? systemDefaultAuthWarning === 'missing'
+                            ? t(
+                                'accounts.claude.systemDefaultMissingSignIn',
+                                'No Claude sign-in was found for {{value0}}.',
                                 { value0: accountRuntimeSentenceLabel }
-                              )}
-                    </span>
-                    {claudeAccountWorkersLine(model.claudeAccountWorkers?.get(null), t)}
-                  </>
+                              )
+                            : t(
+                                'accounts.claude.systemDefaultExpiredSignIn',
+                                'The Claude login for {{value0}} needs a fresh sign-in.',
+                                { value0: accountRuntimeSentenceLabel }
+                              )
+                          : t(
+                              'auto.components.settings.AccountsPane.e05d0ff737',
+                              'Use the Claude login on {{value0}}.',
+                              { value0: accountRuntimeSentenceLabel }
+                            )}
+                  </span>
                 }
                 onSelect={() =>
                   void runClaudeAccountAction('select:system', () =>

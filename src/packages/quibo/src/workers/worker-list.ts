@@ -1,4 +1,5 @@
 import type { HostAdapter, HostAgent, HostAgentStatus } from '../bridge/host-contract'
+import { placeWorker, type WorkerOrg } from './worker-org'
 
 export const MAX_WORKERS = 10
 
@@ -27,9 +28,15 @@ export type Worker = {
 
 export type WorkerList = {
   groups: Record<WorkerStatus, Worker[]>
-  /** Every worker on the host, including those over the cap. */
+  /** Every listed worker, including those not shown. */
   total: number
+  /** Workers whose agent is working: what the cap counts. */
+  working: number
+  /** Idle or done workers, counted apart from the cap. */
+  idle: number
   hidden: number
+  /** Workers whose org cannot be told; in no other count. */
+  unassigned: Worker[]
 }
 
 const STATUS_BY_HOST_STATUS: Record<HostAgentStatus, WorkerStatus> = {
@@ -78,47 +85,63 @@ export function parseWorkerName(
 }
 
 export type WorkerListOptions = {
-  /** The list cap; defaults to `MAX_WORKERS`. */
+  /** The cap: idle workers past it are not shown; working ones always are. Defaults to `MAX_WORKERS`. */
   max?: number
   /** Slugs of the active org's Engine tickets; Engine agents of other tickets are left out. */
   engineTickets?: ReadonlySet<string>
+  /** The active org; when given, seat-named workers of other orgs are left out. */
+  org?: WorkerOrg
 }
+
+type ListScope = Pick<WorkerListOptions, 'engineTickets' | 'org'>
 
 function roleOf(
-  name: string,
-  engineTickets: ReadonlySet<string>
-): { role: WorkerRole; ticketId: string | null } | null {
-  const engine = parseEngineWorkspace(name)
-  if (engine) {
-    return engineTickets.has(engine.slug) ? { role: 'engine', ticketId: engine.ticketId } : null
-  }
-  return parseWorkerName(name)
-}
-
-/** Seat-named workers, plus Engine agents of the given tickets. */
-export function isListedWorker(
   agent: HostAgent,
-  engineTickets: ReadonlySet<string> = new Set()
-): boolean {
-  return Boolean(agent.name && roleOf(agent.name, engineTickets))
+  scope: ListScope
+): { role: WorkerRole; ticketId: string | null; assigned: boolean } | null {
+  if (!agent.name) {
+    return null
+  }
+  const engine = parseEngineWorkspace(agent.name)
+  if (engine) {
+    return scope.engineTickets?.has(engine.slug)
+      ? { role: 'engine', ticketId: engine.ticketId, assigned: true }
+      : null
+  }
+  const parsed = parseWorkerName(agent.name)
+  if (!parsed) {
+    return null
+  }
+  const placement = scope.org ? placeWorker(agent, parsed.ticketId, scope.org) : 'org'
+  return placement === 'other' ? null : { ...parsed, assigned: placement === 'org' }
 }
 
-function toWorker(agent: HostAgent, engineTickets: ReadonlySet<string>): Worker | null {
-  const parsed = agent.name ? roleOf(agent.name, engineTickets) : null
+/** Seat-named workers of the org or of an unknown one, plus Engine agents of the given tickets. */
+export function isListedWorker(agent: HostAgent, scope: ListScope = {}): boolean {
+  return roleOf(agent, scope) !== null
+}
+
+function toWorker(
+  agent: HostAgent,
+  scope: ListScope
+): { worker: Worker; assigned: boolean } | null {
+  const parsed = roleOf(agent, scope)
   if (!agent.name || !parsed) {
     return null
   }
-  return {
+  const { assigned, ...role } = parsed
+  const worker: Worker = {
     paneId: agent.paneId,
     seatId: agent.seatId,
     name: agent.name,
-    ...parsed,
+    ...role,
     runtime: agent.kind,
     provider: PROVIDER_BY_RUNTIME.get(agent.kind ?? '') ?? null,
     model: null,
     status: agent.alive ? STATUS_BY_HOST_STATUS[agent.status] : 'error',
     cwd: agent.cwd
   }
+  return { worker, assigned }
 }
 
 export function buildWorkerList(
@@ -126,20 +149,30 @@ export function buildWorkerList(
   options: WorkerListOptions = {}
 ): WorkerList {
   const max = options.max ?? MAX_WORKERS
-  const engineTickets = options.engineTickets ?? new Set<string>()
-  const workers = agents
-    .map((agent) => toWorker(agent, engineTickets))
-    .filter((worker) => worker !== null)
+  const listed = agents
+    .map((agent) => toWorker(agent, options))
+    .filter((entry) => entry !== null)
     .sort(
-      (a, b) =>
+      ({ worker: a }, { worker: b }) =>
         WORKER_STATUSES.indexOf(a.status) - WORKER_STATUSES.indexOf(b.status) ||
         a.name.localeCompare(b.name)
     )
+  const workers = listed.filter((entry) => entry.assigned).map((entry) => entry.worker)
+  const working = workers.filter((worker) => worker.status === 'running').length
+  // Why: an over-cap state must show which agents are working, so only idle ones are hidden.
+  const shown = Math.max(max, working)
   const groups: WorkerList['groups'] = { running: [], waiting: [], error: [], idle: [] }
-  for (const worker of workers.slice(0, max)) {
+  for (const worker of workers.slice(0, shown)) {
     groups[worker.status].push(worker)
   }
-  return { groups, total: workers.length, hidden: Math.max(0, workers.length - max) }
+  return {
+    groups,
+    total: workers.length,
+    working,
+    idle: workers.filter((worker) => worker.status === 'idle').length,
+    hidden: Math.max(0, workers.length - shown),
+    unassigned: listed.filter((entry) => !entry.assigned).map((entry) => entry.worker)
+  }
 }
 
 export type WorkerListWatch = {

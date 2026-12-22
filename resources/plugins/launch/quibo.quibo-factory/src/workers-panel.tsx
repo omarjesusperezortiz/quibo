@@ -14,25 +14,19 @@ import {
   Text
 } from 'orca'
 import { SessionFilterBar, useSessionMatcher } from './session-filter'
+import { WorkerCap } from './worker-cap'
 import { AuditLog, WorkerControls } from './worker-controls'
+import { groupWorkers, toneOf } from './worker-groups'
 import type {
   Architect,
   ContextRow,
   IdleWorker,
   StaleSession,
   Worker,
-  Workers,
-  WorkerStatus
+  Workers
 } from './workers-protocol'
 
 const POLL_MS = 2000
-
-const GROUPS = [
-  { status: 'running', title: 'Running', tone: 'success' },
-  { status: 'waiting', title: 'Waiting', tone: 'warning' },
-  { status: 'error', title: 'Error', tone: 'danger' },
-  { status: 'idle', title: 'Idle', tone: 'neutral' }
-] as const satisfies readonly { status: WorkerStatus; title: string; tone: string }[]
 
 const workers = atom<Workers | null>(null)
 const here = atom<string | null>(null)
@@ -52,6 +46,7 @@ async function load(): Promise<void> {
     set(workers, {
       list: null,
       max: 0,
+      capSource: { kind: 'default' },
       architect: null,
       context: {},
       idle: [],
@@ -178,7 +173,7 @@ function WorkerRow({
   paused
 }: {
   worker: Worker
-  tone: (typeof GROUPS)[number]['tone']
+  tone: ReturnType<typeof toneOf>
   context: ContextRow | undefined
   idleMs: number | undefined
   target: ContextRow['target'] | undefined
@@ -365,18 +360,15 @@ export default function Panel() {
   const showArchitect = architect
     ? matches(architect.agent?.name ?? '', 'architect', null)
     : false
-  const groups = list
-    ? GROUPS.map((group) => ({
-        ...group,
-        workers: list.groups[group.status].filter((w) => matches(w.name, w.role, w.ticketId))
-      })).filter((group) => group.workers.length > 0)
-    : []
+  const groups = list ? groupWorkers(list, (w) => matches(w.name, w.role, w.ticketId)) : []
+  const listed = list ? list.total + list.unassigned.length : null
   return (
     <Stack gap="md">
-      <Row justify="between">
+      {list ? (
+        <WorkerCap list={list} max={current!.max} capSource={current!.capSource} />
+      ) : (
         <Heading>Workers</Heading>
-        {list ? <Badge>{`${list.total}/${current!.max}`}</Badge> : null}
-      </Row>
+      )}
       {current ? <CompactBanner context={current.context} /> : null}
       {current ? <IdleActions idle={current.idle} /> : null}
       {current ? <StaleSessions stale={current.stale} /> : null}
@@ -384,21 +376,24 @@ export default function Panel() {
       {architect && showArchitect ? (
         <ArchitectCard
           architect={architect}
-          active={list ? `${list.total}/${current!.max}` : 'Unknown'}
+          active={list ? `${list.working}/${current!.max}` : 'Unknown'}
           context={current!.context[architect.paneId ?? '']}
         />
       ) : null}
       {current === null ? <Text muted>Loading workers</Text> : null}
       {current?.error ? <Text muted>{current.error}</Text> : null}
-      {list?.total === 0 ? <Text muted>No active workers</Text> : null}
+      {listed === 0 ? <Text muted>No workers</Text> : null}
       {groups.map((group) => (
         <Stack key={group.status} gap="sm">
           <Text weight="semibold">{`${group.title} (${group.workers.length})`}</Text>
+          {group.status === 'unassigned' ? (
+            <Text muted size="sm">Organisation unknown; not counted against the cap</Text>
+          ) : null}
           {group.workers.map((worker) => (
             <WorkerRow
               key={worker.paneId}
               worker={worker}
-              tone={group.tone}
+              tone={toneOf(worker)}
               context={current!.context[worker.paneId]}
               idleMs={current!.idle.find((w) => w.target.paneId === worker.paneId)?.idleMs}
               target={current!.targets[worker.paneId]}
@@ -407,7 +402,7 @@ export default function Panel() {
           ))}
         </Stack>
       ))}
-      {list && list.total > 0 && groups.length === 0 && !showArchitect ? (
+      {listed && groups.length === 0 && !showArchitect ? (
         <Text muted>No matching sessions</Text>
       ) : null}
       {list?.hidden ? <Text muted>{`${list.hidden} more not shown`}</Text> : null}

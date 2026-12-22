@@ -51,6 +51,9 @@ export type AuditEntry = {
   error: string | null
 }
 
+/** An engine machine's dispatcher cap wins over the org's `maxConcurrent` setting. */
+export type CapSource = { kind: 'engine'; machine: string } | { kind: 'org' } | { kind: 'default' }
+
 export type Workers = {
   /** Action targets by pane id. */
   targets: Record<string, IdleTarget>
@@ -59,8 +62,20 @@ export type Workers = {
   paused: string[]
   /** Newest first. */
   audit: AuditEntry[]
-  list: { groups: Record<WorkerStatus, Worker[]>; total: number; hidden: number } | null
+  list: {
+    groups: Record<WorkerStatus, Worker[]>
+    total: number
+    /** Working agents: what the cap counts. */
+    working: number
+    /** Idle or done agents, outside the cap. */
+    idle: number
+    hidden: number
+    /** Workers whose organisation cannot be told; in no other count. */
+    unassigned: Worker[]
+  } | null
+  /** The cap working agents count against; `capSource` says where it came from. */
   max: number
+  capSource: CapSource
   architect: Architect | null
   context: Record<string, ContextRow>
   /** Workers idle past the threshold, including any over the list cap. */
