@@ -57,6 +57,8 @@ export function useQuiboSettingsWindow(
   const [orgPage, setOrgPage] = useState<QuiboOrgPageId | null>(null)
   const [appVisited, setAppVisited] = useState(false)
   const openerRef = useRef<HTMLElement | null>(null)
+  /** Later computer changes must not move the page the person is on. */
+  const hostChosenRef = useRef(false)
 
   // A link to a settings page wins over the organisation page on screen.
   if (open && orgPage !== null && (hasNavTarget || !hasOrganisation)) {
@@ -67,17 +69,21 @@ export function useQuiboSettingsWindow(
   }
 
   useLayoutEffect(() => {
-    if (open) {
-      openerRef.current ??= findOpener()
+    if (open && !openerRef.current) {
+      openerRef.current = findOpener()
     }
   }, [open])
   // Settings opened by Orca's shortcut names no page; keep it on the selected computer.
   useLayoutEffect(() => {
-    if (open && appVisited && !useAppStore.getState().settingsNavigationTarget) {
+    if (!open || !appVisited) {
+      hostChosenRef.current = false
+      return
+    }
+    if (!hostChosenRef.current && !useAppStore.getState().settingsNavigationTarget) {
       appStoreActions.openSettingsTarget({ pane: 'general', repoId: null, hostScope: target })
     }
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- only as Settings mounts, not when the computer changes
-  }, [open, appVisited])
+    hostChosenRef.current = true
+  }, [open, appVisited, target])
 
   const openSettings = useCallback<QuiboOpenSettings>(
     (pane = 'general') => {

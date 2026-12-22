@@ -49,7 +49,7 @@ export function QuiboSignOutDialog({
         size="confirm"
         initialFocus="cancel"
         busy={busy}
-        className="dark text-foreground"
+        className="dark"
         style={QUIBO_SHELL_THEME_VARS as React.CSSProperties}
         data-testid="quibo-sign-out-dialog"
         onCloseAutoFocus={(event) => {

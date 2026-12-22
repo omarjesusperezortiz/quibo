@@ -235,6 +235,16 @@ export function QuiboOrgBudgetsPage({
   )
 }
 
+/** A workflow may use one step name twice. */
+function withStepKeys<Step extends { name: string }>(steps: Step[]): { step: Step; key: string }[] {
+  const uses = new Map<string, number>()
+  return steps.map((step) => {
+    const use = (uses.get(step.name) ?? 0) + 1
+    uses.set(step.name, use)
+    return { step, key: `${step.name} ${use}` }
+  })
+}
+
 export function QuiboOrgWorkflowsPage({
   workflows
 }: {
@@ -258,8 +268,8 @@ export function QuiboOrgWorkflowsPage({
                 ) : null}
               </div>
               <ol className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                {steps.map((step, index) => (
-                  <li key={`${index} ${step.name}`} className="flex items-center gap-1.5">
+                {withStepKeys(steps).map(({ step, key }, index) => (
+                  <li key={key} className="flex items-center gap-1.5">
                     {index > 0 ? <ArrowRight aria-hidden className="size-3 shrink-0" /> : null}
                     <span>
                       {step.name}

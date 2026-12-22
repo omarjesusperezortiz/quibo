@@ -31,16 +31,13 @@ export function QuiboOrgPageRow({
 }
 
 function actorLabel(kind: string | null, t: Translate): string | null {
-  switch (kind) {
-    case 'person':
-      return t('quibo.shell.orgPages.actorPerson', 'A person')
-    case 'machine':
-      return t('quibo.shell.orgPages.actorMachine', 'A computer')
-    case 'engine':
-      return t('quibo.shell.orgPages.actorEngine', 'The engine itself')
-    default:
-      return kind
+  if (kind === 'person') {
+    return t('quibo.shell.orgPages.actorPerson', 'A person')
   }
+  if (kind === 'machine') {
+    return t('quibo.shell.orgPages.actorMachine', 'A computer')
+  }
+  return kind === 'engine' ? t('quibo.shell.orgPages.actorEngine', 'The engine itself') : kind
 }
 
 export type QuiboOrgOverviewPageProps = {
