@@ -2,7 +2,7 @@
 
 Rule: **Quibo decides, Orca executes.** New Quibo code lives in Quibo-owned paths and reaches Orca through thin hooks.
 
-Orca's files are **not** unmodified on `main`: they carry the hooks, the Orca→Quibo name in many files, and older product edits. [Section 9](#9-the-wrapper-boundary-on-main) describes the real boundary and the rules. The other sections describe the target design, not necessarily what `main` does today.
+Orca's files are **not** unmodified on `main`: they carry the hooks, the Orca→Quibo name in some files, and older product edits. [Section 9](#9-the-wrapper-boundary-on-main) describes the real boundary and the rules. The other sections describe the target design, not necessarily what `main` does today.
 
 ## 1. Where things live (per-org Orca profiles)
 
@@ -172,7 +172,7 @@ A hook is a few lines in an Orca file that import or register Quibo code. [`conf
 - **Plugin:** ships the factory plugin enabled, with a fixed capability list.
 - **Package manifests:** `package.json` and `pnpm-lock.yaml`.
 
-The allowlist does not name every hook. 121 changed Orca files import Quibo code and 114 of them are not on it, many for branding. Changing one of those needs the `orca-core-touch-ok` label.
+The allowlist does not name every hook. More than 150 changed Orca files import Quibo code and almost none of them are on it; many do so for branding. Changing one of those needs the `orca-core-touch-ok` label.
 
 ### Branding
 
@@ -180,10 +180,10 @@ Orca files keep upstream's text, and the Quibo name is added when text is shown.
 
 ### Known leftovers
 
-`main` still changes 1401 upstream files and deletes 3.
+`main` still changes 584 upstream files and deletes 3.
 
-- **Name only.** 954 differ only by the Orca→Quibo name, 896 of them in `src/renderer/`.
-- **Other edits.** The other 447 hold the hooks, build config and product changes. Some keep Quibo logic inline, so they are not thin hooks.
+- **Name only.** 105 differ only by the Orca→Quibo name, 54 of them in `src/renderer/`; many of those are tests that expect branded output.
+- **Other edits.** The other 479 hold the hooks, build config and product changes. Some keep Quibo logic inline, so they are not thin hooks.
 - **Workflows.** Every upstream workflow file matches upstream, except two that are deleted here: `ci-typecheck-cache.yml` and `ci-cache-warmup-unit-transforms.yml`. New workflow files start enabled, and both would run on pushes to `main`. Upstream's other workflows are disabled in the repo's Actions settings, except `claude-keychain.yml`.
 
 ### Rules
