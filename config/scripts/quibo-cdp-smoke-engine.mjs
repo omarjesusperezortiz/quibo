@@ -86,9 +86,6 @@ export function buildSmokeEngineData(now = Date.now()) {
     'members.list': [
       { id: 'u1', name: 'Ada Sample', role: 'owner' },
       { id: 'u2', name: 'build-box-1', role: 'worker' }
-    ],
-    'workflows.list': [
-      { name: 'build', steps: [{ name: 'implement' }, { name: 'ship', kind: 'person' }] }
     ]
   }
 }
