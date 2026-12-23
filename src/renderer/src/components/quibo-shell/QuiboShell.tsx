@@ -170,7 +170,12 @@ export function QuiboShell({
   const notionConnected = orgNotion.organisationId
     ? Boolean(orgNotion.status?.connected)
     : Boolean(state.snapshot?.notionConnected)
-  const sprintCounts = useNotionSprintCounts(state.target, orgNotion, state.lastSyncedAt)
+  const sprintCounts = useNotionSprintCounts(
+    state.target,
+    orgNotion,
+    state.lastSyncedAt,
+    state.snapshot?.tickets
+  )
 
   const { attention, factoryRequest, needsYouRequest, openFactory, openItem } = useQuiboAttention(
     state,
