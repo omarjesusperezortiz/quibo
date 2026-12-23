@@ -390,7 +390,7 @@ export function QuiboShell({
         }
         healthChecking={state.healthChecking}
         claudeLimits={state.claudeLimits}
-        claudeComputerName={state.targetComputer.label}
+        claudeComputerName={state.targetComputerName}
         runningAgentsCount={runningAgentsCount}
         waitingAgentsCount={waitingAgentsCount}
         onNavigate={state.setSection}

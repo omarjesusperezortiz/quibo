@@ -4381,7 +4381,9 @@
         "noAutomationsOrg": "No scheduled automations for {{organisation}}.",
         "noAutomationsAny": "No scheduled automations yet.",
         "attentionLoading": "Reading what is waiting for you…",
-        "attentionUnread": "Could not read what is waiting for you."
+        "attentionUnread": "Could not read what is waiting for you.",
+        "agentsUnread": "Could not read the agents.",
+        "agentsLoading": "Reading agents…"
       },
       "computers": {
         "local": "Local",

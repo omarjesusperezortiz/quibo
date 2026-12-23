@@ -14,8 +14,11 @@ import type {
 } from './quibo-shell-types'
 import type { QuiboOrgAutomations } from './use-quibo-org-automations'
 
+const UNKNOWN = '–'
+
 export function ControlRoomBottomCards({
   sprintCounts,
+  tasksRead,
   automations,
   health,
   healthChecking,
@@ -28,6 +31,8 @@ export function ControlRoomBottomCards({
   onNavigate
 }: {
   sprintCounts: QuiboSprintCounts
+  /** False when the organisation's tickets are not known, so no count is shown. */
+  tasksRead: boolean
   automations: QuiboOrgAutomations
   health: QuiboMachineHealth | null
   healthChecking?: boolean
@@ -50,6 +55,8 @@ export function ControlRoomBottomCards({
   const pct = (n: number): string =>
     totalTasks > 0 ? `${Math.round((n / totalTasks) * 100)}%` : '0%'
 
+  const count = (n: number): React.ReactNode => (tasksRead ? n : UNKNOWN)
+
   const showFleetHealthGrid = (fleet?.length ?? 0) > 1
 
   return (
@@ -67,7 +74,9 @@ export function ControlRoomBottomCards({
               <CheckSquare className="size-3.5 text-[#a1a1aa]" />
               <span>{t('quibo.shell.home.sprintTasks', 'Sprint tasks')}</span>
               <span className="rounded-full border border-[#232327] bg-[#1c1c20] px-2 py-0.5 font-mono text-[11px] font-normal text-[#a1a1aa]">
-                {t('quibo.shell.home.totalTasks', '{{count}} total', { count: totalTasks })}
+                {tasksRead
+                  ? t('quibo.shell.home.totalTasks', '{{count}} total', { count: totalTasks })
+                  : UNKNOWN}
               </span>
             </div>
             <button
@@ -92,28 +101,28 @@ export function ControlRoomBottomCards({
                 <span className="size-1.5 rounded-full bg-[#fbbf24]" />
                 {t('quibo.shell.home.inProgress', 'In progress')}
               </span>
-              <span className="font-mono text-[12px] text-[#ececef]">{inProgressCount}</span>
+              <span className="font-mono text-[12px] text-[#ececef]">{count(inProgressCount)}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-2 text-[#a1a1aa]">
                 <span className="size-1.5 rounded-full bg-[#60a5fa]" />
                 {t('quibo.shell.home.needsReview', 'Needs review')}
               </span>
-              <span className="font-mono text-[12px] text-[#ececef]">{reviewCount}</span>
+              <span className="font-mono text-[12px] text-[#ececef]">{count(reviewCount)}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-2 text-[#a1a1aa]">
                 <span className="size-1.5 rounded-full bg-[#6e6e77]" />
                 {t('quibo.shell.home.notStarted', 'Not started')}
               </span>
-              <span className="font-mono text-[12px] text-[#ececef]">{notStartedCount}</span>
+              <span className="font-mono text-[12px] text-[#ececef]">{count(notStartedCount)}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-2 text-[#a1a1aa]">
                 <span className="size-1.5 rounded-full bg-[#34d399]" />
                 {t('quibo.shell.home.done', 'Done')}
               </span>
-              <span className="font-mono text-[12px] text-[#ececef]">{doneCount}</span>
+              <span className="font-mono text-[12px] text-[#ececef]">{count(doneCount)}</span>
             </div>
           </div>
 
@@ -126,7 +135,9 @@ export function ControlRoomBottomCards({
                 : t('quibo.shell.home.sourceEngine', 'Source: Quibo Engine')}
             </span>
             <span>
-              {t('quibo.shell.home.openTasks', '{{count}} open', { count: sprintCounts.open })}
+              {tasksRead
+                ? t('quibo.shell.home.openTasks', '{{count}} open', { count: sprintCounts.open })
+                : null}
             </span>
           </div>
         </section>

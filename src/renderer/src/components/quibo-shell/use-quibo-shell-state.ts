@@ -10,6 +10,7 @@ import { LOCAL_ID, pickDefaultOrg, readFleetView, startComputerId } from './quib
 import { hasConfirmedNoOrganisation } from './quibo-no-organisation'
 import { getQuiboOrgSnapshotRpc, listQuiboOrgsRpc } from './quibo-runtime-client'
 import { ALL_MACHINES_ID, type QuiboComputerOption, type QuiboSectionId } from './quibo-shell-types'
+import { formatComputerName } from './QuiboTopBar'
 import { buildAllMachinesOption, useQuiboFleet } from './use-quibo-fleet'
 import { useQuiboPhysicalComputers } from './use-quibo-physical-computers'
 import { useQuiboItemRefresh } from './use-quibo-item-refresh'
@@ -268,7 +269,9 @@ export function useQuiboShellState() {
     fleet,
     claudeLimits: targetEntry?.claudeLimits ?? UNKNOWN_CLAUDE_LIMITS,
     /** Where the selected organisation is read and acted on; it differs from the selected one in All Machines. */
-    targetComputer: targetEntry?.computer ?? activeComputer,
+    targetComputerName: formatComputerName(
+      targetEntry?.health?.hostname || (targetEntry?.computer ?? activeComputer).label
+    ),
     busyActionId,
     actionNotice,
     lastSyncedAt: allMachines ? (targetEntry?.orgsReadAt ?? null) : lastSyncedAt,

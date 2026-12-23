@@ -93,7 +93,16 @@ async function reloadIntoAllMachines({ evaluate, waitUntilReady, reload, timeout
   )
 }
 
-const selectOrg = (id) => `document.querySelector('[data-testid="quibo-org-tile-${id}"]').click()`
+const selectOrg = ({ evaluate, waitUntilReady, timeoutMs }, id) =>
+  waitUntilReady(
+    () =>
+      evaluate(`(() => {
+        const tile = document.querySelector('[data-testid="quibo-org-tile-${id}"]')
+        tile?.click()
+        return tile ? null : 'no organisation tile: ${id}'
+      })()`),
+    timeoutMs
+  )
 
 async function slowSecondMachine({ evaluate, waitUntilReady, reload, timeoutMs }) {
   const url = await computerUrl(evaluate, 'smoke-mini')
@@ -166,7 +175,10 @@ async function dropSecondMachine({ evaluate, waitUntilReady, reload, timeoutMs }
     return blocked
   }
   await evaluate(goTo('home'))
-  await evaluate(selectOrg('globex-labs'))
+  const noOrg = await selectOrg({ evaluate, waitUntilReady, timeoutMs }, 'globex-labs')
+  if (noOrg) {
+    return noOrg
+  }
   const notReady = await waitUntilReady(
     () =>
       evaluate(
@@ -216,7 +228,10 @@ async function dropSecondMachine({ evaluate, waitUntilReady, reload, timeoutMs }
   if (stillThere) {
     return stillThere
   }
-  await evaluate(selectOrg('acme-robotics'))
+  const noFirstOrg = await selectOrg({ evaluate, waitUntilReady, timeoutMs }, 'acme-robotics')
+  if (noFirstOrg) {
+    return noFirstOrg
+  }
   const firstChanged = await waitUntilReady(
     () =>
       evaluate(
@@ -283,7 +298,10 @@ async function secondMachineReturns({ evaluate, waitUntilReady, timeoutMs }) {
   await evaluate('window.__smokeWatch?.observer.disconnect()')
   await control(await computerUrl(evaluate, 'smoke-mini'), '/restore')
   await evaluate(goTo('home'))
-  await evaluate(selectOrg('globex-labs'))
+  const noOrg = await selectOrg({ evaluate, waitUntilReady, timeoutMs }, 'globex-labs')
+  if (noOrg) {
+    return noOrg
+  }
   return waitUntilReady(
     () =>
       evaluate(

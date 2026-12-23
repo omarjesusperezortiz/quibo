@@ -8,7 +8,6 @@ import type { QuiboAttention } from './quibo-attention-items'
 import type { useQuiboOrgNotion } from './use-quibo-org-notion'
 import type { QuiboSectionId } from './quibo-shell-types'
 import type { QuiboAddActions } from './use-quibo-add-organisation'
-import { formatComputerName } from './QuiboTopBar'
 import type { QuiboShellState } from './use-quibo-shell-state'
 import type { QuiboTicketDrawer } from './use-quibo-ticket-drawer'
 
@@ -126,7 +125,7 @@ export function QuiboShellContent({
       key={`${state.activeComputer.id}:${state.activeOrg?.name}`}
       notion={notion}
       target={state.target}
-      targetName={severalComputers ? formatComputerName(state.targetComputer.label) : undefined}
+      targetName={severalComputers ? state.targetComputerName : undefined}
       activeOrg={state.activeOrg}
       snapshot={state.snapshot}
       workItems={state.workItems}

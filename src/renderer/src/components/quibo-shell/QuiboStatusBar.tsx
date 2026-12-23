@@ -5,7 +5,6 @@ import { computerEngineLabel, computerEngineState } from './quibo-computer-conne
 import { QuiboClaudeLimitsButton } from './QuiboClaudeLimitsButton'
 import { QuiboComputerSwitcher, type QuiboComputerSwitcherProps } from './QuiboComputerSwitcher'
 import { QuiboResourceIndicator } from './QuiboResourcePopover'
-import { formatComputerName } from './QuiboTopBar'
 import type { QuiboClaudeLimits, QuiboSectionId } from './quibo-shell-types'
 
 type QuiboStatusBarProps = QuiboComputerSwitcherProps & {
@@ -49,7 +48,7 @@ export function QuiboStatusBar({
         <QuiboComputerSwitcher {...switcher} />
         <QuiboClaudeLimitsButton
           limits={claudeLimits}
-          computerName={formatComputerName(claudeComputerName)}
+          computerName={claudeComputerName}
           className={`${btnCls} min-w-0`}
           onOpenAccounts={onOpenAccounts}
         />

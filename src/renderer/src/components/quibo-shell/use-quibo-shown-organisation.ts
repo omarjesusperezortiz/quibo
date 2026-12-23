@@ -2,15 +2,17 @@ import { useMemo } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import type {
   QuiboMachineHealth,
+  QuiboOrgSnapshot,
   QuiboOrgSummary
 } from '../../../../shared/quibo/control-room-types'
-import { liveReadings } from './quibo-computer-readings'
+import { dropOrgItems, liveReadings } from './quibo-computer-readings'
 import type { QuiboFleetView } from './quibo-fleet-view'
 import type {
   QuiboComputerConnection,
   QuiboComputerOption,
   QuiboMachineOverview
 } from './quibo-shell-types'
+import { formatComputerName } from './QuiboTopBar'
 import { withWaitingAgents } from './quibo-waiting-agents'
 import {
   collectQuiboWorkItems,
@@ -18,6 +20,22 @@ import {
   withFleetNeedsYouCounts,
   type QuiboLoadedSnapshot
 } from './quibo-work-items'
+
+/** An organisation of a computer that went away before it was read. */
+const unreadSnapshot = (org: QuiboOrgSummary): QuiboOrgSnapshot => ({
+  org: dropOrgItems(org),
+  online: false,
+  error: null,
+  actorKind: null,
+  notionConnected: false,
+  notionDataSourceName: null,
+  tickets: [],
+  approvals: [],
+  claims: [],
+  machines: [],
+  projects: [],
+  syncedAt: ''
+})
 
 /** The organisations and the selected one's work, from the selected computer or from every one. */
 export function useQuiboShownOrganisation({
@@ -63,15 +81,29 @@ export function useQuiboShownOrganisation({
       orgs: allMachines ? [] : ownOrgs,
       snapshot: allMachines ? fleetView.snapshot : (loaded?.snapshot ?? null)
     })
-    if (sourceConnection === 'connected' || !readings.snapshot) {
+    const summary = allMachines
+      ? fleetView.orgs.find(({ name }) => name === fleetView.orgName)
+      : ownOrgs.find(({ name }) => name === selectedOrgName)
+    const known = readings.snapshot ?? (summary && unreadSnapshot(summary))
+    if (sourceConnection === 'connected' || sourceConnection === 'connecting' || !known) {
       return readings
     }
     // Why: with its items gone, a dropped computer must not read as "nothing to do".
     const error = t('quibo.shell.couldNotReach', 'Could not reach {{computer}}', {
-      computer: source?.label ?? ''
+      computer: formatComputerName(source?.label ?? '')
     })
-    return { ...readings, snapshot: { ...readings.snapshot, error } }
-  }, [allMachines, fleetView, activeComputer, connection, health, ownOrgs, loaded, t])
+    return { ...readings, snapshot: { ...known, error } }
+  }, [
+    allMachines,
+    fleetView,
+    activeComputer,
+    connection,
+    health,
+    ownOrgs,
+    loaded,
+    selectedOrgName,
+    t
+  ])
 
   const workItems = useMemo(
     () =>

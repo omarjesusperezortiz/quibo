@@ -89,10 +89,10 @@ export function QuiboControlRoomHome({
     snapshot?.online === true &&
     !snapshot.error &&
     !snapshot.unread?.some((part) => part === 'approvals' || part === 'tickets')
-  const snapshotFailed = activeComputer.connection !== 'connected'
   const shownApprovals = approvals.slice(0, 3)
   const shownGateTickets = gateTickets.slice(0, 3 - shownApprovals.length)
   const shownSessions = runningSessions.slice(0, 3)
+  const agentsKnown = snapshot?.online === true || liveAgentCount > 0 || shownSessions.length > 0
   const { name, address } = computerNameAndAddress(activeComputer, health)
   const hostDisplay = activeComputer.isAllMachines
     ? t('quibo.shell.computers.allMachinesCount', 'All Machines ({{value}})', {
@@ -162,7 +162,7 @@ export function QuiboControlRoomHome({
               <span className="size-[7px] rounded-full bg-[#f59e0b]" />
               <span>{t('quibo.shell.nav.needsYou', 'Needs you')}</span>
               <span className="inline-flex h-[18px] min-w-[20px] items-center justify-center rounded-full border border-[#f59e0b]/30 bg-[#f59e0b]/15 px-1.5 font-mono text-[11px] font-medium text-[#f59e0b]">
-                {needsYouCount}
+                {itemsRead || needsYouCount > 0 ? needsYouCount : '–'}
               </span>
             </div>
             <button
@@ -182,7 +182,7 @@ export function QuiboControlRoomHome({
                       'quibo.shell.home.allClear',
                       'All clear — nothing is waiting for your approval right now.'
                     )
-                  : snapshot === null && !snapshotFailed
+                  : snapshot === null
                     ? t('quibo.shell.home.attentionLoading', 'Reading what is waiting for you…')
                     : t(
                         'quibo.shell.home.attentionUnread',
@@ -280,9 +280,11 @@ export function QuiboControlRoomHome({
                 className="inline-flex h-[18px] items-center gap-1 rounded-full border border-[#34d399]/30 bg-[#34d399]/15 px-2 font-mono text-[11px] font-medium text-[#34d399]"
               >
                 <span className="size-1.5 rounded-full bg-[#34d399]" />
-                {t('quibo.shell.home.activeSessions', '{{count}} active', {
-                  count: liveAgentCount
-                })}
+                {agentsKnown
+                  ? t('quibo.shell.home.activeSessions', '{{count}} active', {
+                      count: liveAgentCount
+                    })
+                  : '–'}
               </span>
               {waitingAgentCount > 0 ? <QuiboAgentWaitingBadge count={waitingAgentCount} /> : null}
             </div>
@@ -298,10 +300,14 @@ export function QuiboControlRoomHome({
           <div className="flex flex-1 flex-col gap-2.5">
             {shownSessions.length === 0 ? (
               <div className="flex flex-1 items-center justify-center rounded-lg border border-[#1c1c20] bg-[#101012] p-6 text-center text-[12.5px] text-[#6e6e77]">
-                {t(
-                  'quibo.shell.home.noAgents',
-                  'No agents running right now. Launch a task or open Agents to start a session.'
-                )}
+                {agentsKnown
+                  ? t(
+                      'quibo.shell.home.noAgents',
+                      'No agents running right now. Launch a task or open Agents to start a session.'
+                    )
+                  : snapshot
+                    ? t('quibo.shell.home.agentsUnread', 'Could not read the agents.')
+                    : t('quibo.shell.home.agentsLoading', 'Reading agents…')}
               </div>
             ) : (
               shownSessions.map((session) => (
@@ -336,6 +342,7 @@ export function QuiboControlRoomHome({
 
       <ControlRoomBottomCards
         sprintCounts={sprintCounts}
+        tasksRead={sprintCounts.fromNotion || sprintCounts.total > 0 || itemsRead}
         automations={automations}
         health={health}
         healthChecking={healthChecking}

@@ -56,14 +56,9 @@ function ComputerRow({
             <span className="truncate text-2xs text-muted-foreground">{host}</span>
           ) : null}
         </span>
-        <span className="text-2xs text-muted-foreground">
-          {entry
-            ? [
-                computerConnectionLabel(computer.connection, t),
-                computer.connection === 'connected' && !computer.isLocal ? computer.subtitle : null
-              ]
-                .filter(Boolean)
-                .join(' · ')
+        <span className="block text-2xs text-muted-foreground first-letter:uppercase">
+          {entry && computer.isLocal
+            ? computerConnectionLabel(computer.connection, t)
             : computer.subtitle}
         </span>
         {entry && computer.connection === 'connected' && orgName ? (

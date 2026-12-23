@@ -109,7 +109,12 @@ export function useQuiboFleet(
           shownRequestRef.current.set(id, request)
           const otherOrgSnapshots = others.filter((other) => other !== null)
           lastOtherOrgsRef.current.set(id, otherOrgSnapshots)
-          apply({ snapshot, otherOrgSnapshots })
+          setReadings((prev) => {
+            const last = prev[id] ?? NO_READINGS
+            // Why: without an answer the organisation stays on screen as unreachable, not as empty.
+            const shown = answer ? snapshot : last.snapshot && dropSnapshotItems(last.snapshot)
+            return { ...prev, [id]: { ...last, snapshot: shown, otherOrgSnapshots } }
+          })
         }
       }
       await Promise.all([
