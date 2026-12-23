@@ -90,19 +90,6 @@ export function buildSmokeEngineData(now = Date.now()) {
   }
 }
 
-// The step each ticket reached; one launched here starts at the first.
-const REACHED = { t101: 'Build', t102: 'Test', t103: 'Merge', t104: 'Build', t106: null }
-
-function stepHistory(state, ticketId) {
-  if (!(ticketId in REACHED) && state.tickets.get(ticketId)?.status !== 'running') {
-    return []
-  }
-  const step = ticketId in REACHED ? REACHED[ticketId] : 'Spec'
-  const text = step ? `Reached step ${step}` : 'Every step is finished'
-  const createdAt = new Date(Date.now() - 5 * 60_000).toISOString()
-  return [{ type: 'step.reached', data: { text, step }, createdAt }]
-}
-
 const ACTIONS = {
   'tickets.history': (state, [ticketId]) => stepHistory(state, ticketId),
   'autoStart.get': (state) => ({ enabled: state.autoStart }),
@@ -153,6 +140,19 @@ function readSmokeEngineData(state) {
     'tickets.list': patch([...data['tickets.list'], ...state.created], state.tickets),
     'approvals.list': patch(data['approvals.list'], state.approvals)
   }
+}
+
+// The step each ticket reached; one launched here starts at the first.
+const REACHED = { t101: 'Build', t102: 'Test', t103: 'Merge', t104: 'Build', t106: null }
+
+function stepHistory(state, ticketId) {
+  if (!(ticketId in REACHED) && state.tickets.get(ticketId)?.status !== 'running') {
+    return []
+  }
+  const step = ticketId in REACHED ? REACHED[ticketId] : 'Spec'
+  const text = step ? `Reached step ${step}` : 'Every step is finished'
+  const createdAt = new Date(Date.now() - 5 * 60_000).toISOString()
+  return [{ type: 'step.reached', data: { text, step }, createdAt }]
 }
 
 export function startSmokeEngine(port) {
