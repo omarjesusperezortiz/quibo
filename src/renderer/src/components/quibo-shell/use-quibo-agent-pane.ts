@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAppStore } from '@/store'
 import { appStoreActions } from '@/store/actions'
+import { subscribeAppStoreKeys } from '@/store/use-app-store-keys'
 import type { QuiboSectionId } from './quibo-shell-types'
 import { sectionToTopLevelView } from './quibo-section-view'
 
@@ -43,17 +44,19 @@ export function useQuiboAgentPane({
   }, [agentsVisible, settingsOpen, sessionOpen, section])
 
   // Orca turns to its terminal view when it opens a workspace: a new one, a bot's chat, a search result.
-  useEffect(
-    () =>
-      agentsVisible && !sessionOpen
-        ? useAppStore.subscribe((state, before) => {
-            if (state.activeView === 'terminal' && before.activeView !== 'terminal') {
-              setSessionOpen(true)
-            }
-          })
-        : undefined,
-    [agentsVisible, sessionOpen]
-  )
+  useEffect(() => {
+    if (!agentsVisible || sessionOpen) {
+      return
+    }
+    let before = useAppStore.getState().activeView
+    return subscribeAppStoreKeys(['activeView'], () => {
+      const now = useAppStore.getState().activeView
+      if (now === 'terminal' && before !== 'terminal') {
+        setSessionOpen(true)
+      }
+      before = now
+    })
+  }, [agentsVisible, sessionOpen])
 
   return { sessionOpen, showSession, showList }
 }

@@ -175,46 +175,50 @@ function TicketRow({
   return (
     <Collapsible asChild>
       <li data-testid="quibo-ticket-group" data-ticket={group.id}>
-        <CollapsibleTrigger className="group flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
-          <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-90 motion-reduce:transition-none" />
-          <span className="shrink-0 font-mono text-xs text-muted-foreground">{group.id}</span>
-          <span className="min-w-0 flex-1 truncate text-[13px] font-medium" title={ticket?.title}>
-            {ticket?.title ?? workers.find(({ session }) => session)?.session?.label ?? (
-              <span className="font-normal text-muted-foreground">
-                {t('quibo.shell.agents.ticketNotListed', 'Not in the engine’s ticket list')}
-              </span>
-            )}
-          </span>
-          {places.map((place) => (
-            <QuiboAgentPlaceBadge key={place} place={place} />
-          ))}
-          {waitingCount > 0 ? (
-            <QuiboAgentWaitingBadge count={waitingCount > 1 ? waitingCount : undefined} />
-          ) : ticket ? (
-            <span className="shrink-0 text-xs text-muted-foreground max-sm:hidden">
-              {claimWaits(ticket.status)
-                ? t('quibo.shell.agents.waiting', 'Waiting')
-                : getOrcaStatusLabel(ticket.status, t)}
+        <CollapsibleTrigger variant="full-bleed-row">
+          <span className="flex min-w-0 flex-1 items-center gap-2.5 px-3.5 py-0.5 font-normal">
+            <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-90 motion-reduce:transition-none" />
+            <span className="shrink-0 font-mono text-xs text-muted-foreground">{group.id}</span>
+            <span className="min-w-0 flex-1 truncate text-[13px] font-medium" title={ticket?.title}>
+              {ticket?.title ?? workers.find(({ session }) => session)?.session?.label ?? (
+                <span className="font-normal text-muted-foreground">
+                  {t('quibo.shell.agents.ticketNotListed', 'Not in the engine’s ticket list')}
+                </span>
+              )}
             </span>
-          ) : null}
-          <span className="shrink-0 text-xs text-muted-foreground tabular-nums max-sm:hidden">
-            {t('quibo.shell.agents.agentCount', '{{count}} agents', {
-              count: workers.length,
-              defaultValue_one: '{{count}} agent'
-            })}
+            {places.map((place) => (
+              <QuiboAgentPlaceBadge key={place} place={place} />
+            ))}
+            {waitingCount > 0 ? (
+              <QuiboAgentWaitingBadge count={waitingCount > 1 ? waitingCount : undefined} />
+            ) : ticket ? (
+              <span className="shrink-0 text-xs text-muted-foreground max-sm:hidden">
+                {claimWaits(ticket.status)
+                  ? t('quibo.shell.agents.waiting', 'Waiting')
+                  : getOrcaStatusLabel(ticket.status, t)}
+              </span>
+            ) : null}
+            <span className="shrink-0 text-xs text-muted-foreground tabular-nums max-sm:hidden">
+              {t('quibo.shell.agents.agentCount', '{{count}} agents', {
+                count: workers.length,
+                defaultValue_one: '{{count}} agent'
+              })}
+            </span>
           </span>
         </CollapsibleTrigger>
-        <CollapsibleContent className="border-t border-border bg-background/40 pl-6">
-          {workers.length > 0 ? (
-            <WorkerList workers={workers} {...actions} />
-          ) : (
-            <p className="px-3.5 py-2.5 text-xs text-muted-foreground">
-              {t(
-                'quibo.shell.agents.agentNotReported',
-                'The engine is running this ticket but does not say which agent has it.'
-              )}
-            </p>
-          )}
+        <CollapsibleContent>
+          <div className="border-t border-border bg-background/40 pl-6">
+            {workers.length > 0 ? (
+              <WorkerList workers={workers} {...actions} />
+            ) : (
+              <p className="px-3.5 py-2.5 text-xs text-muted-foreground">
+                {t(
+                  'quibo.shell.agents.agentNotReported',
+                  'The engine is running this ticket but does not say which agent has it.'
+                )}
+              </p>
+            )}
+          </div>
         </CollapsibleContent>
       </li>
     </Collapsible>

@@ -31,7 +31,7 @@ import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/executi
 import { useAppStore } from '@/store'
 import type { Bot } from '../../../../shared/bot-types'
 import { isBotHome } from '../../../../shared/bots/bot-homes'
-import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import { normalizeExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
 import { QuiboAgentsNote, QuiboAgentsSection } from './QuiboAgentsSection'
 import { QuiboAgentWaitingBadge } from './QuiboAgentWaitingBadge'
@@ -164,10 +164,8 @@ export function QuiboStandingAgents({
   }
   const unreadNames = unread
     .split('\n')
-    .filter(Boolean)
-    .map((id) =>
-      selectExecutionHostDisplayLabel(useAppStore.getState(), id as ExecutionHostId, { t })
-    )
+    .flatMap((id) => normalizeExecutionHostId(id) ?? [])
+    .map((id) => selectExecutionHostDisplayLabel(useAppStore.getState(), id, { t }))
 
   return (
     <QuiboAgentsSection

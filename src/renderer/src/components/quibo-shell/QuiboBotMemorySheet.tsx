@@ -49,9 +49,11 @@ export function QuiboBotMemorySheet({
         className="dark w-full"
         style={QUIBO_SHELL_THEME_VARS as React.CSSProperties}
       >
-        <SheetHeader className="pr-12">
-          <SheetTitle className="truncate">
-            {t('quibo.shell.agents.memoryTitle', '{{name}}’s memory', { name: bot.name })}
+        <SheetHeader>
+          <SheetTitle>
+            <span className="block truncate pr-8">
+              {t('quibo.shell.agents.memoryTitle', '{{name}}’s memory', { name: bot.name })}
+            </span>
           </SheetTitle>
           <SheetDescription>
             {t(
