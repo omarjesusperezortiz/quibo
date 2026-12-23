@@ -1,0 +1,12 @@
+{
+  "action": "Sign out of this organisation",
+  "title": "Sign out of {{organisation}}?",
+  "removes": "This removes the connection saved on {{computer}}: the organisation’s name, its engine address ({{address}}) and the path to its token file.",
+  "keeps": "Nothing else changes. The engine keeps running, and the token file, the Notion connection, your AI accounts, your other organisations and your other computers stay as they are. To come back, add the organisation again with +.",
+  "thenOther": "Quibo then opens another of your organisations.",
+  "thenLast": "It is the last organisation saved on this computer. Quibo then shows its start screen, or the organisations of a paired computer that is online.",
+  "thenElsewhere": "It is also saved on {{computers}}, so All Machines keeps listing it.",
+  "missing": "Nothing was changed: this computer no longer has it saved, or the saved list could not be read.",
+  "failed": "Signing out did not finish. {{reason}}",
+  "cancel": "Cancel"
+}

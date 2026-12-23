@@ -18,6 +18,7 @@ type QuiboOrgRailProps = {
   online: boolean
   onOpenSettings: QuiboOpenSettings
   settingsActive: boolean
+  onSignOut?: () => void
 }
 
 export function QuiboOrgRail({
@@ -29,7 +30,8 @@ export function QuiboOrgRail({
   addButtonRef,
   online,
   onOpenSettings,
-  settingsActive
+  settingsActive,
+  onSignOut
 }: QuiboOrgRailProps): React.JSX.Element {
   const t = useTranslate()
   return (
@@ -86,6 +88,7 @@ export function QuiboOrgRail({
             online={online}
             settingsActive={settingsActive}
             onOpenSettings={onOpenSettings}
+            onSignOut={onSignOut}
           />
         </div>
       </aside>

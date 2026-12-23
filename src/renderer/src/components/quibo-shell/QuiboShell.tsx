@@ -20,6 +20,7 @@ import { reposOnComputer } from './quibo-org-apps'
 import { resolveLiveAgentCount } from './quibo-live-agent-count'
 import { QuiboSettingsWindow } from './QuiboSettingsWindow'
 import { QuiboShellContent } from './QuiboShellContent'
+import { QuiboSignOutDialog } from './QuiboSignOutDialog'
 import { QuiboSidebar } from './QuiboSidebar'
 import { QuiboSidebarLists } from './QuiboSidebarLists'
 import { QuiboStatusBar } from './QuiboStatusBar'
@@ -40,6 +41,7 @@ import { useQuiboOrgNotion } from './use-quibo-org-notion'
 import { useQuiboSettingsWindow } from './use-quibo-settings-window'
 import { useQuiboShellCommands } from './use-quibo-shell-commands'
 import { useQuiboShellState } from './use-quibo-shell-state'
+import { useQuiboSignOut } from './use-quibo-sign-out'
 import { useQuiboSidebarCollapsed } from './use-quibo-sidebar-collapsed'
 import { useQuiboStandingSessions } from './use-quibo-standing-sessions'
 import { useQuiboWorkspaceView } from './use-quibo-workspace-view'
@@ -72,6 +74,7 @@ export function QuiboShell({
   const { open: settingsOpen, openSettings, openOrgPage } = settingsWindow
   useQuiboShellCommands(state, settingsWindow)
   const addOrganisation = useQuiboAddOrganisation(state, settingsOpen)
+  const signOut = useQuiboSignOut(state, addOrganisation.savedSettings, settingsWindow)
 
   const hostRepos = useMemo(
     () => reposOnComputer(repos ?? NO_REPOS, state.activeComputer),
@@ -235,6 +238,7 @@ export function QuiboShell({
           online={state.activeComputer.online}
           onOpenSettings={openSettings}
           settingsActive={settingsOpen}
+          onSignOut={signOut.status.kind === 'ready' ? signOut.ask : undefined}
         />
 
         {!sidebarCollapsed ? (
@@ -407,9 +411,11 @@ export function QuiboShell({
         notion={orgNotion}
         settingsSlot={settingsSlot}
         apps={orgApps}
+        signOut={signOut}
         onOpenAppSecrets={openApp.openSecrets}
         onOpenCosts={() => openFactory('costs')}
       />
+      <QuiboSignOutDialog signOut={signOut} />
     </div>
   )
 }
