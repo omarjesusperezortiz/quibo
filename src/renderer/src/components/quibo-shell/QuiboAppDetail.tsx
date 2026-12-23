@@ -35,7 +35,6 @@ export type QuiboAppActions = {
   tickets: readonly QuiboSourcedTicket[]
   drawer: QuiboTicketDrawer
   onOpenWorkspace: (worktreeId: string) => void
-  onShowAgents: () => void
   onAddRepository: () => void
   onNewWorkspace: (repoId: string) => void
 }
@@ -49,19 +48,6 @@ function useRepoComputerName(repo: Repo | null): string {
         environments.find(({ id }) => id === host.environmentId)?.name ?? host.environmentId
       )
     : t('quibo.shell.apps.thisComputer', 'this computer')
-}
-
-/** Orca's links to a workspace switch its own view, which only the Agents section shows. */
-// Never re-select a workspace here: that cancels the creation Orca is still showing.
-function useFollowWorkspace(onShowAgents: () => void): void {
-  const inTerminal = useAppStoreKey('activeView', (view) => view === 'terminal')
-  const before = useRef(inTerminal)
-  useEffect(() => {
-    if (inTerminal && !before.current) {
-      onShowAgents()
-    }
-    before.current = inTerminal
-  }, [inTerminal, onShowAgents])
 }
 
 function startWorkspaceFrom(item: GitHubWorkItem, source: TaskSourceContext | null): void {
@@ -88,13 +74,12 @@ export function QuiboAppDetail({
   ...actions
 }: QuiboAppActions & { app: QuiboApp; onBack: () => void }): React.JSX.Element {
   const t = useTranslate()
-  const { computer, tickets, drawer, onOpenWorkspace, onShowAgents } = actions
+  const { computer, tickets, drawer, onOpenWorkspace } = actions
   const { repo, repoId, worktreeId } = app
   const repoComputer = useRepoComputerName(repo)
   const source = useMemo(() => getTaskPageRepoSourceContext(repo, 'github'), [repo])
   const [reviewing, setReviewing] = useState<GitHubWorkItem | null>(null)
   const backRef = useRef<HTMLButtonElement>(null)
-  useFollowWorkspace(onShowAgents)
   useEffect(() => backRef.current?.focus(), [])
 
   const closeReview = (): void => {

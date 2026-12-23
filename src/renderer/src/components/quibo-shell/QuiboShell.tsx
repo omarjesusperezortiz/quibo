@@ -279,7 +279,6 @@ export function QuiboShell({
                   tickets={state.workItems.tickets}
                   drawer={drawer.list}
                   onOpenWorkspace={handleSelectSession}
-                  onShowAgents={() => setSection('agents')}
                   onAddRepository={() => appStoreActions.openModal('add-repo')}
                   onNewWorkspace={(initialRepoId) =>
                     appStoreActions.openModal('new-workspace-composer', { initialRepoId })
