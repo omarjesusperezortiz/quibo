@@ -14,7 +14,7 @@ import {
 import { DialogCancel, DialogError } from '@/components/ui/dialog-parts'
 import { QUIBO_SHELL_THEME_VARS } from './quibo-shell-types'
 import { signOutCopy } from './quibo-sign-out-copy'
-import type { QuiboSignOut } from './use-quibo-sign-out'
+import type { QuiboSignOut, QuiboSignOutProblem } from './use-quibo-sign-out'
 
 type ConfirmationProps = {
   signOut: QuiboSignOut
@@ -26,11 +26,11 @@ function Confirmation({
   asked: { org, computer, elsewhere, last }
 }: ConfirmationProps): React.JSX.Element {
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [problem, setProblem] = useState<QuiboSignOutProblem | null>(null)
   const openerRef = useRef(document.activeElement)
   const signOut = async (): Promise<void> => {
     setBusy(true)
-    setError(await confirm())
+    setProblem(await confirm())
     setBusy(false)
   }
   return (
@@ -59,6 +59,7 @@ function Confirmation({
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-2 text-[13px] leading-normal text-muted-foreground">
+          <p>{signOutCopy('secrets')}</p>
           <p>{signOutCopy('keeps')}</p>
           <p data-testid="quibo-sign-out-then">
             {elsewhere.length > 0
@@ -66,9 +67,9 @@ function Confirmation({
               : signOutCopy(last ? 'thenLast' : 'thenOther')}
           </p>
         </div>
-        {error ? <DialogError>{error}</DialogError> : null}
+        {problem ? <DialogError>{problem.text}</DialogError> : null}
         <DialogFooter>
-          <DialogCancel>{signOutCopy('cancel')}</DialogCancel>
+          <DialogCancel>{signOutCopy(problem?.stillCopied ? 'close' : 'cancel')}</DialogCancel>
           <Button
             type="button"
             variant="destructive"
@@ -77,7 +78,7 @@ function Confirmation({
             data-testid="quibo-sign-out-confirm"
             onClick={() => void signOut()}
           >
-            {signOutCopy('action')}
+            {signOutCopy(problem?.stillCopied ? 'retry' : 'action')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,9 +1,10 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
 import type { QuiboOrgSummary } from '../../../../shared/quibo/control-room-types'
 import { planOrganisationSignOut } from '../../../../shared/quibo/organisation-entries'
 import { signOutOfOrganisation } from './quibo-organisation-settings'
+import { withdrawForgottenSecrets } from './quibo-secrets-client'
 import { signOutCopy } from './quibo-sign-out-copy'
 import { formatComputerName } from './QuiboTopBar'
 import type { QuiboSettingsWindowState } from './use-quibo-settings-window'
@@ -18,6 +19,12 @@ type SignOutTarget = {
   last: boolean
 }
 
+export type QuiboSignOutProblem = {
+  text: string
+  /** Already signed out, but an app may still have a copy of a secret; `confirm` tries again. */
+  stillCopied: boolean
+}
+
 export type QuiboSignOutStatus =
   | ({ kind: 'ready' } & SignOutTarget)
   | { kind: 'elsewhere'; computers: readonly string[] }
@@ -30,7 +37,7 @@ export type QuiboSignOut = {
   asked: SignOutTarget | null
   cancel: () => void
   /** Why it failed, or null once the connection is gone. */
-  confirm: () => Promise<string | null>
+  confirm: () => Promise<QuiboSignOutProblem | null>
 }
 
 type ShellReading = Pick<QuiboShellState, 'activeComputer' | 'activeOrg' | 'fleet' | 'health'>
@@ -104,26 +111,41 @@ export function useQuiboSignOut(
       ),
     [activeComputer, activeOrg, fleet, health, savedSettings, t]
   )
-  const cancel = useCallback(() => setAsked(null), [])
-  const confirm = async (): Promise<string | null> => {
+  const forgottenRef = useRef(false)
+  const finish = useCallback(() => {
+    setAsked(null)
+    if (forgottenRef.current) {
+      forgottenRef.current = false
+      requestClose()
+      void refreshAll()
+    }
+  }, [refreshAll, requestClose])
+  const confirm = async (): Promise<QuiboSignOutProblem | null> => {
     if (!asked) {
       return null
     }
-    const result = await signOutOfOrganisation(asked.org)
-    if (!result.ok) {
-      return result.problem === 'refused'
-        ? signOutCopy('failed', { reason: result.reason })
-        : signOutCopy('missing')
+    if (!forgottenRef.current) {
+      const result = await signOutOfOrganisation(asked.org)
+      if (!result.ok) {
+        const text =
+          result.problem === 'refused'
+            ? signOutCopy('failed', { reason: result.reason })
+            : signOutCopy('missing')
+        return { text, stillCopied: false }
+      }
+      forgottenRef.current = true
     }
-    setAsked(null)
-    requestClose()
+    // Only after the list was saved: before that, a poll would hand the copies out again.
+    if (!(await withdrawForgottenSecrets())) {
+      return { text: signOutCopy('stillCopied'), stillCopied: true }
+    }
     toast.success(
       t('quibo.shell.orgPages.signedOut', 'Signed out of {{organisation}} on {{computer}}', {
         organisation: asked.org.name,
         computer: asked.computer
       })
     )
-    void refreshAll()
+    finish()
     return null
   }
   return {
@@ -134,7 +156,7 @@ export function useQuiboSignOut(
       }
     },
     asked,
-    cancel,
+    cancel: finish,
     confirm
   }
 }

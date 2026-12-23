@@ -6,6 +6,7 @@ import {
   type OrganisationDraft,
   type OrganisationDraftProblem
 } from '../../../../shared/quibo/organisation-entries'
+import { withdrawForgottenSecrets } from './quibo-secrets-client'
 
 export type SaveOrganisationResult =
   | { ok: true }
@@ -56,7 +57,14 @@ export async function saveOrganisation(
 export async function removeOrganisation(name: string): Promise<SaveOrganisationResult> {
   const values = await readFactorySettingValues()
   const next = values && removeOrganisationEntry(values.organisations, name)
-  return next === null ? { ok: false, problem: 'unavailable' } : writeOrganisations(next)
+  if (next === null) {
+    return { ok: false, problem: 'unavailable' }
+  }
+  const result = await writeOrganisations(next)
+  if (result.ok) {
+    await withdrawForgottenSecrets()
+  }
+  return result
 }
 
 /** `unavailable` when this computer has it no longer, or its list cannot be read. */
