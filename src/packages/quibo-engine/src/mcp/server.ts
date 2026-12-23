@@ -62,7 +62,7 @@ const detail = (ticket: Ticket) => ({
 })
 
 const INSTRUCTIONS = [
-  'ticket_create never starts a ticket: start it with ticket_launch, or pass launch: true.',
+  'ticket_create does not start the ticket, unless Auto-start is on: start it with ticket_launch, or pass launch: true.',
   'Agent tokens cannot change members or budgets, so there are no tools for it.',
   'Ask an owner or admin to run, with their own token (a computer with Run agents off):',
   '`quibo-engine member add <name> <role>`, `quibo-engine member invite <member>`, `quibo-engine member role <member> <role>`,',
