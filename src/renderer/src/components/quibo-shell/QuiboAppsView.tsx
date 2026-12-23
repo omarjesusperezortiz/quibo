@@ -39,7 +39,10 @@ function githubProblem(status: QuiboAppGithubFacts['status'], t: Translate): str
         'quibo.shell.apps.github.unavailable',
         'Could not read some apps from GitHub. It may be out of reach or limiting requests.'
       )
-    default:
+    case 'ready':
+    case 'loading':
+    case 'not-found':
+    case 'not-github':
       return null
   }
 }

@@ -61,7 +61,6 @@ export function QuiboAppCard({
             <Badge
               data-testid="quibo-app-open-prs"
               variant={facts.openPullRequests > 0 ? 'success' : 'compactMuted'}
-              className="px-1.5 py-0 text-2xs"
             >
               {t('quibo.shell.apps.github.openPrs', '{{count}} open PRs', {
                 count: facts.openPullRequests,
@@ -70,7 +69,7 @@ export function QuiboAppCard({
             </Badge>
           ) : null}
           {reviews ? (
-            <Badge variant="compactOutline" className="px-1.5 py-0">
+            <Badge variant="compactOutline">
               {t('quibo.shell.apps.github.review', '{{value}} in review', { value: reviews })}
             </Badge>
           ) : null}
