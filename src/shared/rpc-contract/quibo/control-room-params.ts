@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { QUIBO_INVITE_ROLES } from '../../quibo/invite-member'
+import { STANDING_ROLES } from '../../quibo/standing-roles'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 
 export const QuiboGetOrgSnapshotParams = lazyZodSchema(() =>
@@ -29,7 +30,9 @@ export const QuiboCreateTicketParams = lazyZodSchema(() =>
     orgName: z.string().min(1),
     projectId: z.string().min(1),
     title: z.string().trim().min(1).max(300),
-    body: z.string().max(20_000)
+    body: z.string().max(20_000),
+    /** Makes it an internal ticket for this standing agent. */
+    internalFor: z.enum(STANDING_ROLES).optional()
   })
 )
 
