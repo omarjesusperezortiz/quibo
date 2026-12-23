@@ -6,7 +6,7 @@
 // --notion starts that computer with a Notion-backed org instead: the app reads Notion through the
 // computer, not the org engine. No Notion API calls and no token.
 // It prints the command that starts the dev build against that profile.
-import { chmodSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -76,6 +76,21 @@ export function buildSmokeEngineData(now = Date.now()) {
 }
 
 const ACTIONS = {
+  'tickets.create': (state, [{ title, body = '' }]) => {
+    const number = 107 + state.created.length
+    const created = {
+      id: `t${number}`,
+      number,
+      title,
+      body,
+      status: 'open',
+      reason: null,
+      workflowName: 'build',
+      updatedAt: new Date().toISOString()
+    }
+    state.created.push(created)
+    return created
+  },
   'dispatcher.launch': (state, [ticketId]) => {
     state.tickets.set(ticketId, { status: 'running', reason: null })
   },
@@ -100,13 +115,13 @@ function readSmokeEngineData(state) {
   const patch = (records, changes) => records.map((r) => ({ ...r, ...changes.get(r.id) }))
   return {
     ...data,
-    'tickets.list': patch(data['tickets.list'], state.tickets),
+    'tickets.list': patch([...data['tickets.list'], ...state.created], state.tickets),
     'approvals.list': patch(data['approvals.list'], state.approvals)
   }
 }
 
 export function startSmokeEngine(port) {
-  const state = { tickets: new Map(), approvals: new Map() }
+  const state = { tickets: new Map(), approvals: new Map(), created: [] }
   const server = createServer((req, res) => {
     const send = (status, body) => {
       res.writeHead(status, { 'Content-Type': 'application/json' })
@@ -123,9 +138,9 @@ export function startSmokeEngine(port) {
       req.on('data', (chunk) => (raw += chunk))
       req.on('end', () => {
         const { method, args = [] } = JSON.parse(raw || '{}')
-        ACTIONS[method]?.(state, args)
+        const done = ACTIONS[method]?.(state, args)
         const data = readSmokeEngineData(state)
-        send(200, { result: method in data ? data[method] : { ok: true } })
+        send(200, { result: method in data ? data[method] : (done ?? { ok: true }) })
       })
       return
     }
@@ -138,11 +153,14 @@ export function startSmokeEngine(port) {
 // developer's real Notion token and waits 30 s on a keychain prompt.
 export function smokeLaunchEnv(profileDir) {
   mkdirSync(join(profileDir, 'home'), { recursive: true, mode: 0o700 })
-  const home = realpathSync.native(join(profileDir, 'home'))
+  const profile = realpathSync.native(profileDir)
+  const home = join(profile, 'home')
   return {
     HOME: home,
     USERPROFILE: home,
-    ORCA_DEV_USER_DATA_PATH: realpathSync.native(profileDir),
+    ORCA_DEV_USER_DATA_PATH: profile,
+    // macOS ignores HOME for the home folder, so ~/.orca would be the developer's own.
+    ORCA_E2E_USER_DATA_DIR: profile,
     ORCA_BACKGROUND_LAUNCH: '1',
     QUIBO_SMOKE_DISPLAY: '1',
     COREPACK_HOME: process.env.COREPACK_HOME ?? join(homedir(), '.cache', 'node', 'corepack')
@@ -151,6 +169,23 @@ export function smokeLaunchEnv(profileDir) {
 
 export const SMOKE_LAUNCH_COMMAND =
   'pnpm dev:background -- -- --use-mock-keychain --password-store=basic'
+
+// Any saved file counts as an older profile, so name the new-profile shortcuts and rail as well.
+const SMOKE_APP_DATA = {
+  settings: {
+    tabSwitchKeybindingSeed: 'done',
+    searchKeybindingSeed: 'done',
+    nonMacSearchKeybindingSeed: 'done',
+    experimentalAppRail: true,
+    telemetry: {
+      optedIn: false,
+      installId: '00000000-0000-4000-8000-000000000000',
+      existedBeforeTelemetryRelease: false
+    }
+  },
+  onboarding: { flowVersion: 4, closedAt: 1, outcome: 'completed', lastCompletedStep: 5 },
+  ui: { contextualToursAutoEligible: false }
+}
 
 export function writeSmokeProfile(profileDir, port, environments = []) {
   const tokenFile = join(profileDir, 'smoke-engine.token')
@@ -173,6 +208,11 @@ export function writeSmokeProfile(profileDir, port, environments = []) {
       2
     )
   )
+  // An isolated profile starts as a new user's, and the welcome screen would cover the shell.
+  const appData = join(profileDir, 'orca-data.json')
+  if (!existsSync(appData)) {
+    writeFileSync(appData, JSON.stringify(SMOKE_APP_DATA, null, 2))
+  }
   // Always written: a reused profile must not keep a pairing from an earlier run with a second computer.
   writeFileSync(
     join(profileDir, 'orca-environments.json'),
