@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { QUIBO_FACTORY_PLUGIN_KEY } from '@/components/factory-page/quibo-factory-view'
 import { usePluginDeclaredSettings } from '@/components/plugins/state/use-plugin-declared-settings'
 import { selectProactiveSurfaceBusy } from '@/store/onboarding/onboarding-settled-gate'
@@ -46,7 +46,16 @@ export function useQuiboAddOrganisation(
   const addButtonRef = useRef<HTMLButtonElement | null>(null)
   const memory = useQuiboOnboardingMemory()
   const { leave } = memory
-  const { snapshot } = usePluginDeclaredSettings(QUIBO_FACTORY_PLUGIN_KEY, '')
+  // Why: on a new profile the first read can come before the plugin is on.
+  const [pluginChanges, setPluginChanges] = useState(0)
+  useEffect(
+    () => window.api?.plugins?.onChanged?.(() => setPluginChanges((count) => count + 1)),
+    []
+  )
+  const { snapshot } = usePluginDeclaredSettings(
+    QUIBO_FACTORY_PLUGIN_KEY,
+    `${pluginChanges}:${noOrganisation}`
+  )
   const busy = useAppStoreFields(
     ['contextualToursOnboardingVisible', 'activeContextualTourId', 'activeModal'],
     selectProactiveSurfaceBusy

@@ -155,7 +155,11 @@ export function QuiboOnboardingWizard({
                 organisation: summary.name
               }
             )
-        : t('quibo.shell.onboarding.summaryNone', 'None'),
+        : org || state.orgsError
+          ? t('quibo.shell.onboarding.couldNotRead', 'Could not be read')
+          : orgs.length > 0
+            ? t('quibo.shell.onboarding.summaryNoNew', 'No organisation was added in this setup')
+            : t('quibo.shell.onboarding.summaryNone', 'None'),
       ready: summary?.online ?? false
     },
     {
@@ -179,8 +183,10 @@ export function QuiboOnboardingWizard({
         : orgSelected && notion.checking
           ? t('quibo.shell.engine.checking', 'Checking…')
           : orgSelected && !notionStatus
-            ? t('quibo.shell.onboarding.notionUnread', 'Could not be read')
-            : t('quibo.shell.onboarding.notConnected', 'Not connected'),
+            ? t('quibo.shell.onboarding.couldNotRead', 'Could not be read')
+            : orgSelected
+              ? t('quibo.shell.onboarding.notConnected', 'Not connected')
+              : t('quibo.shell.onboarding.notionNeedsOrg', 'Needs an organisation first'),
       ready: ownNotion
     }
   ]

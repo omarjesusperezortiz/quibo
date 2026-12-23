@@ -249,7 +249,7 @@ export function QuiboOnboardingCodeStep({
       </Button>
       <p data-testid="quibo-onboarding-repos-here" className="text-xs text-muted-foreground">
         {repos.length > 0
-          ? t('quibo.shell.onboarding.reposHere', 'On {{computer}}: {{names}}', {
+          ? t('quibo.shell.onboarding.reposHere', 'On {{computer}}: {{names}}.', {
               computer,
               names: repos.map(({ displayName }) => displayName).join(', ')
             })
@@ -258,7 +258,7 @@ export function QuiboOnboardingCodeStep({
             })}{' '}
         {t(
           'quibo.shell.onboarding.reposScope',
-          'Repositories are added to the computer, so its other organisations can use them too.'
+          'Repositories are added to the computer, so its other organisations can use them too. Apps shows the projects that the organisation’s engine lists.'
         )}
       </p>
       {mounted ? (

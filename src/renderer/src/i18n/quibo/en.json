@@ -4997,9 +4997,9 @@
         "repositoriesPartial": "Only the {{count}} most recently changed repositories are listed. Add another one by its address below.",
         "loadingRepositories": "Loading repositories…",
         "addOther": "Add a folder or another repository…",
-        "reposHere": "On {{computer}}: {{names}}",
+        "reposHere": "On {{computer}}: {{names}}.",
         "noReposHere": "No repositories on {{computer}} yet.",
-        "reposScope": "Repositories are added to the computer, so its other organisations can use them too.",
+        "reposScope": "Repositories are added to the computer, so its other organisations can use them too. Apps shows the projects that the organisation’s engine lists.",
         "orgOnline": "Connected. Its engine answers.",
         "orgOffline": "Saved, but its engine does not answer yet. Check that it is running and that the details are right.",
         "orgMissing": "This organisation is no longer on that computer.",
@@ -5076,7 +5076,9 @@
         "saveChanges": "Save changes",
         "cancel": "Cancel",
         "thisComputer": "this computer",
-        "notionUnread": "Could not be read"
+        "couldNotRead": "Could not be read",
+        "summaryNoNew": "No organisation was added in this setup",
+        "notionNeedsOrg": "Needs an organisation first"
       }
     },
     "ticket": {
