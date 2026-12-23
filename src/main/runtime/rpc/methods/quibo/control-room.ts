@@ -2,8 +2,8 @@ import {
   QuiboCreateTicketParams,
   QuiboDecideApprovalParams,
   QuiboDeleteSecretParams,
+  QuiboGetAgentSecretSwitchParams,
   QuiboGetAutoStartParams,
-  QuiboGetGithubRepositoryFactsParams,
   QuiboGetOrgDirectoryParams,
   QuiboGetOrgSnapshotParams,
   QuiboGetRepeatedFailuresParams,
@@ -13,10 +13,11 @@ import {
   QuiboGetUsageParams,
   QuiboInviteMemberParams,
   QuiboLaunchTicketParams,
-  QuiboListOwnPullRequestsParams,
   QuiboListSecretsParams,
   QuiboMakeTicketDiagramsParams,
   QuiboPostTicketDiagramsParams,
+  QuiboRunBrokeredParams,
+  QuiboSetAgentSecretSwitchParams,
   QuiboSetAutoStartParams,
   QuiboSetSecretParams,
   QuiboStartEvaluationParams
@@ -29,9 +30,11 @@ import {
   launchQuiboTicket
 } from '../../../../quibo-control-room/control-room-service'
 import { listQuiboCloudSessions } from '../../../../quibo-control-room/cloud-sessions/cloud-session-service'
-import { listQuiboGithubRepositories } from '../../../../quibo-control-room/github-repositories'
-import { getQuiboGithubRepositoryFacts } from '../../../../quibo-control-room/github-repository-facts'
-import { listQuiboOwnPullRequests } from '../../../../quibo-control-room/own-pull-requests'
+import {
+  getAgentSecretSwitch,
+  setAgentSecretSwitch
+} from '../../../../quibo-control-room/credential-broker/broker-turn-on'
+import { runBrokerCall } from '../../../../quibo-control-room/credential-broker/credential-broker'
 import { getQuiboAutoStart, setQuiboAutoStart } from '../../../../quibo-control-room/org-auto-start'
 import { createQuiboTicket } from '../../../../quibo-control-room/org-create-ticket'
 import { getQuiboOrgDirectory } from '../../../../quibo-control-room/org-directory'
@@ -55,6 +58,7 @@ import {
 import { getQuiboTicketSteps } from '../../../../quibo-control-room/ticket-steps'
 import { isPersonRpcCaller } from '../../callers/rpc-caller-identity'
 import { defineMethod, InvalidArgumentError, type RpcContext } from '../../core'
+import { QUIBO_GITHUB_METHODS } from './github'
 
 /** An agent's CLI must not learn which secrets exist, nor replace one. */
 function peopleOnly(context: RpcContext): void {
@@ -201,27 +205,7 @@ export const QUIBO_CONTROL_ROOM_METHODS = [
     params: null,
     handler: async () => listQuiboCloudSessions()
   }),
-  defineMethod({
-    name: 'quibo.listGithubRepositories',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: null,
-    handler: async () => listQuiboGithubRepositories()
-  }),
-  defineMethod({
-    name: 'quibo.getGithubRepositoryFacts',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: QuiboGetGithubRepositoryFactsParams,
-    handler: async (params) => getQuiboGithubRepositoryFacts(params)
-  }),
-  defineMethod({
-    name: 'quibo.listOwnPullRequests',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: QuiboListOwnPullRequestsParams,
-    handler: async (params) => listQuiboOwnPullRequests(params)
-  }),
+  ...QUIBO_GITHUB_METHODS,
   defineMethod({
     name: 'quibo.getMachineHealth',
     permission: 'workspace',
@@ -258,6 +242,30 @@ export const QUIBO_CONTROL_ROOM_METHODS = [
       peopleOnly(context)
       return deleteQuiboSecret(params, context.runtime)
     }
+  }),
+  defineMethod({
+    name: 'quibo.getAgentSecretSwitch',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: QuiboGetAgentSecretSwitchParams,
+    handler: async ({ orgName }) => getAgentSecretSwitch(orgName)
+  }),
+  defineMethod({
+    name: 'quibo.setAgentSecretSwitch',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: QuiboSetAgentSecretSwitchParams,
+    handler: async ({ orgName, enabled }, context) => {
+      peopleOnly(context)
+      return setAgentSecretSwitch(orgName, enabled, context.runtime)
+    }
+  }),
+  defineMethod({
+    name: 'quibo.runBrokered',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: QuiboRunBrokeredParams,
+    handler: async ({ id }, context) => runBrokerCall(id, context.runtime)
   }),
   defineMethod({
     name: 'quibo.withdrawForgottenSecrets',
