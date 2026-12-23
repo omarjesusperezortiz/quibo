@@ -8,6 +8,7 @@ import {
   QuiboGetRepeatedFailuresParams,
   QuiboGetTicketChangesParams,
   QuiboGetTicketDiagramsParams,
+  QuiboGetTicketStepsParams,
   QuiboGetUsageParams,
   QuiboInviteMemberParams,
   QuiboLaunchTicketParams,
@@ -39,6 +40,7 @@ import {
   makeQuiboTicketDiagrams,
   postQuiboTicketDiagrams
 } from '../../../../quibo-control-room/ticket-changes/ticket-changes-service'
+import { getQuiboTicketSteps } from '../../../../quibo-control-room/ticket-steps'
 import { defineMethod } from '../../core'
 
 export const QUIBO_CONTROL_ROOM_METHODS = [
@@ -139,6 +141,13 @@ export const QUIBO_CONTROL_ROOM_METHODS = [
     share: 'not-shared',
     params: QuiboGetTicketChangesParams,
     handler: async (params, { runtime }) => getQuiboTicketChanges(params, runtime)
+  }),
+  defineMethod({
+    name: 'quibo.getTicketSteps',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: QuiboGetTicketStepsParams,
+    handler: async (params) => getQuiboTicketSteps(params)
   }),
   defineMethod({
     name: 'quibo.getTicketDiagrams',
