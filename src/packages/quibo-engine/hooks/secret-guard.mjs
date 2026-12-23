@@ -1,4 +1,5 @@
-// Claude Code PreToolUse hook: refuses tool calls that would print environment values or .env files.
+// Claude Code PreToolUse hook: refuses tool calls that would print environment values,
+// a stored credential, or a file that holds them.
 // A guard against accidents, not a sandbox. One file with no dependencies, so it also works alone:
 // see docs/quibo/AGENT-SECRET-GUARD.md. Exit 2 is the only code Claude Code treats as a refusal.
 import { readFileSync } from 'node:fs'
@@ -10,16 +11,30 @@ const SENSITIVE_NAME =
 const isSensitive = (name) => SENSITIVE_NAME.test(name)
 
 const baseName = (text) => text.split(/[\\/]/).pop() ?? ''
-/** `.env`, `.env.local`, `.envrc` and globs of them; not the templates that are committed. */
-function isSecretFile(text) {
-  if (/^\/proc\/[^/]+\/environ$/.test(text)) {
-    return true
-  }
+const TEMPLATE = /\.(?:example|sample|template|dist|defaults|schema)$/i
+/** `.env`, `.env.local`, shell profiles, and globs of them: files of `NAME=value` lines. */
+const VALUES_FILE =
+  /^(?:\.(?:envrc|env|zshrc|zshenv|zprofile|zlogin|bashrc|bash_profile|bash_login|profile)(?:$|[.\-_~*?[{])|\.(?:zsh|bash)[*?[]|config\.fish$)/i
+/** Files that are a credential. `id_*.pub`, the public half of a key, is not. */
+const CREDENTIAL_FILE = new RegExp(
+  [
+    String.raw`(?:^|/)[._]netrc$`,
+    String.raw`(?:^|/)\.(?:git-credentials|pgpass)$`,
+    String.raw`(?:^|/)(?:gh|(?:GitHub )?CLI)/hosts\.ya?ml$`,
+    String.raw`(?:^|/)\.aws/credentials$`,
+    String.raw`(?:^|/)\.docker/config\.json$`,
+    String.raw`(?:^|/)id_(?:(?:rsa|dsa|ecdsa|ed25519)(?:_sk)?|\*)$`,
+    String.raw`(?:^|/)\.ssh/(?:id_|\*)(?!.*\.pub$)[^/]*$`,
+    // A project's .npmrc is ordinary configuration; the one in the home folder holds the login.
+    String.raw`^(?:~|\$HOME|/(?:Users|home)/[^/]+|/root|[A-Z]:/Users/[^/]+)?/\.npmrc$`
+  ].join('|'),
+  'i'
+)
+const isCredentialFile = (text) => CREDENTIAL_FILE.test(text.replaceAll('\\', '/'))
+
+function isValuesFile(text) {
   const name = baseName(text)
-  return (
-    /^\.env(?:rc)?(?:$|[.\-_*?[{])/i.test(name) &&
-    !/\.(?:example|sample|template|dist|defaults|schema)$/i.test(name)
-  )
+  return /^\/proc\/[^/]+\/environ$/.test(text) || (VALUES_FILE.test(name) && !TEMPLATE.test(name))
 }
 
 /**
@@ -287,11 +302,39 @@ const NAMES_INSTEAD =
 const RUN_INSTEAD =
   'Let the program that needs the value read it from the environment itself, without printing it.'
 const FILE_INSTEAD =
-  'To list the names only, use `cut -d= -f1 .env`. To use the values, start the program that loads the file.'
+  'To list the names only, use `cut -d= -f1 <file>`. To use the values, start the program that loads the file.'
+const CREDENTIAL_INSTEAD =
+  'Let the tool it belongs to (git, gh, ssh, aws, docker, psql, npm) use it, without showing it.'
 
 const environment = (what) => `\`${what}\` ${EVERY_VALUE}. ${NAMES_INSTEAD}`
 const oneValue = (what) => `${what} prints a secret value. ${NAMES_INSTEAD} ${RUN_INSTEAD}`
-const secretFile = (what) => `${what} shows the values in an environment file. ${FILE_INSTEAD}`
+/** The refusal when one of `files` holds secrets, or null. */
+function shownFile(what, files) {
+  if (files.some(isCredentialFile)) {
+    return `${what} shows a stored credential. Instead: ${CREDENTIAL_INSTEAD}`
+  }
+  return files.some(isValuesFile)
+    ? `${what} shows the values in an environment file or shell profile. ${FILE_INSTEAD}`
+    : null
+}
+
+/** Commands whose job is to print a credential, matched from their first argument. */
+const CREDENTIAL_COMMANDS = {
+  gh: /^auth (?:token\b|status\b.* (?:-[a-z]*t|--show-token)\b)/,
+  security:
+    /^(?:-\S+ )*(?:find-(?:generic|internet)-password\b.* -[a-z]*[wg]|dump-keychain\b.* -[a-z]*d)/,
+  git: /^(?:-[Cc] \S+ |-(?![Cc] )\S+ )*credential(?:-\S+)? (?:fill|get)\b/,
+  npm: /\bget\b.*(?:_auth|_password)/i,
+  aws: /\bconfigure (?:get\b.*(?:secret|session_token)|export-credentials\b)/i,
+  gcloud: /\bauth\b.* print-(?:access|identity)-token\b/
+}
+CREDENTIAL_COMMANDS.pnpm = CREDENTIAL_COMMANDS.npm
+CREDENTIAL_COMMANDS.yarn = CREDENTIAL_COMMANDS.npm
+
+const printsCredential = (name, args) =>
+  Object.hasOwn(CREDENTIAL_COMMANDS, name) && CREDENTIAL_COMMANDS[name].test(args.join(' '))
+    ? `This \`${name}\` command prints a stored credential. Instead: ${CREDENTIAL_INSTEAD}`
+    : null
 
 function checkEnv(words, depth) {
   let empty = false
@@ -358,7 +401,7 @@ function checkInline(name, args, input) {
     return oneValue(`This \`${what}\` script`)
   }
   const files = [...code.matchAll(/['"]([^'"\n]*)['"]/g)].map((match) => match[1])
-  return files.some(isSecretFile) ? secretFile(`This \`${what}\` script`) : null
+  return shownFile(`This \`${what}\` script`, files)
 }
 
 /** Editing in place, counting, or listing the names does not show a value. */
@@ -369,7 +412,8 @@ function showsNoValue(name, args) {
       args.some((text) =>
         /^(?:-[a-zA-Z]*[qcl]|--(?:quiet|count|files-with-matches))$/.test(text)
       )) ||
-    (name === 'cut' && args.includes('-d=') && args.includes('-f1'))
+    // A credential file has no `=` to cut at, so its lines would come out whole.
+    (name === 'cut' && args.includes('-d=') && args.includes('-f1') && !args.some(isCredentialFile))
   )
 }
 
@@ -455,6 +499,10 @@ function checkWords(command, depth) {
   if (name === 'ps' && (/^[a-z]*e[a-z]*$/.test(args[0] ?? '') || args.includes('-E'))) {
     return environment(`ps ${args[0]}`)
   }
+  const credential = printsCredential(name, args)
+  if (credential) {
+    return credential
+  }
   if (runsElsewhere(name, args)) {
     return environment(args.at(-1))
   }
@@ -468,22 +516,22 @@ function checkWords(command, depth) {
     if (!command.writesFile && command.inputNames?.some(isSensitive)) {
       return oneValue(`This \`${name}\``)
     }
-    return filesOf(name, args).some(isSecretFile) ? secretFile(`This \`${name}\``) : null
+    return shownFile(`This \`${name}\``, filesOf(name, args))
   }
   if (
     name === 'git' &&
     /\b(?:show|diff|blame|cat-file|grep|log)\b/.test(args.slice(0, 4).join(' '))
   ) {
     const shown = args.map((text) => text.split(':').pop() ?? '')
-    return shown.some(isSecretFile) ? secretFile('This `git` command') : null
+    return shownFile('This `git` command', shown)
   }
   if (/^(?:curl|wget|http|https)$/.test(name)) {
     const sent = args.flatMap((text) => /@(.+)$/.exec(text)?.[1].split(';')[0] ?? [])
-    return sent.some(isSecretFile) ? secretFile(`This \`${name}\``) : null
+    return shownFile(`This \`${name}\``, sent)
   }
   if (name === 'find' && args.some((text) => /^-(?:exec|execdir|ok)$/.test(text))) {
-    return args.some(isSecretFile) && args.some((text) => READERS.has(baseName(text)))
-      ? secretFile('This `find -exec`')
+    return args.some((text) => READERS.has(baseName(text)))
+      ? shownFile('This `find -exec`', args)
       : null
   }
   return null
@@ -494,9 +542,7 @@ function checkShell(source, depth = 0) {
     return 'The command is nested too deeply to check. Split it into simpler commands.'
   }
   for (const command of parseShell(source)) {
-    const reason =
-      checkWords(command, depth) ??
-      (command.reads.some(isSecretFile) ? secretFile('This redirection') : null)
+    const reason = checkWords(command, depth) ?? shownFile('This redirection', command.reads)
     if (reason) {
       return reason
     }
@@ -523,8 +569,16 @@ function checkPowerShell(command) {
     return oneValue('This command')
   }
   for (const [, args] of source.matchAll(POWERSHELL_READERS)) {
-    if (args.split(/[\s,"']+/).some(isSecretFile)) {
-      return secretFile('This command')
+    const reason = shownFile('This command', args.split(/[\s,"']+/))
+    if (reason) {
+      return reason
+    }
+  }
+  for (const part of source.split(/[;|&({=\n]+/)) {
+    const [name, ...args] = part.trim().split(/\s+/)
+    const reason = printsCredential(name.replace(/\.exe$/i, '').toLowerCase(), args)
+    if (reason) {
+      return reason
     }
   }
   return null
@@ -540,12 +594,13 @@ function refusalFor(call) {
     return checkShell(input.command)
   }
   if (call.tool_name === 'Read') {
-    return isSecretFile(String(input.file_path ?? '')) ? secretFile('Read') : null
+    return shownFile('Read', [String(input.file_path ?? '')])
   }
   if (call.tool_name === 'Grep') {
-    return [input.path, input.glob].some((text) => typeof text === 'string' && isSecretFile(text))
-      ? secretFile('Grep')
-      : null
+    return shownFile(
+      'Grep',
+      [input.path, input.glob].filter((text) => typeof text === 'string')
+    )
   }
   return null
 }

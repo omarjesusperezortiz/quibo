@@ -11,7 +11,13 @@ before the tool runs:
 - Shell commands that print the environment: `env`, `printenv`, bare `set` or `export`,
   `declare -p`, `ps eww`, `/proc/*/environ`, and inline Node, Python, Ruby or Perl that prints it.
 - Printing a variable whose name has TOKEN, KEY, SECRET or PASSWORD in it.
-- Showing a `.env*` file, with a shell command, `Read` or `Grep`. Templates such as `.env.example` are fine.
+- Showing a file that holds secrets, with a shell command, `Read` or `Grep`: `.env*`; shell profiles
+  (zsh, bash, `.profile`, `config.fish`); `.netrc`, `.git-credentials`, `.pgpass`, gh `hosts.yml`,
+  `.aws/credentials`, `.docker/config.json`, the `.npmrc` of a home folder, and `id_*` private keys.
+  Templates such as `.env.example` and `id_*.pub` are fine.
+- Commands that print a stored credential: `gh auth token`, `gh auth status -t`,
+  `security find-generic-password -w`, `git credential fill`, and the same in npm, aws and gcloud.
+  This includes `GH_TOKEN=$(gh auth token) cmd`; `gh` finds its own login without it.
 
 It reads pipes, `;`, `&&`, `$( )`, here-documents, `bash -lc '…'`, `sudo`, `env -i … bash -c`, and
 PowerShell. `env -i cmd`, `env FOO=1 cmd`, `set -e` and `curl -H "… $API_TOKEN"` still run. The
@@ -67,7 +73,11 @@ from an agent or its terminal is cleaned as it is read.
 ## What still gets through
 
 - A script the agent writes and then runs, `cp .env x; cat x`, `echo env | bash`, a recursive
-  `grep` that reaches a `.env`, and secrets in other files such as a shell profile.
+  `grep` that reaches a `.env`, and secrets in files not listed above.
+- `.pem` and `.p12` files, and private keys not named `id_*`: a name does not tell a private key from
+  a public certificate. Redaction still removes a private key block from what Quibo stores.
+- Files known by their folder, opened after a `cd`: `cd ~/.aws && cat credentials`.
+- PowerShell profiles, and credential commands of tools not listed above.
 - An agent that edits its own settings, and agents other than Claude Code: they get no hook.
 - Windows without Git Bash: the hook needs it.
 - Redaction cannot know a secret with no known shape and no label, or one split over lines.
