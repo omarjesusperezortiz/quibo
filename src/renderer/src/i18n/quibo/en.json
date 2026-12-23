@@ -4586,6 +4586,7 @@
         "thisComputer": "this computer",
         "pr": {
           "loadingDetails": "Loading details…",
+          "title": "Pull requests",
           "folder": "This app is a plain folder without Git, so it has no pull requests.",
           "filterAll": "All",
           "filterOpen": "Open",
@@ -4618,7 +4619,15 @@
           "noFiles": "This pull request changes no files."
         },
         "openWorkspace": "Open workspace",
-        "addToSee": "Add its repository to see its pull requests."
+        "secrets": {
+          "title": "Secrets",
+          "noProject": "The project settings of this app are not loaded.",
+          "loading": "Loading secrets…",
+          "ssh": "Sessions of this app run over plain SSH and do not receive these secrets.",
+          "delivery": "New terminals and agents in this app's workspaces receive these secrets. Ones that are already open keep what they started with.",
+          "fileUnread": "Could not read orca.yaml of this repository. Secrets it declares may be missing here."
+        },
+        "addToSee": "Add its repository to see its pull requests and secrets."
       },
       "statusBar": {
         "openAccounts": "Open AI Provider Accounts",

@@ -72,7 +72,7 @@ function stubApp({ items = PULL_REQUESTS, fails, onGitHub = true, gh }: Answers)
   return () => {
     stubShell(async () => [ORG], snapshot, HEALTH)()
     workItemDetailsCache.clear()
-    const { gh: ghApi, preflight } = window.api
+    const { gh: ghApi, preflight, hooks, projects } = window.api
     const source = onGitHub ? { owner: 'acme', repo: 'shop' } : null
     Object.assign(window.api, {
       gh: {
@@ -105,6 +105,15 @@ function stubApp({ items = PULL_REQUESTS, fails, onGitHub = true, gh }: Answers)
           git: { installed: true },
           gh: gh ?? { installed: true, authenticated: true }
         })
+      },
+      hooks: {
+        ...hooks,
+        check: async () => ({ status: 'ok', hasHooks: false, hooks: null, mayNeedUpdate: false })
+      },
+      projects: {
+        ...projects,
+        listSecretBindings: async () => [],
+        checkSecretsReadiness: async () => ({ ready: true, entries: [], protectionGap: null })
       }
     })
   }
@@ -148,6 +157,11 @@ function appShell(
 
 const expand = (): Promise<void> => click('[data-quibo-pull-request="48"]')
 const EXPANDED = '[data-quibo-pull-request="48"][data-state="open"]'
+const openTab = async (): Promise<void> => {
+  const tab = await waitFor('[data-testid="quibo-apps-view"] [role="tab"]:nth-child(2)')
+  tab.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+}
+
 export const pullRequests = appShell({}, expand)
 export const pullRequestsAll = appShell({}, filter(1))
 export const pullRequestsReview = appShell({}, filter(3))
@@ -170,3 +184,5 @@ export const unread = appShell({ fails: true })
 export const notGitHub = appShell({ onGitHub: false })
 export const plainFolder = appShell({ repo: { kind: 'folder' } })
 export const notAdded = appShell({}, undefined, 'payments-api')
+export const secrets = appShell({}, openTab)
+export const secretsNarrow = appShell({}, openTab, 'shop', 640)

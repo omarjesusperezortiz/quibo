@@ -5,6 +5,7 @@ import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { getGitHubWorkItemWorkspaceSeed } from '@/components/task-page/task-page-source-context'
 import { Button } from '@/components/ui/button'
 import { DelayedLoadingStatus } from '@/components/ui/DelayedLoadingStatus'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useTranslate } from '@/i18n/use-translate'
 import { getTaskPageRepoSourceContext } from '@/lib/work-items/task-repo-source-context'
 import { useAppStore } from '@/store'
@@ -21,6 +22,7 @@ import type { TaskSourceContext } from '../../../../shared/work-items/task-sourc
 import { QuiboAgentWaitingBadge } from './QuiboAgentWaitingBadge'
 import { pullRequestElement } from './QuiboAppPullRequestRow'
 import { QuiboAppPullRequests } from './QuiboAppPullRequests'
+import { QuiboAppSecrets } from './QuiboAppSecrets'
 import type { QuiboApp } from './quibo-org-apps'
 import { formatComputerName } from './QuiboTopBar'
 import type { QuiboComputerOption } from './quibo-shell-types'
@@ -158,28 +160,41 @@ export function QuiboAppDetail({
           </div>
         </div>
         {repo ? (
-          <div className="mt-4">
-            {isFolderRepo(repo) ? (
-              <p className="text-sm text-muted-foreground">
-                {t(
-                  'quibo.shell.apps.pr.folder',
-                  'This app is a plain folder without Git, so it has no pull requests.'
-                )}
-              </p>
-            ) : (
-              <QuiboAppPullRequests
-                repo={repo}
-                computer={repoComputer}
-                sourceContext={source}
-                tickets={tickets}
-                drawer={drawer}
-                onReview={(item) => {
-                  drawer.close()
-                  setReviewing(item)
-                }}
-              />
-            )}
-          </div>
+          <Tabs defaultValue="pull-requests" className="mt-4 gap-4">
+            <TabsList variant="line" size="sm">
+              <TabsTrigger value="pull-requests">
+                {t('quibo.shell.apps.pr.title', 'Pull requests')}
+              </TabsTrigger>
+              <TabsTrigger value="secrets">
+                {t('quibo.shell.apps.secrets.title', 'Secrets')}
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent value="pull-requests">
+              {isFolderRepo(repo) ? (
+                <p className="text-sm text-muted-foreground">
+                  {t(
+                    'quibo.shell.apps.pr.folder',
+                    'This app is a plain folder without Git, so it has no pull requests.'
+                  )}
+                </p>
+              ) : (
+                <QuiboAppPullRequests
+                  repo={repo}
+                  computer={repoComputer}
+                  sourceContext={source}
+                  tickets={tickets}
+                  drawer={drawer}
+                  onReview={(item) => {
+                    drawer.close()
+                    setReviewing(item)
+                  }}
+                />
+              )}
+            </TabsContent>
+            <TabsContent value="secrets">
+              <QuiboAppSecrets key={`${getRepoExecutionHostId(repo)}:${repo.id}`} repo={repo} />
+            </TabsContent>
+          </Tabs>
         ) : (
           <div className="mt-5 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
             <p className="min-w-0">
@@ -198,7 +213,10 @@ export function QuiboAppDetail({
                       'This app is not added to Quibo on {{computer}}.',
                       { computer: formatComputerName(computer.label) }
                     )}{' '}
-              {t('quibo.shell.apps.addToSee', 'Add its repository to see its pull requests.')}
+              {t(
+                'quibo.shell.apps.addToSee',
+                'Add its repository to see its pull requests and secrets.'
+              )}
             </p>
             <Button size="sm" variant="outline" onClick={actions.onAddRepository}>
               {t('quibo.shell.apps.addRepository', 'Add repository')}
