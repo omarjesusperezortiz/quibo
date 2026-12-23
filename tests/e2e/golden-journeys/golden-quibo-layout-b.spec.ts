@@ -123,9 +123,11 @@ test('Layout B: control room, launch and resume in the ticket drawer, approve in
       const list = page.getByTestId('quibo-pipeline')
       const rows = list.getByTestId('quibo-pipeline-row')
       const ticket = (name: string) => list.getByRole('button', { name, exact: true })
-      await expect(rows).toHaveCount(6)
+      await expect(rows).toHaveCount(7)
       const width = (await rows.first().boundingBox())?.width
       await list.getByRole('searchbox', { name: 'Search tickets' }).press('ArrowDown')
+      await expect(ticket('Label the spare parts')).toBeFocused()
+      await page.keyboard.press('ArrowDown')
       await expect(ticket('Ship billing export as CSV')).toBeFocused()
       await page.keyboard.press('ArrowDown')
       await expect(ticket('Add retry budget to the sync worker')).toBeFocused()
