@@ -10,8 +10,8 @@ import type { QuiboShellState } from './use-quibo-shell-state'
 
 const SECTION_COMMANDS: Readonly<Record<string, QuiboSectionId>> = {
   'go-to-tasks': 'tasks',
-  'go-to-pipeline': 'factory',
   'go-to-agents': 'agents',
+  'go-to-pipeline': 'factory',
   'go-to-apps': 'apps'
 }
 

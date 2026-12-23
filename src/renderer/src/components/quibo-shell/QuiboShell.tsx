@@ -20,8 +20,7 @@ import { reposOnComputer } from './quibo-org-apps'
 import { resolveLiveAgentCount } from './quibo-live-agent-count'
 import { QuiboSettingsWindow } from './QuiboSettingsWindow'
 import { QuiboShellContent } from './QuiboShellContent'
-import { QuiboSidebar } from './QuiboSidebar'
-import { QuiboSidebarLists } from './QuiboSidebarLists'
+import { QuiboShellSidebar } from './QuiboShellSidebar'
 import { QuiboStatusBar } from './QuiboStatusBar'
 import { QuiboTicketDrawerHost } from './QuiboTicketDrawer'
 import { waitingTicketSlugs } from './quibo-waiting-agents'
@@ -36,6 +35,7 @@ import { useQuiboComputerSessions } from './use-quibo-computer-sessions'
 import { useQuiboHomeSessions } from './use-quibo-home-sessions'
 import { useQuiboOpenApp } from './use-quibo-open-app'
 import { useQuiboOrgApps } from './use-quibo-org-apps'
+import { useQuiboOrgBadges } from './use-quibo-org-badges'
 import { useQuiboOrgNotion } from './use-quibo-org-notion'
 import { useQuiboSettingsWindow } from './use-quibo-settings-window'
 import { useQuiboShellCommands } from './use-quibo-shell-commands'
@@ -139,19 +139,23 @@ export function QuiboShell({
   const notionConnected = orgNotion.organisationId
     ? Boolean(orgNotion.status?.connected)
     : Boolean(state.snapshot?.notionConnected)
-  const { counts: sprintCounts, cardTitles } = useNotionSprintCounts(
+  const {
+    counts: sprintCounts,
+    cardTitles,
+    tasksCount
+  } = useNotionSprintCounts(
     state.target,
     orgNotion,
     state.lastSyncedAt,
-    state.workItems.tickets
+    state.workItems.tickets,
+    state.snapshot
   )
 
-  const { sessionTabs, cloudSessions: placedCloudSessions } = useQuiboAgentScope(
-    state,
-    unplacedTabs,
-    cloudSessions,
-    cardTitles
-  )
+  const {
+    sessionTabs,
+    cloudSessions: placedCloudSessions,
+    otherOrgs
+  } = useQuiboAgentScope(state, unplacedTabs, cloudSessions, cardTitles)
   const standingAgents = useQuiboStandingSessions(
     state.activeOrg?.name ?? null,
     sessionTabs,
@@ -198,6 +202,7 @@ export function QuiboShell({
     state,
     drawer
   )
+  const orgBadges = useQuiboOrgBadges(state, attention, otherOrgs)
 
   return (
     <div
@@ -227,6 +232,7 @@ export function QuiboShell({
       >
         <QuiboOrgRail
           orgs={state.orgs}
+          badges={orgBadges}
           loading={state.orgsLoading && !state.orgsError}
           activeOrgName={state.activeOrg?.name ?? null}
           onSelectOrg={state.selectOrg}
@@ -238,40 +244,20 @@ export function QuiboShell({
         />
 
         {!sidebarCollapsed ? (
-          <QuiboSidebar
-            activeOrg={state.activeOrg}
-            header={{
-              orgs: state.orgs,
-              notionConnected,
-              appCount: orgApps.apps.length,
-              onSelectOrg: state.selectOrg,
-              onOpenSettings: openSettings,
-              onOpenOrgPage: openOrgPage,
-              onOpenApps: () => setSection('apps')
-            }}
-            section={state.section}
-            onSelectSection={(section) => {
-              showList()
-              setSection(section)
-            }}
-            onOpenAccounts={() => openSettings('accounts')}
-            health={state.health}
-            healthChecking={state.healthChecking}
-            lastSyncedAt={state.lastSyncedAt}
+          <QuiboShellSidebar
+            state={state}
+            settings={settingsWindow}
+            notionConnected={notionConnected}
+            tasksCount={tasksCount}
             runningSessionsCount={runningSessionsCount}
             waitingAgentsCount={waitingAgentsCount}
-            openTasksCount={state.activeOrg?.openTasksCount ?? 0}
-          >
-            <QuiboSidebarLists
-              state={state}
-              agents={standingAgents}
-              sessionsReadings={sessionsReadings}
-              sessionVisible={sessionVisible}
-              view={{ showSession, showList }}
-              apps={orgApps}
-              openApp={openApp}
-            />
-          </QuiboSidebar>
+            agents={standingAgents}
+            sessionsReadings={sessionsReadings}
+            sessionVisible={sessionVisible}
+            view={{ showSession, showList }}
+            apps={orgApps}
+            openApp={openApp}
+          />
         ) : null}
 
         <main

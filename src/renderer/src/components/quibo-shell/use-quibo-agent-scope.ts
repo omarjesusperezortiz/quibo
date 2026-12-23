@@ -3,6 +3,7 @@ import {
   agentOwner,
   type QuiboAgentOwner,
   type QuiboAgentWork,
+  type QuiboOrgReading,
   type QuiboOwnerSources
 } from './quibo-agent-owner'
 import type { QuiboSessionTab } from './QuiboAgentsView'
@@ -50,6 +51,7 @@ export function useQuiboAgentScope(
 ): {
   sessionTabs: readonly QuiboSessionTab[]
   cloudSessions: readonly QuiboComputerCloudSession[]
+  otherOrgs: readonly QuiboOrgReading[]
 } {
   const inScope = useMemo(
     () =>
@@ -97,5 +99,5 @@ export function useQuiboAgentScope(
       })),
     [cloud, ownerOf]
   )
-  return { sessionTabs, cloudSessions: placedCloud }
+  return { sessionTabs, cloudSessions: placedCloud, otherOrgs: others }
 }
