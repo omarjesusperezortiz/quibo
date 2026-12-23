@@ -43,7 +43,8 @@ export function QuiboComputerAgentsText({
           )}
         </>
       )
-    default:
+    case 'unknown':
+    case undefined:
       return <>{t('quibo.shell.computerAgents.unknown', '{{org}}: agents unknown', { org })}</>
   }
 }

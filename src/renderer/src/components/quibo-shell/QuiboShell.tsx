@@ -295,6 +295,7 @@ export function QuiboShell({
               notion={orgNotion}
               attention={attention}
               drawer={drawer.list}
+              standingAgents={{ standing: standingAgents.standing, readings: sessionsReadings }}
               onOpenIntegrations={() => openOrgPage('integrations')}
               sprintCounts={sprintCounts}
               runningSessions={runningSessionsForHome}

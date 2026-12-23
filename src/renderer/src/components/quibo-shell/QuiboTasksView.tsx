@@ -8,7 +8,9 @@ import type { QuiboOrgSnapshot, QuiboOrgSummary } from '../../../../shared/quibo
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { TaskSplitListToolbar } from '../task-page/split-list/TaskSplitListToolbar'
 import type { QuiboAttentionItem } from './quibo-attention-items'
+import type { QuiboStandingAgentsReading } from './quibo-internal-ticket-choice'
 import { collectTaskAttention } from './quibo-task-attention'
+import { collectTaskFacts } from './quibo-task-facts'
 import { engineTaskId, engineTicketId } from './quibo-task-items'
 import type { QuiboWorkItems } from './quibo-work-items'
 import { newTicketBlocker, QuiboNewTicketDialog } from './QuiboNewTicketDialog'
@@ -39,6 +41,7 @@ type QuiboTasksViewProps = {
   workItems: QuiboWorkItems
   attention: readonly QuiboAttentionItem[]
   drawer: QuiboTicketDrawer
+  standingAgents: QuiboStandingAgentsReading
   actions: Pick<QuiboShellState, 'busyActionId' | 'actionNotice' | 'launchTicket'>
   onRefreshEngine: () => Promise<void>
   onOpenIntegrations: () => void
@@ -53,6 +56,7 @@ export function QuiboTasksView({
   workItems,
   attention: attentionItems,
   drawer,
+  standingAgents,
   actions,
   onRefreshEngine,
   onOpenIntegrations
@@ -62,7 +66,12 @@ export function QuiboTasksView({
   const list = useQuiboTaskList(target, notion, snapshot)
   const { cards, fromNotion, items, loading } = list
   const [layout, setLayout] = useQuiboTaskLayout()
-  const filters = useQuiboTaskFilters(items, list.query, layout)
+  const facts = useMemo(
+    () => collectTaskFacts(snapshot, fromNotion ? cards.tasks : NO_CARDS),
+    [snapshot, fromNotion, cards.tasks]
+  )
+  const isInternal = useCallback((id: string) => facts.byTaskId.get(id)?.internal === true, [facts])
+  const filters = useQuiboTaskFilters(items, list.query, layout, isInternal)
   // The last opened row keeps its mark after the drawer closes.
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [dialog, setDialog] = useState<'notion' | 'new-ticket' | null>(null)
@@ -144,6 +153,7 @@ export function QuiboTasksView({
   const collection = {
     filters,
     attention,
+    facts,
     selectedId,
     tabStop: keyboard.tabStop,
     launchButton,
@@ -280,6 +290,7 @@ export function QuiboTasksView({
           target={target}
           computerName={targetName}
           snapshot={snapshot}
+          standingAgents={standingAgents}
           onRefresh={onRefreshEngine}
           onCreated={(ticketId) => {
             setDialog(null)

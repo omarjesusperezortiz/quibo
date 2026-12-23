@@ -1,3 +1,4 @@
+import { getIntlLocale } from '@/i18n/i18n'
 import { z } from 'zod'
 import type { Translate } from '@/i18n/use-translate'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
@@ -56,7 +57,7 @@ function formatReset(resetsAt: number | null | undefined, now: number): string |
   if (hrs < 24) {
     return `resets in ${hrs}h ${mins % 60}m`
   }
-  return `resets ${new Date(resetsAt).toLocaleDateString(undefined, { weekday: 'short' })}`
+  return `resets ${new Date(resetsAt).toLocaleDateString(getIntlLocale(), { weekday: 'short' })}`
 }
 
 /** A used percentage counts only until its window resets; after that the reading says nothing. */

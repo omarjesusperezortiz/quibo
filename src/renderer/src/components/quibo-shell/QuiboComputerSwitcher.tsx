@@ -95,7 +95,7 @@ export function QuiboComputerSwitcher({
       : activeComputer.address
   const moveFocus = (event: React.KeyboardEvent): void => {
     const rows = [...(contentRef.current?.querySelectorAll<HTMLElement>('button') ?? [])]
-    const at = rows.indexOf(document.activeElement as HTMLElement)
+    const at = rows.findIndex((row) => row.contains(document.activeElement))
     const to = {
       ArrowDown: Math.min(at + 1, rows.length - 1),
       ArrowUp: Math.max(at - 1, 0),
