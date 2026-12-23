@@ -4452,6 +4452,7 @@
         "botsUnread": "Could not read the bots on {{computers}}. There may be more than shown here.",
         "noWorkspace": "No open workspace of this agent was found here.",
         "openTerminal": "Open terminal",
+        "noTerminalRunning": "No terminal running",
         "agentCount_one": "{{count}} agent",
         "agentCount_other": "{{count}} agents",
         "agentNotReported": "The engine is running this ticket but does not say which agent has it.",

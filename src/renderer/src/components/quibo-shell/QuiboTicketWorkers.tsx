@@ -162,6 +162,10 @@ function WorkerList({
   )
 }
 
+/** An open workspace where nothing runs stays reachable but is no agent at work. */
+const isAtWork = ({ claim, cloud, session, waiting }: QuiboTicketWorker): boolean =>
+  waiting || claim !== null || cloud !== null || session?.live === true
+
 function TicketRow({
   group,
   ...actions
@@ -171,6 +175,7 @@ function TicketRow({
   const places = (['local', 'cloud'] as const).filter((place) =>
     workers.some((worker) => worker.place === place)
   )
+  const agentCount = workers.filter(isAtWork).length
   const waitingCount = workers.filter((worker) => worker.waiting).length
   return (
     <Collapsible asChild>
@@ -199,10 +204,12 @@ function TicketRow({
               </span>
             ) : null}
             <span className="shrink-0 text-xs text-muted-foreground tabular-nums max-sm:hidden">
-              {t('quibo.shell.agents.agentCount', '{{count}} agents', {
-                count: workers.length,
-                defaultValue_one: '{{count}} agent'
-              })}
+              {agentCount === 0 && workers.length > 0
+                ? t('quibo.shell.agents.noTerminalRunning', 'No terminal running')
+                : t('quibo.shell.agents.agentCount', '{{count}} agents', {
+                    count: agentCount,
+                    defaultValue_one: '{{count}} agent'
+                  })}
             </span>
           </span>
         </CollapsibleTrigger>
@@ -258,7 +265,7 @@ export function QuiboTicketWorkers({
       <QuiboAgentsSection
         testId="quibo-ticket-workers"
         title={t('quibo.shell.agents.onTickets', 'Working on tickets')}
-        count={groups.length}
+        count={groups.filter(({ workers }) => !workers.length || workers.some(isAtWork)).length}
         action={action}
       >
         {unread.length > 0 ? (
@@ -295,7 +302,7 @@ export function QuiboTicketWorkers({
         <QuiboAgentsSection
           testId="quibo-workers-without-ticket"
           title={t('quibo.shell.agents.withoutTicket', 'Without a ticket')}
-          count={withoutTicket.length}
+          count={withoutTicket.filter(isAtWork).length}
         >
           <div className="overflow-hidden rounded-lg border border-border bg-card">
             <WorkerList workers={withoutTicket} {...actions} />
