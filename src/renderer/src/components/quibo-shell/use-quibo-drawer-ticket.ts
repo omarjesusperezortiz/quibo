@@ -34,12 +34,13 @@ export function findDrawerTicket(
       null
     )
   }
-  // A Notion card and its engine ticket share only their title.
-  const match = items.tickets.find(
+  // A Notion card and its engine ticket share only their title, so two such tickets cannot be acted on.
+  const matches = items.tickets.filter(
     ({ source, title }) =>
       (!source || source.orgName === orgName) && sameTitle(title, ref.task.title)
   )
-  return match ? taskLaunchTicket(items, match.id) : null
+  const match = matches[0] ? taskLaunchTicket(items, matches[0].id) : null
+  return match && matches.length > 1 ? { ...match, source: null } : match
 }
 
 type DrawerTicketInput = {
