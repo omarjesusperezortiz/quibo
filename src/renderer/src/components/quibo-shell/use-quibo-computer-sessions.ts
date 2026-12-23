@@ -70,7 +70,7 @@ export function useQuiboComputerSessions(
         : [activeComputer]
       ).map((computer) =>
         // Why: a failed request proves the computer is unreachable before its status catches up.
-        orgsError && computer.id === activeComputer.id && computer.connection === 'connected'
+        orgsError && computer.id === activeComputer.id
           ? { ...computer, connection: 'offline' as const }
           : computer
       ),
