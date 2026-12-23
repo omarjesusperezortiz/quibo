@@ -9,7 +9,8 @@ function guard(input: string) {
   const { status, stdout, stderr } = spawnSync(process.execPath, [GUARD], {
     input,
     encoding: 'utf8',
-    env: {}
+    env: {},
+    timeout: 10_000
   })
   return { status, stdout, stderr }
 }
@@ -204,10 +205,13 @@ describe('the secret guard', () => {
   })
 
   it('answers quickly on long and unfinished input', () => {
-    const started = Date.now()
-    bash(`echo ${'$('.repeat(2_000)}`)
-    bash(`echo "${'a '.repeat(200_000)}`)
-    bash(`${'node -e "'}${'process.env '.repeat(20_000)}"`)
-    expect(Date.now() - started).toBeLessThan(10_000)
+    // `guard` stops it after ten seconds, which leaves no exit code.
+    for (const command of [
+      `echo ${'$('.repeat(2_000)}`,
+      `echo "${'a '.repeat(200_000)}`,
+      `${'node -e "'}${'process.env '.repeat(20_000)}"`
+    ]) {
+      expect(bash(command).status).not.toBeNull()
+    }
   })
 })

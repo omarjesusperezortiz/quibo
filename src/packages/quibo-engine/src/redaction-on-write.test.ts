@@ -118,8 +118,8 @@ describe('what a runner reads and keeps', () => {
       branch: null,
       terminalHandle: 'h',
       paneKey: null,
-      result: { status: 'done', summary: said }
-    } as never)
+      result: { kind: 'done', cost: 0, summary: said }
+    })
     const [name] = await readdir(folder)
     expect(JSON.parse(await readFile(join(folder, name), 'utf8')).result.summary).toBe(clean)
   })
