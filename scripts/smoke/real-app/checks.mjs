@@ -110,6 +110,14 @@ function luminance([red, green, blue]) {
   return (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255
 }
 
+// The tabs are in the page while the lists show, so no ticket has to be unfolded.
+function openSession({ agentsView, index }) {
+  const marks = [...document.querySelectorAll(`${agentsView} button > span:first-child`)].filter(
+    (node) => node.textContent === '✳'
+  )
+  marks[index]?.closest('button').click()
+}
+
 async function checkTerminalTheme({ page, timeoutMs, settleMs }) {
   const pending = await openSection(page, 'agents', AGENTS_VIEW, timeoutMs)
   if (pending) {
@@ -120,10 +128,15 @@ async function checkTerminalTheme({ page, timeoutMs, settleMs }) {
     return skip('no open session, so there is no terminal pane to check')
   }
   let terminals = []
-  const missing = await waitUntilReady(async () => {
-    terminals = await page.evaluate(readTerminalBackgrounds, AGENTS_VIEW)
-    return terminals.some((terminal) => terminal.visible) ? null : 'no terminal pane on screen'
-  }, timeoutMs)
+  let missing = 'no terminal pane on screen'
+  // A session can show a chat instead of a terminal, so try the next one.
+  for (let index = 0; index < openSessions && missing; index += 1) {
+    await page.evaluate(openSession, { agentsView: AGENTS_VIEW, index })
+    missing = await waitUntilReady(async () => {
+      terminals = await page.evaluate(readTerminalBackgrounds, AGENTS_VIEW)
+      return terminals.some((terminal) => terminal.visible) ? null : 'no terminal pane on screen'
+    }, timeoutMs / openSessions)
+  }
   if (missing) {
     return fail(missing)
   }
