@@ -126,7 +126,7 @@ export function QuiboNewTicketDialog({
           <DialogDescription>
             {t(
               'quibo.shell.tasks.newDescription',
-              'Adds a ticket to the Quibo Engine of {{organisation}}. It is not added to Notion, and no agent starts until you launch it.',
+              'Adds a ticket to the Quibo Engine of {{organisation}}. It is not added to Notion. An agent may start on it right away if a computer there has Run agents on.',
               { organisation: org.name }
             )}
           </DialogDescription>

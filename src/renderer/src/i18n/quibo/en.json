@@ -4638,7 +4638,7 @@
         "newNeedsUpdate": "The computer that runs this organisation cannot add tickets yet. Update Quibo there.",
         "newUnconfirmed": "The engine did not confirm the ticket, but it may have added it. Look in the list before you try again.",
         "newRefused": "Not added: {{reason}}",
-        "newDescription": "Adds a ticket to the Quibo Engine of {{organisation}}. It is not added to Notion, and no agent starts until you launch it.",
+        "newDescription": "Adds a ticket to the Quibo Engine of {{organisation}}. It is not added to Notion. An agent may start on it right away if a computer there has Run agents on.",
         "newTitle": "Title",
         "newProject": "Project",
         "newProjectPlaceholder": "Choose a project",
