@@ -406,6 +406,8 @@ export function QuiboShell({
         state={state}
         notion={orgNotion}
         settingsSlot={settingsSlot}
+        apps={orgApps}
+        onOpenAppSecrets={openApp.openSecrets}
         onOpenCosts={() => openFactory('costs')}
       />
     </div>
