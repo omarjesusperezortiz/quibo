@@ -156,6 +156,20 @@ test('Layout B: control room, launch and resume in the ticket drawer, approve in
       await expect(ticket('Add retry budget to the sync worker')).toBeFocused()
     })
 
+    await test.step('A stuck ticket says why and opens from its banner', async () => {
+      const list = page.getByTestId('quibo-pipeline')
+      const rows = list.getByTestId('quibo-pipeline-row')
+      const banner = page.getByTestId('quibo-pipeline-stuck')
+      await expect(banner).toContainText('Needs an owner decision')
+      await list.getByRole('button', { name: 'Stuck 1', exact: true }).click()
+      await expect(rows).toHaveCount(1)
+      await banner.getByRole('button', { name: 'Open T-104', exact: true }).click()
+      await expect(drawer).toContainText('T-104')
+      await page.keyboard.press('Escape')
+      await expect(drawer).toBeHidden()
+      await list.getByRole('button', { name: 'All 7', exact: true }).click()
+    })
+
     await test.step('Runs lists only the tickets an agent holds', async () => {
       await page.getByRole('tab', { name: 'Runs', exact: true }).click()
       const rows = page.getByTestId('quibo-pipeline-row')
