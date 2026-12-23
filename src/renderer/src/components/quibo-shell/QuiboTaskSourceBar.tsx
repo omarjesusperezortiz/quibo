@@ -77,13 +77,7 @@ export function QuiboTaskSourceBar({
             {state.kind === 'syncing' ? <LoadingSpinner className="size-3" /> : null}
             <span className={failed ? 'text-destructive' : undefined}>{stateText(source, t)}</span>
             {failed && id === 'notion' ? (
-              <Button
-                type="button"
-                variant="link"
-                size="sm"
-                className="h-auto p-0 text-xs"
-                onClick={onOpenIntegrations}
-              >
+              <Button type="button" variant="link" size="inlineText" onClick={onOpenIntegrations}>
                 {t('quibo.shell.tasks.openIntegrations', 'Open Integrations')}
               </Button>
             ) : null}

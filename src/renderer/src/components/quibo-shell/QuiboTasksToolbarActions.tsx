@@ -22,18 +22,6 @@ export function QuiboTasksToolbarActions({
   newTicketBlocked: string | null
 }): React.JSX.Element {
   const t = useTranslate()
-  const newTicket = (
-    <Button
-      type="button"
-      size="sm"
-      className="h-7 px-2 text-xs aria-disabled:opacity-50"
-      aria-disabled={newTicketBlocked !== null || undefined}
-      onClick={() => newTicketBlocked === null && onNewTicket()}
-    >
-      <Plus className="size-3.5" />
-      {t('quibo.shell.tasks.newTicket', 'New ticket')}
-    </Button>
-  )
   return (
     <>
       <ToggleGroup
@@ -44,29 +32,38 @@ export function QuiboTasksToolbarActions({
         aria-label={t('quibo.shell.tasks.layout', 'Layout')}
         onValueChange={(next) => (next === 'list' || next === 'board') && onLayoutChange(next)}
       >
-        <ToggleGroupItem value="list" className="h-7 gap-1">
+        <ToggleGroupItem value="list" className="h-7">
           <List className="size-3.5" />
           {t('quibo.shell.tasks.list', 'List')}
         </ToggleGroupItem>
-        <ToggleGroupItem value="board" className="h-7 gap-1">
+        <ToggleGroupItem value="board" className="h-7">
           <Columns3 className="size-3.5" />
           {t('quibo.shell.tasks.board', 'Board')}
         </ToggleGroupItem>
       </ToggleGroup>
       {onOpenNotion ? (
-        <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={onOpenNotion}>
+        <Button variant="ghost" size="toolbar" onClick={onOpenNotion}>
           <NotionIcon className="size-3.5" />
           {t('quibo.shell.notion.open', 'Notion')}
         </Button>
       ) : null}
-      {newTicketBlocked === null ? (
-        newTicket
-      ) : (
-        <Tooltip>
-          <TooltipTrigger asChild>{newTicket}</TooltipTrigger>
+      {/* Why aria-disabled, not disabled: it keeps focus and hover, so the tooltip can say why. */}
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            type="button"
+            size="toolbar"
+            aria-disabled={newTicketBlocked !== null || undefined}
+            onClick={() => newTicketBlocked === null && onNewTicket()}
+          >
+            <Plus className="size-3.5" />
+            {t('quibo.shell.tasks.newTicket', 'New ticket')}
+          </Button>
+        </TooltipTrigger>
+        {newTicketBlocked ? (
           <TooltipContent side="bottom">{newTicketBlocked}</TooltipContent>
-        </Tooltip>
-      )}
+        ) : null}
+      </Tooltip>
     </>
   )
 }
