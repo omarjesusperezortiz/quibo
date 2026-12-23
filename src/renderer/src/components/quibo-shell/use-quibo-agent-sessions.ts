@@ -22,7 +22,7 @@ import {
 import { resolveFolderWorkspaceRowHost } from '../../../../shared/folder-workspaces/folder-workspace-execution-host'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import type { QuiboSessionTab } from './QuiboAgentsView'
-import { isHomeFolderRepo } from './quibo-home-folder-repo'
+import { isHomeFolderRepo } from './quibo-org-apps'
 import { sessionTicketSlug } from './quibo-session-ticket'
 import type { QuiboComputerOption } from './quibo-shell-types'
 
