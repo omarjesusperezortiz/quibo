@@ -13,6 +13,7 @@ import {
   QuiboGetUsageParams,
   QuiboInviteMemberParams,
   QuiboLaunchTicketParams,
+  QuiboListOwnPullRequestsParams,
   QuiboListSecretsParams,
   QuiboMakeTicketDiagramsParams,
   QuiboPostTicketDiagramsParams,
@@ -30,6 +31,7 @@ import {
 import { listQuiboCloudSessions } from '../../../../quibo-control-room/cloud-sessions/cloud-session-service'
 import { listQuiboGithubRepositories } from '../../../../quibo-control-room/github-repositories'
 import { getQuiboGithubRepositoryFacts } from '../../../../quibo-control-room/github-repository-facts'
+import { listQuiboOwnPullRequests } from '../../../../quibo-control-room/own-pull-requests'
 import { getQuiboAutoStart, setQuiboAutoStart } from '../../../../quibo-control-room/org-auto-start'
 import { createQuiboTicket } from '../../../../quibo-control-room/org-create-ticket'
 import { getQuiboOrgDirectory } from '../../../../quibo-control-room/org-directory'
@@ -212,6 +214,13 @@ export const QUIBO_CONTROL_ROOM_METHODS = [
     share: 'not-shared',
     params: QuiboGetGithubRepositoryFactsParams,
     handler: async (params) => getQuiboGithubRepositoryFacts(params)
+  }),
+  defineMethod({
+    name: 'quibo.listOwnPullRequests',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: QuiboListOwnPullRequestsParams,
+    handler: async (params) => listQuiboOwnPullRequests(params)
   }),
   defineMethod({
     name: 'quibo.getMachineHealth',
