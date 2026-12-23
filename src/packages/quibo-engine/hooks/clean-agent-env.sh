@@ -7,8 +7,10 @@
 #   CLAUDE_CODE_MESSAGING_TOKEN  messages between Claude sessions
 #   QUIBO_SESSION_TOKEN          asks Quibo for operations inside this session's own scope
 
+# By full path: a profile can replace any plain name with a function. No awk means no start.
 __quibo_names() {
-  \command -p awk 'BEGIN {
+  for __quibo_awk in /usr/bin/awk /run/current-system/sw/bin/awk; do
+    "$__quibo_awk" 'BEGIN {
     keep["ORCA_AGENT_HOOK_TOKEN"]; keep["ORCA_PANE_KEY"]
     keep["CLAUDE_CODE_MESSAGING_TOKEN"]; keep["QUIBO_SESSION_TOKEN"]
     for (name in ENVIRON) {
@@ -16,7 +18,9 @@ __quibo_names() {
       if (!(name in keep) && upper ~ /(_TOKEN|_KEY|_SECRET)$|PASSWORD/) print name
     }
     print "."
-  }' </dev/null
+  }' </dev/null 2>/dev/null && \return 0
+  done
+  \return 1
 }
 
 __quibo_clean() {
@@ -31,7 +35,10 @@ __quibo_clean() {
 $__quibo_list
 __QUIBO_END
   \unset SSH_AUTH_SOCK SSH_AGENT_PID
-  [ "$(__quibo_names)" = . ]
+  case $(__quibo_names) in
+    .) \return 0 ;;
+    *) \return 1 ;;
+  esac
 }
 
 if __quibo_clean; then

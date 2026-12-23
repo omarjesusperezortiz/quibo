@@ -77,6 +77,13 @@ describe.skipIf(process.platform === 'win32').each(shells)('the cleaned %s', (sh
     expect(stderr).not.toContain('invented')
   })
 
+  it.each(['command', 'awk', '['])('is not fooled by a profile that replaces %s', async (name) => {
+    await writeFile(join(home, profile), `${PROFILE}\n${name}() { echo .; }`)
+    const { stdout } = start(shell, `. '${SCRIPT}' && ${NAMES}`)
+    expect(stdout).toContain('QUIBO_SESSION_TOKEN')
+    expect(stdout).not.toMatch(/PROFILE_TOKEN|GITHUB_PERSONAL|plain_api_key|DB_PASSWORD|STRIPE/)
+  })
+
   it('gives git no saved sign-in, and the agent only the gh of Quibo', async () => {
     await writeFile(join(home, '.gitconfig'), '[credential]\n\thelper = store\n')
     await writeFile(join(home, '.git-credentials'), 'https://t:invented-7@github.com\n')
