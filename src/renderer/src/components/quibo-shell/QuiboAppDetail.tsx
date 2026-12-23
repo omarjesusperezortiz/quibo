@@ -8,7 +8,6 @@ import { DelayedLoadingStatus } from '@/components/ui/DelayedLoadingStatus'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useTranslate } from '@/i18n/use-translate'
 import { getTaskPageRepoSourceContext } from '@/lib/work-items/task-repo-source-context'
-import { useAppStore } from '@/store'
 import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
@@ -36,6 +35,7 @@ export type QuiboAppActions = {
   tickets: readonly QuiboSourcedTicket[]
   drawer: QuiboTicketDrawer
   onOpenWorkspace: (worktreeId: string) => void
+  onShowAgents: () => void
   onAddRepository: () => void
   onNewWorkspace: (repoId: string) => void
 }
@@ -52,16 +52,16 @@ function useRepoComputerName(repo: Repo | null): string {
 }
 
 /** Orca's links to a workspace switch its own view, which only the Agents section shows. */
-function useFollowWorkspace(onOpenWorkspace: (worktreeId: string) => void): void {
+// Never re-select a workspace here: that cancels the creation Orca is still showing.
+function useFollowWorkspace(onShowAgents: () => void): void {
   const inTerminal = useAppStoreKey('activeView', (view) => view === 'terminal')
   const before = useRef(inTerminal)
   useEffect(() => {
-    const { activeWorktreeId } = useAppStore.getState()
-    if (inTerminal && !before.current && activeWorktreeId) {
-      onOpenWorkspace(activeWorktreeId)
+    if (inTerminal && !before.current) {
+      onShowAgents()
     }
     before.current = inTerminal
-  }, [inTerminal, onOpenWorkspace])
+  }, [inTerminal, onShowAgents])
 }
 
 function startWorkspaceFrom(item: GitHubWorkItem, source: TaskSourceContext | null): void {
@@ -88,13 +88,13 @@ export function QuiboAppDetail({
   ...actions
 }: QuiboAppActions & { app: QuiboApp; onBack: () => void }): React.JSX.Element {
   const t = useTranslate()
-  const { computer, tickets, drawer, onOpenWorkspace } = actions
+  const { computer, tickets, drawer, onOpenWorkspace, onShowAgents } = actions
   const { repo, repoId, worktreeId } = app
   const repoComputer = useRepoComputerName(repo)
   const source = useMemo(() => getTaskPageRepoSourceContext(repo, 'github'), [repo])
   const [reviewing, setReviewing] = useState<GitHubWorkItem | null>(null)
   const backRef = useRef<HTMLButtonElement>(null)
-  useFollowWorkspace(onOpenWorkspace)
+  useFollowWorkspace(onShowAgents)
   useEffect(() => backRef.current?.focus(), [])
 
   const closeReview = (): void => {
@@ -134,7 +134,14 @@ export function QuiboAppDetail({
           reviewing ? 'hidden' : 'min-h-0 flex-1 overflow-y-auto p-5 @container scrollbar-sleek'
         }
       >
-        <Button ref={backRef} size="xs" variant="ghost" className="-ml-2" onClick={onBack}>
+        <Button
+          ref={backRef}
+          data-quibo-app-back
+          size="xs"
+          variant="ghost"
+          className="-ml-2"
+          onClick={onBack}
+        >
           <ArrowLeft />
           {t('quibo.shell.nav.apps', 'Apps')}
         </Button>
