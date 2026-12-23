@@ -24,7 +24,7 @@ describe.skipIf(!process.env[TEST_DSN_ENV])('tickets that wait for Launch', () =
   })
 
   afterEach(async () => {
-    for (const cleanUp of cleanUps.splice(0).toReversed()) {
+    for (let cleanUp = cleanUps.pop(); cleanUp; cleanUp = cleanUps.pop()) {
       await cleanUp()
     }
     await central.drop()

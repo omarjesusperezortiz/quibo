@@ -58,6 +58,7 @@ test('Layout B: control room, launch and resume in the ticket drawer, approve in
     await test.step('A new ticket reaches the engine, opens in the drawer and shows on the board', async () => {
       await tasks.getByRole('button', { name: 'New ticket' }).click()
       const dialog = page.getByTestId('quibo-new-ticket')
+      await expect(dialog).toContainText('It waits until someone presses Launch.')
       await dialog.getByLabel('Title').fill('Label the spare parts')
       await dialog.getByLabel('Project').click()
       await page.getByRole('option', { name: 'acme-web' }).click()
@@ -66,7 +67,7 @@ test('Layout B: control room, launch and resume in the ticket drawer, approve in
       await expect(drawer.getByRole('heading', { level: 2 })).toHaveText('Label the spare parts')
       await page.keyboard.press('Escape')
       await expect(
-        taskGroup('Not started').getByRole('button', { name: 'Label the spare parts' })
+        taskGroup('Waiting for Launch').getByRole('button', { name: 'Label the spare parts' })
       ).toBeFocused()
       await tasks.getByRole('radio', { name: 'Board' }).click()
       await expect(tasks.getByTestId('quibo-tasks-board')).toContainText('Label the spare parts')
@@ -75,17 +76,29 @@ test('Layout B: control room, launch and resume in the ticket drawer, approve in
     })
 
     await test.step('The arrows move through the rows and Enter opens one', async () => {
-      const rows = taskGroup('Not started').locator('button[aria-selected]')
-      await expect(rows).toHaveCount(2)
-      await rows.first().focus()
+      const rows = tasks.locator('[data-activity-inbox-row-button]')
+      const row = taskGroup('Not started').locator('[data-activity-inbox-row-button]')
+      await expect(row).toHaveCount(1)
+      const titles = await rows.allInnerTexts()
+      const position = titles.findIndex((text) => text.includes('Document the release checklist'))
+      await rows.nth(position - 1).focus()
       await page.keyboard.press('ArrowDown')
-      await expect(rows.nth(1)).toBeFocused()
+      await expect(row).toBeFocused()
       await page.keyboard.press('Enter')
       await expect(drawer.getByRole('heading', { level: 2 })).toHaveText(
         'Document the release checklist'
       )
       await page.keyboard.press('Escape')
-      await expect(rows.nth(1)).toBeFocused()
+      await expect(row).toBeFocused()
+    })
+
+    await test.step('A ticket that waits for Launch starts from its row', async () => {
+      await taskGroup('Waiting for Launch')
+        .getByRole('button', { name: 'Launch', exact: true })
+        .click()
+      await expect(tasks.getByText('Launched ticket.')).toBeVisible()
+      await expect(taskGroup('In progress')).toContainText('Label the spare parts')
+      await expect(taskGroup('Waiting for Launch')).toBeHidden()
     })
 
     await test.step('Launch in Tasks starts an open ticket', async () => {
