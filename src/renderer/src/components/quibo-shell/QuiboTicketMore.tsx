@@ -120,10 +120,13 @@ function Activity({
 }): React.JSX.Element {
   const t = useTranslate()
   return (
-    <QuiboTicketSection id="activity" title={t('quibo.shell.drawer.activity', 'Activity')}>
+    <QuiboTicketSection id="activity" title={t('quibo.shell.drawer.activity', 'Full activity')}>
       <ol className="flex flex-col gap-1.5">
         {events(detail, steps, t).map(([label, at]) => (
-          <li key={`${label}\n${at}`} className="flex items-baseline justify-between gap-4">
+          <li
+            key={`${label}\n${at}`}
+            className="flex items-baseline justify-between gap-4 rounded-md border border-border bg-card px-2.5 py-1.5"
+          >
             <span className="min-w-0 break-words">{label}</span>
             <QuiboTicketTime at={at} />
           </li>
@@ -175,7 +178,7 @@ function Runs({
       : [])
   ]
   return (
-    <QuiboTicketSection id="runs" title={t('quibo.shell.drawer.runs', 'Runs')}>
+    <QuiboTicketSection id="runs" title={t('quibo.shell.drawer.runs', 'Runs')} count={runs.length}>
       {runs.length === 0 ? (
         <QuiboTicketNote>
           {t('quibo.shell.drawer.noRuns', 'No open workspace or known cloud session')}
@@ -183,7 +186,10 @@ function Runs({
       ) : (
         <ul className="flex flex-col gap-2">
           {runs.map(({ id, name, hint, place, onOpen }) => (
-            <li key={id} className="flex min-w-0 items-center gap-2">
+            <li
+              key={id}
+              className="flex min-w-0 items-center gap-2 rounded-md border border-border bg-card px-2.5 py-2"
+            >
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{name}</span>
                 <span className="block truncate text-2xs text-muted-foreground" title={hint}>

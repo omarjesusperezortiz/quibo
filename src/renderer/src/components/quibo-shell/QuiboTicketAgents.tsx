@@ -37,9 +37,10 @@ export function QuiboTicketAgents({
   const cloudSession = row?.cloudSession ?? null
   const lastRun = ticket?.lastRun ?? null
   const open = t('quibo.shell.drawer.open', 'Open')
-  const nobody = !claim && !workspaceId && !cloudSession
+  const agents = (claim || workspaceId ? 1 : 0) + (cloudSession ? 1 : 0)
+  const nobody = agents === 0
   return (
-    <QuiboTicketSection id="agents" title={t('quibo.shell.nav.agents', 'Agents')}>
+    <QuiboTicketSection id="agents" title={t('quibo.shell.nav.agents', 'Agents')} count={agents}>
       {claim || workspaceId ? (
         <QuiboTicketCard>
           {workspaceId ? <WorkspaceAgentIcon workspaceId={workspaceId} /> : null}

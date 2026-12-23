@@ -24,6 +24,7 @@ import { QuiboTicketCosts, QuiboTicketEvaluationSection } from './QuiboTicketRep
 import { QuiboTicketSection } from './QuiboTicketSection'
 import { QuiboTicketStatus } from './QuiboTicketStage'
 import { QuiboTicketSummary } from './QuiboTicketSummary'
+import { TimeAgo } from './QuiboHealthTables'
 import { formatComputerName } from './QuiboTopBar'
 import { useQuiboDrawerTicket, type QuiboDrawerTicket } from './use-quibo-drawer-ticket'
 import { useQuiboTicketSteps } from './use-quibo-ticket-steps'
@@ -281,22 +282,29 @@ function OpenTicket({
         onWidthChange={(width) => onWidthChange({ ...widths, [mode]: width })}
       />
       <header className="flex shrink-0 flex-col gap-1.5 px-4 pt-3 pb-3">
-        <div className="flex items-center gap-2">
-          {named ? (
-            <span className="font-mono text-xs text-muted-foreground">{named.cardId}</span>
-          ) : null}
-          <Badge variant="compactMuted">
-            {fromNotion ? <NotionIcon /> : null}
-            {fromNotion
-              ? t('quibo.shell.drawer.fromNotion', 'Notion')
-              : t('quibo.shell.drawer.fromEngine', 'Engine')}
-          </Badge>
-          <QuiboTicketStatus detail={detail} />
-          {state.activeComputer.isAllMachines && ticket?.source ? (
-            <span className="truncate text-2xs text-muted-foreground">
-              {formatComputerName(ticket.source.computerName)}
-            </span>
-          ) : null}
+        <div className="flex items-start gap-2">
+          <div className="flex min-h-6 min-w-0 flex-wrap items-center gap-2">
+            <Badge variant="compactMuted">
+              {fromNotion ? <NotionIcon /> : null}
+              {fromNotion
+                ? t('quibo.shell.drawer.fromNotion', 'Notion')
+                : t('quibo.shell.drawer.fromEngine', 'Engine')}
+            </Badge>
+            {named ? (
+              <span className="font-mono text-xs text-muted-foreground">{named.cardId}</span>
+            ) : null}
+            <QuiboTicketStatus detail={detail} />
+            {ticket?.createdAt ? (
+              <span className="truncate text-2xs text-muted-foreground">
+                <TimeAgo at={ticket.createdAt} />
+              </span>
+            ) : null}
+            {state.activeComputer.isAllMachines && ticket?.source ? (
+              <span className="truncate text-2xs text-muted-foreground">
+                {formatComputerName(ticket.source.computerName)}
+              </span>
+            ) : null}
+          </div>
           <div className="ml-auto flex shrink-0 items-center gap-1">
             {gone ? null : (
               <>
@@ -308,12 +316,15 @@ function OpenTicket({
                   {expanded ? <Minimize2 /> : <Maximize2 />}
                   {expandLabel}
                 </Button>
-                <IconAction
-                  label={t('quibo.shell.drawer.openFull', 'Open full view')}
+                <Button
+                  variant="outline"
+                  size="xs"
+                  aria-label={t('quibo.shell.drawer.openFull', 'Open full view')}
                   onClick={() => drawer.change({ full: true })}
                 >
                   <SquareArrowOutUpRight />
-                </IconAction>
+                  {t('quibo.shell.drawer.fullView', 'Full view')}
+                </Button>
               </>
             )}
             <IconAction label={t('quibo.shell.drawer.close', 'Close')} onClick={drawer.list.close}>

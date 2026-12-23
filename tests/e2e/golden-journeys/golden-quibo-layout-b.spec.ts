@@ -155,7 +155,9 @@ test('Layout B: control room, launch and resume in the ticket drawer, approve in
     })
 
     await test.step('Expand adds the description, and Escape still closes the drawer', async () => {
-      const row = page.getByRole('button', { name: 'Open T-104', exact: true })
+      const row = page
+        .getByTestId('quibo-pipeline')
+        .getByRole('button', { name: 'Rotate staging API keys', exact: true })
       const description = drawer.getByRole('heading', { name: 'Description', exact: true })
       await row.click()
       await expect(drawer.getByRole('heading', { name: 'Pull requests' })).toBeVisible()

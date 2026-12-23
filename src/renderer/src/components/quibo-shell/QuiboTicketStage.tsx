@@ -9,7 +9,7 @@ import type { QuiboTicketSteps } from '../../../../shared/quibo/ticket-steps'
 import { pipelineGroupLabel } from './QuiboPipelineCells'
 import { Phases, phaseStepLabel, pipelinePhaseLabel, StatusText } from './QuiboPipelineRow'
 import { QuiboHeldTicketMark } from './QuiboHeldTicketMark'
-import { QuiboTicketNote, QuiboTicketSection } from './QuiboTicketSection'
+import { QuiboTicketNote, QuiboTicketPill, QuiboTicketSection } from './QuiboTicketSection'
 import { formatComputerName } from './QuiboTopBar'
 import { COLUMNS } from './quibo-pipeline-plugin'
 import type { PipelineGroup } from './quibo-pipeline-status'
@@ -45,9 +45,9 @@ export function QuiboTicketStatus({
           className: 'text-muted-foreground'
         }
   return (
-    <span className="text-xs whitespace-nowrap">
+    <QuiboTicketPill>
       <StatusText cell={cell} />
-    </span>
+    </QuiboTicketPill>
   )
 }
 
@@ -89,7 +89,7 @@ function StageSteps({
                 stuck
                   ? 'border-destructive/40 bg-destructive/10 font-medium text-destructive'
                   : current
-                    ? 'border-border bg-accent font-medium text-accent-foreground'
+                    ? 'border-ring bg-accent font-semibold text-accent-foreground'
                     : 'border-border/60 text-muted-foreground'
               )}
             >
@@ -103,9 +103,9 @@ function StageSteps({
                       : current
                         ? tone === 'waiting'
                           ? 'bg-status-warning-text'
-                          : 'bg-status-success'
+                          : 'bg-foreground'
                         : passed
-                          ? 'bg-muted-foreground'
+                          ? 'bg-status-success'
                           : 'border border-muted-foreground/60'
                   )}
                 />

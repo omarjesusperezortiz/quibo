@@ -12,7 +12,7 @@ import {
 } from './QuiboPipelineRow'
 import { QuiboTicketAgents } from './QuiboTicketAgents'
 import type { QuiboNotionCard } from './QuiboTicketDescription'
-import { QuiboTicketCard, QuiboTicketSection } from './QuiboTicketSection'
+import { QuiboTicketCard, QuiboTicketPill, QuiboTicketSection } from './QuiboTicketSection'
 import { QuiboTicketStage } from './QuiboTicketStage'
 import type { QuiboDrawerTicket } from './use-quibo-drawer-ticket'
 
@@ -43,35 +43,35 @@ function PullRequests({
       {row && pr ? (
         <QuiboTicketCard>
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-            {link(row.prUrl, pr.label)}
+            <span className="font-mono font-medium">{link(row.prUrl, pr.label)}</span>
             {repo ? <span className="truncate text-muted-foreground">{repo}</span> : null}
-            {row.prState ? (
-              <StatusText cell={mergedCell(row.prState, t)} />
-            ) : (
-              <span className="text-muted-foreground">
-                {t('quibo.shell.factory.prStateUnknown', 'State not known')}
-              </span>
-            )}
           </div>
-          <dl className="flex flex-wrap gap-x-4 gap-y-1">
-            <div className="flex items-center gap-1.5">
-              <dt className="text-muted-foreground">{t('quibo.shell.factory.columnCi', 'CI')}</dt>
-              <dd>
-                {link(
-                  row.checksUrl,
-                  ci ? <StatusText cell={ci} /> : <PipelineGap gap={row.gaps.ci} />
-                )}
-              </dd>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <dt className="text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <QuiboTicketPill>
+              {row.prState ? (
+                <StatusText cell={mergedCell(row.prState, t)} />
+              ) : (
+                <span className="text-muted-foreground">
+                  {t('quibo.shell.factory.prStateUnknown', 'State not known')}
+                </span>
+              )}
+            </QuiboTicketPill>
+            <QuiboTicketPill>
+              <span className="text-muted-foreground">
+                {t('quibo.shell.factory.columnCi', 'CI')}
+              </span>
+              {link(
+                row.checksUrl,
+                ci ? <StatusText cell={ci} /> : <PipelineGap gap={row.gaps.ci} />
+              )}
+            </QuiboTicketPill>
+            <QuiboTicketPill>
+              <span className="text-muted-foreground">
                 {t('quibo.shell.factory.columnReview', 'Review')}
-              </dt>
-              <dd>
-                {review ? <StatusText cell={review} /> : <PipelineGap gap={row.gaps.review} />}
-              </dd>
-            </div>
-          </dl>
+              </span>
+              {review ? <StatusText cell={review} /> : <PipelineGap gap={row.gaps.review} />}
+            </QuiboTicketPill>
+          </div>
         </QuiboTicketCard>
       ) : (
         <PipelineGap gap={row?.gaps.pr ?? null} />
