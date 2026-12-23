@@ -240,7 +240,7 @@ test('Layout B: control room, launch and resume in the ticket drawer, approve in
       await expect(needsYou.getByText('Nothing needs you right now')).toBeVisible()
       await expect(orgMenu).toBeFocused()
 
-      await app.evaluate(({ BrowserWindow }) => {
+      await launched.app.evaluate(({ BrowserWindow }) => {
         const modifiers: ('meta' | 'control')[] = [
           process.platform === 'darwin' ? 'meta' : 'control'
         ]

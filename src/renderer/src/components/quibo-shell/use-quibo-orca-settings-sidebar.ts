@@ -68,6 +68,15 @@ function arrange(
   markCoveredPage(sidebar, host, orgPageShown)
 }
 
+function watchRows(observer: MutationObserver, root: Element): void {
+  observer.observe(root, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['aria-current']
+  })
+}
+
 /**
  * Orca's settings sidebar takes no pages from outside. This keeps the returned element as its first
  * group, or above the search results, and hides "Back to app" and the onboarding checklist.
@@ -82,12 +91,6 @@ export function useQuiboOrcaSettingsSidebar(
     if (!slot) {
       return
     }
-    const watch = {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['aria-current']
-    }
     const update = (): void => {
       const inSlot = slot.querySelector(SIDEBAR)
       const sidebar = inSlot ?? document.querySelector(`${SHEET} ${SIDEBAR}`)
@@ -95,12 +98,12 @@ export function useQuiboOrcaSettingsSidebar(
         return
       }
       if (!inSlot) {
-        observer.observe(sidebar, watch)
+        watchRows(observer, sidebar)
       }
       arrange(sidebar, host, { orgPageShown, orgPageFound })
     }
     const observer = new MutationObserver(update)
-    observer.observe(slot, watch)
+    watchRows(observer, slot)
     observer.observe(document.body, { childList: true })
     update()
     return () => observer.disconnect()
