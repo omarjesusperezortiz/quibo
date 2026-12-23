@@ -216,6 +216,14 @@ function buildRow(
     (showsCloudBranch && cloudSession?.repo ? `https://github.com/${cloudSession.repo}` : null)
   const ciRunUrl = fromEngine ? checkedHttpsUrl(facts?.ciUrl) : null
 
+  const gaps = pipelineGaps(
+    ticket,
+    { workspace: workspace !== null, cloudSession },
+    pullRequest &&
+      (same
+        ? { ...ticket.pullRequest, rounds: facts?.reviewRounds }
+        : { ...(fromCloud && cloudSession?.pullRequest) })
+  )
   const run: QuiboPipelineRun | null = claim
     ? {
         role: claim.role,
@@ -233,16 +241,9 @@ function buildRow(
 
   return {
     ...entry,
-    group: pipelineGroup(ticket.status, { prState, card: entry.card, run }),
+    group: pipelineGroup(ticket.status, { prState, card: entry.card, run, gaps }),
     workflowName: ticket.workflowName,
-    gaps: pipelineGaps(
-      ticket,
-      { workspace: workspace !== null, cloudSession },
-      pullRequest &&
-        (same
-          ? { ...ticket.pullRequest, rounds: facts?.reviewRounds }
-          : { ...(fromCloud && cloudSession?.pullRequest) })
-    ),
+    gaps,
     lastActivityAt: workspace?.lastActivityAt || null,
     key: ticket.key,
     ticketId: ticket.id,

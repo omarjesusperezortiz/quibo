@@ -8,7 +8,7 @@ export type PipelineGroupFilter = PipelineGroup | 'all'
 /** Null for a ticket no group describes, such as a queued one; it is listed only under All. */
 export function pipelineGroup(
   status: QuiboEngineTicket['status'],
-  { prState, card, run }: Pick<QuiboPipelineRow, 'prState' | 'card' | 'run'>
+  { prState, card, run, gaps }: Pick<QuiboPipelineRow, 'prState' | 'card' | 'run' | 'gaps'>
 ): PipelineGroup | null {
   switch (status) {
     case 'needs-owner':
@@ -22,7 +22,9 @@ export function pipelineGroup(
   if (prState === 'merged') {
     return 'merged'
   }
-  if (status !== 'cancelled' && card.review === 'pending' && prState !== 'closed') {
+  // Without a branch rule GitHub never asks for a review, so an open one nobody decided on counts too.
+  const undecided = prState === 'open' && card.review === null && gaps.review !== null
+  if (status !== 'cancelled' && prState !== 'closed' && (card.review === 'pending' || undecided)) {
     return 'needs-review'
   }
   return status === 'waiting' && run ? 'running' : null
