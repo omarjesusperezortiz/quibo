@@ -28,6 +28,15 @@ export function QuiboTicketSection({
   )
 }
 
+/** One agent or pull request of the ticket. */
+export function QuiboTicketCard({ children }: { children: React.ReactNode }): React.JSX.Element {
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-md border border-border bg-card px-2.5 py-2">
+      {children}
+    </div>
+  )
+}
+
 export function QuiboTicketNote({ children }: { children: React.ReactNode }): React.JSX.Element {
   return <p className="break-words text-muted-foreground">{children}</p>
 }

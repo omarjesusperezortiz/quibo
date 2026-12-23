@@ -18,12 +18,15 @@ import { pipelinePhaseLabel, type QuiboPipelineRowActions } from './QuiboPipelin
 import { QuiboTicketActions } from './QuiboTicketActions'
 import { QuiboTicketChanges } from './QuiboTicketChanges'
 import { drawerWidthStyle, QuiboTicketDrawerResizeHandle } from './QuiboTicketDrawerResizeHandle'
+import type { QuiboNotionCard } from './QuiboTicketDescription'
 import { QuiboTicketMore } from './QuiboTicketMore'
 import { QuiboTicketCosts, QuiboTicketEvaluationSection } from './QuiboTicketReports'
 import { QuiboTicketSection } from './QuiboTicketSection'
-import { QuiboTicketSummary, type QuiboNotionCard } from './QuiboTicketSummary'
+import { QuiboTicketStatus } from './QuiboTicketStage'
+import { QuiboTicketSummary } from './QuiboTicketSummary'
 import { formatComputerName } from './QuiboTopBar'
 import { useQuiboDrawerTicket, type QuiboDrawerTicket } from './use-quibo-drawer-ticket'
+import { useQuiboTicketSteps } from './use-quibo-ticket-steps'
 import type { QuiboPipelineData } from './use-quibo-pipeline-rows'
 import type { QuiboShellState } from './use-quibo-shell-state'
 import type { QuiboTicketDrawerState, QuiboTicketRef } from './use-quibo-ticket-drawer'
@@ -157,18 +160,19 @@ function OpenTicket({
   })
   const card = useNotionCard(opened.ticket, state, notionOrganisationId, opened.reloads)
   const { ticket, lastTicket, row, computer } = detail
+  const steps = useQuiboTicketSteps(ticket, computer?.snapshot?.syncedAt ?? null)
   const { expanded, full } = opened
 
   useEffect(() => {
     panelRef.current?.focus({ preventScroll: true })
   }, [opened.id, full])
-  // A decided approval takes its focused button with it, and Escape needs the focus here.
+  // A decided approval or Expand takes its focused button with it, and Escape needs the focus here.
   const { busyActionId } = state
   useEffect(() => {
     if (document.activeElement === document.body) {
       panelRef.current?.focus({ preventScroll: true })
     }
-  }, [busyActionId, ticket])
+  }, [busyActionId, ticket, expanded])
 
   const named = ticket ?? lastTicket
   const title = card?.task.title ?? named?.title ?? ''
@@ -198,7 +202,13 @@ function OpenTicket({
   )
   const more = (
     <>
-      <QuiboTicketMore detail={detail} card={card} worktreesByRepo={worktreesByRepo} {...actions} />
+      <QuiboTicketMore
+        detail={detail}
+        steps={steps}
+        card={card}
+        worktreesByRepo={worktreesByRepo}
+        {...actions}
+      />
       {ticket?.source ? (
         <QuiboTicketCosts ticket={ticket} source={ticket.source} computer={computer} />
       ) : null}
@@ -239,7 +249,7 @@ function OpenTicket({
             ) : (
               <div className="mx-auto max-w-4xl pt-4">
                 {actionBar}
-                <QuiboTicketSummary detail={detail} card={card} {...actions} />
+                <QuiboTicketSummary detail={detail} steps={steps} card={card} {...actions} />
                 {more}
               </div>
             )
@@ -281,6 +291,7 @@ function OpenTicket({
               ? t('quibo.shell.drawer.fromNotion', 'Notion')
               : t('quibo.shell.drawer.fromEngine', 'Engine')}
           </Badge>
+          <QuiboTicketStatus detail={detail} />
           {state.activeComputer.isAllMachines && ticket?.source ? (
             <span className="truncate text-2xs text-muted-foreground">
               {formatComputerName(ticket.source.computerName)}
@@ -289,13 +300,14 @@ function OpenTicket({
           <div className="ml-auto flex shrink-0 items-center gap-1">
             {gone ? null : (
               <>
-                <IconAction
-                  label={expandLabel}
-                  aria-expanded={expanded}
+                <Button
+                  variant="outline"
+                  size="xs"
                   onClick={() => drawer.change({ expanded: !expanded })}
                 >
                   {expanded ? <Minimize2 /> : <Maximize2 />}
-                </IconAction>
+                  {expandLabel}
+                </Button>
                 <IconAction
                   label={t('quibo.shell.drawer.openFull', 'Open full view')}
                   onClick={() => drawer.change({ full: true })}
@@ -317,7 +329,7 @@ function OpenTicket({
         ) : (
           <>
             {actionBar}
-            <QuiboTicketSummary detail={detail} card={card} {...actions} />
+            <QuiboTicketSummary detail={detail} steps={steps} card={card} {...actions} />
             {expanded ? (
               <>
                 {more}
@@ -330,17 +342,18 @@ function OpenTicket({
             ) : (
               <div className="border-t border-border px-4 py-3">
                 <Button
-                  variant="ghost"
+                  variant="outline"
                   size="toolbar"
+                  className="w-full border-dashed text-muted-foreground"
                   onClick={() => drawer.change({ expanded: true })}
                 >
                   <Maximize2 />
                   {ticket
                     ? t(
                         'quibo.shell.drawer.expandHint',
-                        'Expand for links, activity, runs, costs and changes'
+                        'Expand for links, full activity, runs & costs'
                       )
-                    : t('quibo.shell.drawer.expandLinks', 'Expand for links')}
+                    : t('quibo.shell.drawer.expandLinks', 'Expand for the description and links')}
                 </Button>
               </div>
             )}

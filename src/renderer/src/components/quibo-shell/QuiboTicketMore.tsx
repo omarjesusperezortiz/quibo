@@ -2,11 +2,12 @@ import type React from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { extractRelatedLinks } from '../task-page/split-list/task-split-list-model'
+import type { QuiboTicketSteps } from '../../../../shared/quibo/ticket-steps'
 import type { Worktree } from '../../../../shared/worktree/types'
 import { QuiboAgentPlaceBadge } from './QuiboAgentPlaceBadge'
 import type { QuiboPipelineRowActions } from './QuiboPipelineRow'
 import { QuiboTicketNote, QuiboTicketSection, QuiboTicketTime } from './QuiboTicketSection'
-import type { QuiboNotionCard } from './QuiboTicketSummary'
+import { QuiboTicketDescription, type QuiboNotionCard } from './QuiboTicketDescription'
 import type { QuiboDrawerTicket } from './use-quibo-drawer-ticket'
 
 function Links({
@@ -77,7 +78,11 @@ function Links({
   )
 }
 
-function events({ ticket, claim, approvals, row }: QuiboDrawerTicket, t: Translate) {
+function events(
+  { ticket, claim, approvals, row }: QuiboDrawerTicket,
+  steps: QuiboTicketSteps | null,
+  t: Translate
+) {
   const cloud = row?.cloudSession
   const known: [string, string | null | undefined][] = [
     [t('quibo.shell.drawer.created', 'Ticket created'), ticket?.createdAt],
@@ -95,6 +100,9 @@ function events({ ticket, claim, approvals, row }: QuiboDrawerTicket, t: Transla
       }),
       approval.createdAt
     ]),
+    ...(steps?.status === 'ready'
+      ? steps.moves.map(({ at, text }): [string, string] => [text, at])
+      : []),
     [t('quibo.shell.drawer.merged', 'Pull request merged'), ticket?.facts?.mergedAt],
     [t('quibo.shell.drawer.updated', 'Last change'), ticket?.updatedAt]
   ]
@@ -103,12 +111,18 @@ function events({ ticket, claim, approvals, row }: QuiboDrawerTicket, t: Transla
     .sort((a, b) => Date.parse(b[1]) - Date.parse(a[1]))
 }
 
-function Activity({ detail }: { detail: QuiboDrawerTicket }): React.JSX.Element {
+function Activity({
+  detail,
+  steps
+}: {
+  detail: QuiboDrawerTicket
+  steps: QuiboTicketSteps | null
+}): React.JSX.Element {
   const t = useTranslate()
   return (
     <QuiboTicketSection id="activity" title={t('quibo.shell.drawer.activity', 'Activity')}>
       <ol className="flex flex-col gap-1.5">
-        {events(detail, t).map(([label, at]) => (
+        {events(detail, steps, t).map(([label, at]) => (
           <li key={`${label}\n${at}`} className="flex items-baseline justify-between gap-4">
             <span className="min-w-0 break-words">{label}</span>
             <QuiboTicketTime at={at} />
@@ -193,20 +207,23 @@ function Runs({
 /** What expanding the drawer adds, from data the app already holds. */
 export function QuiboTicketMore({
   detail,
+  steps,
   card,
   worktreesByRepo,
   ...actions
 }: {
   detail: QuiboDrawerTicket
+  steps: QuiboTicketSteps | null
   card: QuiboNotionCard | null
   worktreesByRepo: Readonly<Record<string, readonly Worktree[]>>
 } & QuiboPipelineRowActions): React.JSX.Element {
   return (
     <>
+      <QuiboTicketDescription detail={detail} card={card} />
       <Links detail={detail} card={card} onOpenUrl={actions.onOpenUrl} />
       {detail.ticket ? (
         <>
-          <Activity detail={detail} />
+          <Activity detail={detail} steps={steps} />
           <Runs detail={detail} worktreesByRepo={worktreesByRepo} {...actions} />
         </>
       ) : null}
