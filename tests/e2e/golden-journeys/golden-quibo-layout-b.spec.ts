@@ -78,11 +78,11 @@ test('Layout B: control room, launch and resume in the ticket drawer, approve in
     await test.step('The arrows move through the rows and Enter opens one', async () => {
       const rows = tasks.locator('[data-activity-inbox-row-button]')
       const row = taskGroup('Not started').locator('[data-activity-inbox-row-button]')
-      await expect(row).toHaveCount(1)
-      const titles = await rows.allInnerTexts()
-      const position = titles.findIndex((text) => text.includes('Document the release checklist'))
-      await rows.nth(position - 1).focus()
+      await expect(rows.first()).toContainText('Document the release checklist')
+      await row.focus()
       await page.keyboard.press('ArrowDown')
+      await expect(rows.nth(1)).toBeFocused()
+      await page.keyboard.press('ArrowUp')
       await expect(row).toBeFocused()
       await page.keyboard.press('Enter')
       await expect(drawer.getByRole('heading', { level: 2 })).toHaveText(
@@ -90,15 +90,6 @@ test('Layout B: control room, launch and resume in the ticket drawer, approve in
       )
       await page.keyboard.press('Escape')
       await expect(row).toBeFocused()
-    })
-
-    await test.step('A ticket that waits for Launch starts from its row', async () => {
-      await taskGroup('Waiting for Launch')
-        .getByRole('button', { name: 'Launch', exact: true })
-        .click()
-      await expect(tasks.getByText('Launched ticket.')).toBeVisible()
-      await expect(taskGroup('In progress')).toContainText('Label the spare parts')
-      await expect(taskGroup('Waiting for Launch')).toBeHidden()
     })
 
     await test.step('Launch in Tasks starts an open ticket', async () => {
@@ -152,6 +143,7 @@ test('Layout B: control room, launch and resume in the ticket drawer, approve in
       const width = (await rows.first().boundingBox())?.width
       await list.getByRole('searchbox', { name: 'Search tickets' }).press('ArrowDown')
       await expect(ticket('Label the spare parts')).toBeFocused()
+      await expect(rows.first()).toContainText('Waiting for Launch')
       await page.keyboard.press('ArrowDown')
       await expect(ticket('Ship billing export as CSV')).toBeFocused()
       await page.keyboard.press('ArrowDown')
@@ -171,6 +163,16 @@ test('Layout B: control room, launch and resume in the ticket drawer, approve in
       await expect(rows.first()).toContainText('Taken by Builder on build box 1')
     })
 
+    await test.step('A ticket that waits for Launch starts from its row', async () => {
+      await page.getByTestId('quibo-nav-tasks').click()
+      await taskGroup('Waiting for Launch')
+        .getByRole('button', { name: 'Launch', exact: true })
+        .click()
+      await expect(tasks.getByText('Launched ticket.')).toBeVisible()
+      await expect(taskGroup('In progress')).toContainText('Label the spare parts')
+      await expect(taskGroup('Waiting for Launch')).toBeHidden()
+    })
+
     await test.step('Approving the pending approval empties Needs you', async () => {
       await page.getByTestId('quibo-bell').click()
       await page.getByTestId('quibo-bell-see-all').click()
@@ -187,6 +189,10 @@ test('Layout B: control room, launch and resume in the ticket drawer, approve in
       await orgMenu.click()
       await page.getByRole('menuitem', { name: 'Org settings' }).click()
       await expect(settings.getByTestId('quibo-org-page')).toContainText('Engine online')
+      const autoStart = settings.getByRole('switch', { name: 'Auto-start' })
+      await expect(autoStart).not.toBeChecked()
+      await autoStart.click()
+      await expect(autoStart).toBeChecked()
       await settings.getByRole('radio', { name: 'App settings' }).click()
       await expect(settings.getByTestId('settings-page-general')).toHaveAttribute(
         'aria-current',
