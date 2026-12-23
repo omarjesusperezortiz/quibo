@@ -352,20 +352,22 @@ function OpenTicket({
               </>
             ) : (
               <div className="border-t border-border px-4 py-3">
-                <Button
-                  variant="outline"
-                  size="toolbar"
-                  className="w-full border-dashed text-muted-foreground"
-                  onClick={() => drawer.change({ expanded: true })}
-                >
-                  <Maximize2 />
-                  {ticket
-                    ? t(
-                        'quibo.shell.drawer.expandHint',
-                        'Expand for links, full activity, runs & costs'
-                      )
-                    : t('quibo.shell.drawer.expandLinks', 'Expand for the description and links')}
-                </Button>
+                <div className="rounded-md border border-dashed border-border">
+                  <Button
+                    variant="ghost-muted"
+                    size="toolbar"
+                    className="w-full"
+                    onClick={() => drawer.change({ expanded: true })}
+                  >
+                    <Maximize2 />
+                    {ticket
+                      ? t(
+                          'quibo.shell.drawer.expandHint',
+                          'Expand for links, full activity, runs & costs'
+                        )
+                      : t('quibo.shell.drawer.expandLinks', 'Expand for the description and links')}
+                  </Button>
+                </div>
               </div>
             )}
           </>

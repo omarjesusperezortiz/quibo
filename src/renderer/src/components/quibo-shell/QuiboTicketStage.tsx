@@ -67,15 +67,17 @@ function StageSteps({
   tone: Tone
 }): React.JSX.Element {
   const t = useTranslate()
+  // Two steps may share a name.
+  const items = names.map((name, index) => ({ id: `${index} ${name}`, name, index }))
   return (
     <ol data-ticket-steps="" className="flex flex-wrap items-center gap-1">
-      {[...names.entries()].map(([index, name]) => {
+      {items.map(({ id, name, index }) => {
         const passed = place !== null && index < place
         const current = !over && index === place
         const stuck = current && tone === 'stuck'
         return (
           <li
-            key={`${index} ${name}`}
+            key={id}
             aria-current={current ? 'step' : undefined}
             data-stuck={stuck || undefined}
             className="flex min-w-0 items-center gap-1"
