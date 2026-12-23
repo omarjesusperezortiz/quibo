@@ -30,8 +30,6 @@ import type { QuiboTicketDrawer } from './use-quibo-ticket-drawer'
 
 const PullRequestPage = lazyWithRetry(() => import('@/components/pull-request-page/page/surface'))
 
-export type QuiboAppTab = 'pull-requests' | 'secrets'
-
 export type QuiboAppActions = {
   computer: QuiboComputerOption
   tickets: readonly QuiboSourcedTicket[]
@@ -77,7 +75,7 @@ export function QuiboAppDetail({
   ...actions
 }: QuiboAppActions & {
   app: QuiboApp
-  initialTab: QuiboAppTab
+  initialTab: 'pull-requests' | 'secrets'
   onBack: () => void
 }): React.JSX.Element {
   const t = useTranslate()
