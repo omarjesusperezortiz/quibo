@@ -115,7 +115,7 @@ async function pinnedSlug({ orgId, request }: Asked, tools: BrokerTools): Promis
   }
   if (pinned !== current) {
     throw new BrokerRefusal(
-      `The Git address of this app changed from ${pinned} to ${current}. If you changed it, turn "Keep secrets away from agents" off and on again.`
+      `The Git address of this app changed from ${pinned} to ${current}. If you changed it, turn "Keep credentials away from agents" off and on again.`
     )
   }
   return pinned
