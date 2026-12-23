@@ -4463,7 +4463,8 @@
         "computerAgents": "{{org}}: {{count}} on tickets",
         "computerCloud_one": "{{count}} cloud session",
         "computerCloud_other": "{{count}} cloud sessions",
-        "ticketNotListed": "Not in the engine’s ticket list"
+        "ticketNotListed": "Not in the engine’s ticket list",
+        "noBotsRead": "The other computers have no agents of your own."
       },
       "cloud": {
         "statusBranch": "Branch pushed",

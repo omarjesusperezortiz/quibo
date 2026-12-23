@@ -188,6 +188,15 @@ export function QuiboStandingAgents({
         ) : null
       }
     >
+      {enabled && unreadNames.length > 0 ? (
+        <QuiboAgentsNote warning>
+          {t(
+            'quibo.shell.agents.botsUnread',
+            'Could not read the bots on {{computers}}. There may be more than shown here.',
+            { computers: unreadNames.join(', ') }
+          )}
+        </QuiboAgentsNote>
+      ) : null}
       {!enabled ? (
         <QuiboAgentsNote>
           <div className="flex flex-wrap items-center gap-3">
@@ -218,25 +227,18 @@ export function QuiboStandingAgents({
         </ul>
       ) : knownNone ? (
         <QuiboAgentsNote>
-          {t(
-            'quibo.shell.agents.noBots',
-            'You have no agents of your own yet. A bot keeps its own chat and memory on the computer you choose.'
-          )}
+          {unread
+            ? t('quibo.shell.agents.noBotsRead', 'The other computers have no agents of your own.')
+            : t(
+                'quibo.shell.agents.noBots',
+                'You have no agents of your own yet. A bot keeps its own chat and memory on the computer you choose.'
+              )}
         </QuiboAgentsNote>
       ) : unread && !pending ? null : (
         <QuiboAgentsNote>
           {t('quibo.shell.agents.botsLoading', 'Reading your bots…')}
         </QuiboAgentsNote>
       )}
-      {enabled && unreadNames.length > 0 ? (
-        <QuiboAgentsNote warning>
-          {t(
-            'quibo.shell.agents.botsUnread',
-            'Could not read the bots on {{computers}}. There may be more than shown here.',
-            { computers: unreadNames.join(', ') }
-          )}
-        </QuiboAgentsNote>
-      ) : null}
       {dialog ? (
         <LazyBotCreationDialog
           mode={dialog}
