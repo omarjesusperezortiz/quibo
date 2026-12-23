@@ -14,13 +14,14 @@ import { QuiboSourceActionButton } from './QuiboSourceActionButton'
 import { relativeAge } from './quibo-relative-age'
 import { countNeedsYou, type QuiboSourcedApproval, type QuiboWorkItems } from './quibo-work-items'
 import type {
-  QuiboAutomationSummary,
   QuiboClaudeLimits,
   QuiboComputerOption,
   QuiboMachineOverview,
   QuiboSectionId,
   QuiboSprintCounts
 } from './quibo-shell-types'
+import type { QuiboComputerAgents } from './quibo-computer-agents'
+import type { QuiboOrgAutomations } from './use-quibo-org-automations'
 
 type RunningSessionItem = {
   id: string
@@ -41,10 +42,11 @@ type QuiboControlRoomHomeProps = {
   healthChecking?: boolean
   fleet?: readonly QuiboMachineOverview[]
   onSelectComputer?: (hostId: string) => void
-  automations: readonly QuiboAutomationSummary[]
+  automations: QuiboOrgAutomations
+  computerAgents: ReadonlyMap<string, QuiboComputerAgents>
   claudeLimits: QuiboClaudeLimits
   runningSessions: readonly RunningSessionItem[]
-  /** Same live count as Agents badge / Workers footer (engine or open sessions). */
+  /** Same live count as the Agents badge (engine or open sessions). */
   liveAgentCount: number
   /** Agents that wait for a person, which the live count leaves out. */
   waitingAgentCount?: number
@@ -66,6 +68,7 @@ export function QuiboControlRoomHome({
   fleet,
   onSelectComputer,
   automations,
+  computerAgents,
   claudeLimits,
   runningSessions,
   liveAgentCount,
@@ -82,6 +85,11 @@ export function QuiboControlRoomHome({
   const needsYouCount = activeComputer.isAllMachines
     ? countNeedsYou(workItems)
     : Math.max(approvals.length, needsHumanTickets.length)
+  const itemsRead =
+    snapshot?.online === true &&
+    !snapshot.error &&
+    !snapshot.unread?.some((part) => part === 'approvals' || part === 'tickets')
+  const snapshotFailed = activeComputer.connection !== 'connected'
   const shownApprovals = approvals.slice(0, 3)
   const shownGateTickets = gateTickets.slice(0, 3 - shownApprovals.length)
   const shownSessions = runningSessions.slice(0, 3)
@@ -169,10 +177,17 @@ export function QuiboControlRoomHome({
           <div className="flex flex-1 flex-col gap-2">
             {approvals.length === 0 && needsHumanTickets.length === 0 ? (
               <div className="flex flex-1 items-center justify-center rounded-lg border border-[#1c1c20] bg-[#101012] p-6 text-center text-[12.5px] text-[#6e6e77]">
-                {t(
-                  'quibo.shell.home.allClear',
-                  'All clear — nothing is waiting for your approval right now.'
-                )}
+                {itemsRead
+                  ? t(
+                      'quibo.shell.home.allClear',
+                      'All clear — nothing is waiting for your approval right now.'
+                    )
+                  : snapshot === null && !snapshotFailed
+                    ? t('quibo.shell.home.attentionLoading', 'Reading what is waiting for you…')
+                    : t(
+                        'quibo.shell.home.attentionUnread',
+                        'Could not read what is waiting for you.'
+                      )}
               </div>
             ) : (
               <>
@@ -324,8 +339,8 @@ export function QuiboControlRoomHome({
         automations={automations}
         health={health}
         healthChecking={healthChecking}
-        workerSlotsActive={liveAgentCount}
-        workerSlotsWaiting={waitingAgentCount}
+        orgName={activeOrg?.name ?? null}
+        agents={computerAgents}
         claudeLimits={claudeLimits}
         activeComputer={activeComputer}
         fleet={fleet}

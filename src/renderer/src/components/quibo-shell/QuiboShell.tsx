@@ -15,6 +15,7 @@ import { QuiboAddOrganisationDialogs } from './QuiboAddOrganisationDialogs'
 import { QuiboNotificationBell } from './QuiboNotificationBell'
 import { QuiboOrgRail } from './QuiboOrgRail'
 import { openCloudSession, teleportCloudSession } from './quibo-cloud-session-actions'
+import { agentsByComputer } from './quibo-computer-agents'
 import { openCheckedUrl } from './quibo-https-url'
 import { reposOnComputer } from './quibo-org-apps'
 import { resolveLiveAgentCount } from './quibo-live-agent-count'
@@ -33,6 +34,7 @@ import { useQuiboAttention } from './use-quibo-attention'
 import { useQuiboCloudSessions } from './use-quibo-cloud-sessions'
 import { useQuiboComputerSessions } from './use-quibo-computer-sessions'
 import { useQuiboHomeSessions } from './use-quibo-home-sessions'
+import { useQuiboAutomationsReading, useQuiboOrgAutomations } from './use-quibo-org-automations'
 import { useQuiboOrgApps } from './use-quibo-org-apps'
 import { useQuiboOrgNotion } from './use-quibo-org-notion'
 import { useQuiboSettingsWindow } from './use-quibo-settings-window'
@@ -143,13 +145,18 @@ export function QuiboShell({
     state.workItems.tickets
   )
 
-  const { sessionTabs, cloudSessions: placedCloudSessions } = useQuiboAgentScope(
-    state,
-    unplacedTabs,
-    cloudSessions,
-    cardTitles
-  )
+  const automationsReading = useQuiboAutomationsReading(state)
+  const {
+    ownerOf,
+    sessionTabs,
+    cloudSessions: placedCloudSessions
+  } = useQuiboAgentScope(state, unplacedTabs, cloudSessions, cardTitles, automationsReading.key)
+  const automations = useQuiboOrgAutomations(automationsReading, repos ?? NO_REPOS, ownerOf)
   const ownTabs = useMemo(() => sessionTabs.filter(({ owner }) => owner === 'org'), [sessionTabs])
+  const computerAgents = useMemo(
+    () => agentsByComputer(state.fleet, state.activeOrg, ownTabs),
+    [state.fleet, state.activeOrg, ownTabs]
+  )
   const waitingSessionsCount = ownTabs.filter((tab) => tab.waiting).length
   const runningSessionsCount = ownTabs.filter((tab) => tab.live && !tab.waiting).length
 
@@ -282,6 +289,8 @@ export function QuiboShell({
               runningSessions={runningSessionsForHome}
               liveAgentCount={runningAgentsCount}
               waitingAgentCount={waitingAgentsCount}
+              automations={automations}
+              computerAgents={computerAgents}
               factorySlot={
                 <QuiboFactoryView
                   key={factoryRequest.id}
@@ -357,6 +366,8 @@ export function QuiboShell({
         computers={state.computers}
         activeComputer={state.activeComputer}
         fleet={state.fleet}
+        orgName={state.activeOrg?.name ?? null}
+        agents={computerAgents}
         onSelectComputer={state.selectComputer}
         onOpenRemoteHosts={() => openSettings('servers')}
         health={state.health}
@@ -365,6 +376,7 @@ export function QuiboShell({
         }
         healthChecking={state.healthChecking}
         claudeLimits={state.claudeLimits}
+        claudeComputerName={state.targetComputer.label}
         runningAgentsCount={runningAgentsCount}
         waitingAgentsCount={waitingAgentsCount}
         onNavigate={state.setSection}

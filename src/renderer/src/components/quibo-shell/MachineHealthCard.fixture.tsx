@@ -28,7 +28,14 @@ const health = {
   notionConnected: true
 }
 
-export const engineZeroSessionsFour = defineFixture({
+export const orgAgentsAndSlots = defineFixture({
   width: 360,
-  render: () => <MachineHealthCard computer={computer} health={health} workerSlotsActive={4} />
+  render: () => (
+    <MachineHealthCard
+      computer={computer}
+      health={health}
+      orgName="Acme Robotics"
+      agents={{ state: 'known', running: 4, waiting: 1 }}
+    />
+  )
 })
