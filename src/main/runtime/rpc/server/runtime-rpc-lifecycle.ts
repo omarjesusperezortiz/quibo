@@ -21,6 +21,7 @@ import { UnpairedDeviceAuthThrottle } from '../mobile/unpaired-device-auth-throt
 import { MobileSocketWiring } from '../mobile/mobile-socket-wiring'
 import { createServeNetworkSourceGuard } from './serve-network-source-policy'
 import { RuntimeRpcWebSocketDispatch } from './runtime-rpc-websocket-dispatch'
+import { quiboTailnetHttpOption, type TailnetPairingApprover } from './runtime-rpc-tailnet-pairing'
 import {
   formatWsEndpoint,
   WS_BIND_HOST_ALL_INTERFACES,
@@ -43,6 +44,9 @@ import {
 } from '../../hosts/platform-probe/host-descriptor'
 
 export class RuntimeRpcLifecycle extends RuntimeRpcWebSocketDispatch {
+  /** Desktop only: asks the owner about tailnet pair requests from other Tailscale users. */
+  tailnetPairingApprover: TailnetPairingApprover | undefined
+
   async start(): Promise<void> {
     if (this.activeTransports.length > 0) {
       return
@@ -196,7 +200,12 @@ export class RuntimeRpcLifecycle extends RuntimeRpcWebSocketDispatch {
       ...(options.fallbackPort !== undefined ? { fallbackPort: options.fallbackPort } : {}),
       ...(options.preferPinnedPort ? { preferPinnedPort: true } : {}),
       ...(options.requirePinnedPort ? { requirePinnedPort: true } : {}),
-      fallbackLadder: wsFallbackPortLadder(this.wsPort)
+      fallbackLadder: wsFallbackPortLadder(this.wsPort),
+      ...quiboTailnetHttpOption({
+        host: options.host,
+        pairingAdmin: () => this.ownerPairingAdmin(),
+        approver: () => this.tailnetPairingApprover
+      })
     })
     const mobileSocketWiring = this.ensureMobileSocketWiring(deviceRegistry, e2eeKeypair)
     this.detachWebSocketWiring = mobileSocketWiring.attachTransport(wsTransport, (ws) =>

@@ -50,10 +50,14 @@ export function useRuntimeEnvironmentMutationActions({
     setAddServerFailure(null)
   }
 
-  const addEnvironment = async (allowLoopback: boolean): Promise<void> => {
-    const trimmedPairingCode = pairingCode.trim()
+  /** `link` saves a link minted elsewhere (tailnet pairing) without going through the dialog. */
+  const addEnvironment = async (
+    allowLoopback: boolean,
+    link?: { name: string; pairingCode: string }
+  ): Promise<boolean> => {
+    const trimmedPairingCode = (link?.pairingCode ?? pairingCode).trim()
     const trimmedName =
-      name.trim() ||
+      (link?.name ?? name).trim() ||
       defaultServerNameForAccessLink(trimmedPairingCode, useAppStore.getState().runtimeEnvironments)
     if (!trimmedName || !trimmedPairingCode) {
       toast.error(
@@ -62,7 +66,7 @@ export function useRuntimeEnvironmentMutationActions({
           'Name and pairing code are required.'
         )
       )
-      return
+      return false
     }
     setAddServerFailure(null)
     setIsSaving(true)
@@ -75,9 +79,14 @@ export function useRuntimeEnvironmentMutationActions({
       })
       if (!result.ok) {
         if (mountedRef.current) {
+          if (link) {
+            setPairingCode(trimmedPairingCode)
+            setName(trimmedName)
+            setAddServerFormOpen(true)
+          }
           setAddServerFailure(result)
         }
-        return
+        return false
       }
       if (mountedRef.current) {
         setName('')
@@ -102,7 +111,7 @@ export function useRuntimeEnvironmentMutationActions({
         if (!connected && !result.updatedExisting) {
           await window.api.runtimeEnvironments.remove({ selector: result.environment.id })
           await loadEnvironments()
-          return
+          return false
         }
       } else if (!result.updatedExisting) {
         if (mountedRef.current) {
@@ -118,6 +127,7 @@ export function useRuntimeEnvironmentMutationActions({
       if (mountedRef.current) {
         setAddServerFormOpen(false)
       }
+      return true
     } catch (error) {
       if (mountedRef.current) {
         toast.error(
@@ -128,6 +138,7 @@ export function useRuntimeEnvironmentMutationActions({
             )
         )
       }
+      return false
     } finally {
       if (mountedRef.current) {
         setIsSaving(false)
