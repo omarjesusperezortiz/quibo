@@ -47,8 +47,11 @@ export function useQuiboAgentScope(
   { activeComputer, activeOrg, snapshot, fleet }: ScopeState,
   unplacedTabs: readonly QuiboUnplacedSessionTab[],
   cloudSessions: QuiboCloudSessionsByComputer,
-  cardTitles: readonly string[]
+  cardTitles: readonly string[],
+  /** Other work to place, such as automations: its ids. */
+  otherWorkKey = ''
 ): {
+  ownerOf: (work: QuiboAgentWork) => QuiboAgentOwner
   sessionTabs: readonly QuiboSessionTab[]
   cloudSessions: readonly QuiboComputerCloudSession[]
   otherOrgs: readonly QuiboOrgReading[]
@@ -69,7 +72,8 @@ export function useQuiboAgentScope(
   )
   const agentsKey = [
     ...unplacedTabs.map(({ id }) => id),
-    ...cloud.map(({ session }) => session.id)
+    ...cloud.map(({ session }) => session.id),
+    ...(otherWorkKey ? [otherWorkKey] : [])
   ].join()
   const others = useQuiboOtherOrgs(inScope, activeOrg?.name ?? null, agentsKey)
 
@@ -99,5 +103,5 @@ export function useQuiboAgentScope(
       })),
     [cloud, ownerOf]
   )
-  return { sessionTabs, cloudSessions: placedCloud, otherOrgs: others }
+  return { ownerOf, sessionTabs, cloudSessions: placedCloud, otherOrgs: others }
 }
