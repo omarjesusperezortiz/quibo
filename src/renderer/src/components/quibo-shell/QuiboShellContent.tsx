@@ -8,6 +8,7 @@ import type { QuiboAttention } from './quibo-attention-items'
 import type { useQuiboOrgNotion } from './use-quibo-org-notion'
 import type { QuiboSectionId } from './quibo-shell-types'
 import type { QuiboAddActions } from './use-quibo-add-organisation'
+import { formatComputerName } from './QuiboTopBar'
 import type { QuiboShellState } from './use-quibo-shell-state'
 import type { QuiboTicketDrawer } from './use-quibo-ticket-drawer'
 
@@ -60,6 +61,7 @@ export function QuiboShellContent({
   automationsSlot
 }: QuiboShellContentProps): React.JSX.Element | null {
   const t = useTranslate()
+  const severalComputers = Boolean(state.activeComputer.isAllMachines) && state.fleet.length > 1
   const showsWelcome = state.noOrganisation && ORGANISATION_SECTIONS.has(state.section)
   return state.orgsError ? (
     <div
@@ -111,7 +113,7 @@ export function QuiboShellContent({
       activeOrg={state.activeOrg}
       snapshot={state.snapshot}
       workItems={state.workItems}
-      showComputer={Boolean(state.activeComputer.isAllMachines) && state.fleet.length > 1}
+      showComputer={severalComputers}
       busyActionId={state.busyActionId}
       actionNotice={state.actionNotice}
       onDecide={(item, decision, note) => void state.decideApproval(item, decision, note)}
@@ -124,6 +126,7 @@ export function QuiboShellContent({
       key={`${state.activeComputer.id}:${state.activeOrg?.name}`}
       notion={notion}
       target={state.target}
+      targetName={severalComputers ? formatComputerName(state.targetComputer.label) : undefined}
       activeOrg={state.activeOrg}
       snapshot={state.snapshot}
       workItems={state.workItems}

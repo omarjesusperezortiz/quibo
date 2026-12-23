@@ -23,6 +23,7 @@ import {
 import { useQuiboOrgFacts } from './use-quibo-org-facts'
 import type { useQuiboOrgNotion } from './use-quibo-org-notion'
 import type { QuiboOrgPageId, QuiboSettingsWindowState } from './use-quibo-settings-window'
+import { formatComputerName } from './QuiboTopBar'
 import type { QuiboShellState } from './use-quibo-shell-state'
 
 type WindowProps = {
@@ -66,7 +67,18 @@ function OrganisationPages({
       id: 'integrations',
       icon: Plug,
       label: t('quibo.shell.orgMenu.integrations', 'Integrations'),
-      content: <QuiboOrgIntegrationsPage org={org} target={state.target} notion={notion} />
+      content: (
+        <QuiboOrgIntegrationsPage
+          org={org}
+          target={state.target}
+          computerName={
+            activeComputer.isAllMachines && fleet.length > 1
+              ? formatComputerName(state.targetComputer.label)
+              : undefined
+          }
+          notion={notion}
+        />
+      )
     },
     {
       id: 'remote-hosts',

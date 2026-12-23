@@ -4494,7 +4494,10 @@
         "computerCloud_one": "{{count}} cloud session",
         "computerCloud_other": "{{count}} cloud sessions",
         "ticketNotListed": "Not in the engine’s ticket list",
-        "noBotsRead": "The other computers have no agents of your own."
+        "noBotsRead": "The other computers have no agents of your own.",
+        "roleLead": "Lead",
+        "roleArchitect": "Architect",
+        "roleSecurity": "Security"
       },
       "cloud": {
         "statusBranch": "Branch pushed",
@@ -4619,7 +4622,11 @@
         "workers": "Workers: {{active}} / {{max}}",
         "notion": "Notion",
         "apps_one": "{{count}} app",
-        "apps_other": "{{count}} apps"
+        "apps_other": "{{count}} apps",
+        "agentsUnread": "Some agents could not be read",
+        "agentsLoading": "Reading agents…",
+        "newAgent": "New agent",
+        "appsUnread": "Some apps could not be read"
       },
       "apps": {
         "unread": "Apps may be missing or out of date. Could not read the list from: {{computers}}.",
@@ -4737,7 +4744,8 @@
         "newProjectPlaceholder": "Choose a project",
         "newBody": "Description (optional)",
         "newCancel": "Cancel",
-        "newSubmit": "Add ticket"
+        "newSubmit": "Add ticket",
+        "newThrough": "It goes through {{computer}}."
       },
       "topBar": {
         "brand": "Quibo",
@@ -4785,9 +4793,30 @@
         "filterRunning": "Running",
         "filterWaiting": "Waiting",
         "filterDone": "Done",
+        "filterNeedsReview": "Needs review",
+        "filterStuck": "Stuck",
+        "filterMerged": "Merged",
+        "stuck_one": "{{count}} stuck ticket",
+        "stuck_other": "{{count}} stuck tickets",
+        "stuckNoReason": "The engine gave no reason.",
+        "openStuck": "Open {{ticket}}",
+        "openTicket": "Open ticket",
+        "showAllStuck": "Show all {{count}}",
+        "agentWorking": "Working",
+        "agentWaits": "Its agent waits for you",
+        "lastActivity": "Last activity",
+        "typeFeature": "Feature",
+        "typeBugfix": "Bugfix",
+        "typeChore": "Chore",
+        "none": "None",
+        "noChecks": "No checks",
+        "ciSkipped": "Skipped",
+        "noDecision": "No decision",
+        "noPullRequest": "No pull request",
         "engineOffline": "Engine offline on {{computer}}",
         "engineOfflineHint": "Its tickets are not shown.",
         "columnTicket": "Ticket",
+        "columnType": "Type",
         "columnAgent": "Agent",
         "columnPhase": "Phase",
         "columnPr": "PR",
@@ -5046,7 +5075,8 @@
         "setupTitle": "Notion for {{organisation}}",
         "setupDescription": "Other organisations keep their own connection. The token is stored encrypted on the computer that runs this organisation.",
         "done": "Done",
-        "open": "Notion"
+        "open": "Notion",
+        "setupDescriptionOn": "Other organisations keep their own connection. The token is stored encrypted on {{computer}}."
       },
       "orgMenu": {
         "settings": "Org settings",
@@ -5098,13 +5128,13 @@
         "label": "Auto-start",
         "group": "New tickets",
         "loading": "Reading…",
-        "short": "Agents start by themselves on new tickets created in Tasks.",
+        "short": "Agents start by themselves on all new tickets.",
         "offline": "Not known: the engine of this organisation does not answer.",
         "engineNeedsUpdate": "The Quibo Engine of {{organisation}} needs a newer version for this. Until then, an agent may start on a new ticket right away.",
         "computerNeedsUpdate": "Quibo on {{computer}} needs a newer version for this.",
         "unread": "Could not read this setting.",
-        "on": "On: agents start by themselves on new tickets created in Tasks, on computers with Run agents on. Tickets already waiting for Launch keep waiting.",
-        "off": "Off: a ticket created in Tasks waits until someone presses Launch. Turning this on affects new tickets only; those already waiting keep waiting for Launch.",
+        "on": "On: agents start by themselves on all new tickets, wherever they were created, on computers with Run agents on. Tickets already waiting for Launch keep waiting.",
+        "off": "Off: every new ticket, wherever it was created, waits until it is launched. Turning this on affects new tickets only; those already waiting keep waiting for Launch.",
         "viewer": "Only an owner or admin of this organisation can change it.",
         "notConfirmed": "The change was not confirmed."
       },

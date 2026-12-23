@@ -74,12 +74,15 @@ function whatHappens(saved: QuiboAutoStart | null, t: Translate): string {
 
 export function QuiboNewTicketDialog({
   target,
+  computerName,
   snapshot,
   onRefresh,
   onCreated,
   onClose
 }: {
   target: RuntimeClientTarget
+  /** The computer it goes through, when more than one is on screen. */
+  computerName?: string
   snapshot: QuiboOrgSnapshot
   /** Reads the list again, so the new ticket is in it. */
   onRefresh: () => Promise<void>
@@ -151,6 +154,9 @@ export function QuiboNewTicketDialog({
               'Adds a ticket to the Quibo Engine of {{organisation}}. It is not added to Notion.',
               { organisation: org.name }
             )}{' '}
+            {computerName
+              ? `${t('quibo.shell.tasks.newThrough', 'It goes through {{computer}}.', { computer: computerName })} `
+              : null}
             {whatHappens(autoStart, t)}
           </DialogDescription>
         </DialogHeader>
