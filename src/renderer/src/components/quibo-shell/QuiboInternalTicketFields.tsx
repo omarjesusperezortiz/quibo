@@ -53,7 +53,7 @@ export function QuiboTicketKindField({
           <Label id={id}>{t('quibo.shell.tasks.newKind', 'Kind')}</Label>
           <ToggleGroup
             type="single"
-            variant="outline"
+            variant="segmented-card"
             size="sm"
             value={internal ? 'internal' : 'normal'}
             disabled={disabled}
