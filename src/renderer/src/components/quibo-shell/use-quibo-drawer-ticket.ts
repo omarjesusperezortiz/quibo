@@ -6,6 +6,7 @@ import { pipelineComputers } from './quibo-pipeline-computers'
 import {
   engineItemIdentity,
   taskLaunchTicket,
+  type QuiboSourcedApproval,
   type QuiboSourcedTicket,
   type QuiboWorkItems
 } from './quibo-work-items'
@@ -41,6 +42,21 @@ export function findDrawerTicket(
   )
   const match = matches[0] ? taskLaunchTicket(items, matches[0].id) : null
   return match && matches.length > 1 ? { ...match, source: null } : match
+}
+
+/** The ticket's approvals; one that may belong to another ticket cannot be decided here. */
+export function drawerApprovals(
+  items: QuiboWorkItems,
+  ticket: QuiboSourcedTicket | null
+): QuiboSourcedApproval[] {
+  if (!ticket) {
+    return []
+  }
+  const identity = engineItemIdentity(ticket, ticket.id)
+  const own = items.approvals.filter(
+    (approval) => engineItemIdentity(approval, approval.ticketId) === identity
+  )
+  return ticket.source ? own : own.map((approval) => ({ ...approval, source: null }))
 }
 
 type DrawerTicketInput = {
@@ -85,7 +101,6 @@ export function useQuiboDrawerTicket({
     computers.find((entry) => entry.computer.id === found?.source?.computerId) ??
     (computers.length === 1 ? computers[0] : null)
   const own = found?.source ? computer?.snapshot : null
-  const identity = found && engineItemIdentity(found, found.id)
   const unread = computers.filter(
     (entry) => entry.state === 'offline' || entry.snapshot?.unread?.includes('tickets')
   )
@@ -97,9 +112,7 @@ export function useQuiboDrawerTicket({
     claim: own?.claims.find(({ ticketId }) => ticketId === found?.id) ?? null,
     /** False when the computer did not say which agents hold a ticket. */
     claimsRead: own?.unread?.includes('claims') === false,
-    approvals: workItems.approvals.filter(
-      (approval) => engineItemIdentity(approval, approval.ticketId) === identity
-    ),
+    approvals: drawerApprovals(workItems, found),
     approvalsRead: own?.unread?.includes('approvals') === false,
     /** A person has to act and no listed approval covers it. */
     waitsAtGate: found !== null && workItems.gateTickets.some(({ key }) => key === found.key),

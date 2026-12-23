@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import type { NotionTask } from '../../../../shared/notion/notion-tasks'
 import type { QuiboSourcedTicket } from './quibo-work-items'
-import { findDrawerTicket } from './use-quibo-drawer-ticket'
+import { drawerApprovals, findDrawerTicket } from './use-quibo-drawer-ticket'
 
 const ticket = (computerId: string, id: string, orgName: string): QuiboSourcedTicket => ({
   key: `${computerId}:${id}`,
@@ -46,4 +46,28 @@ it('acts only on the one ticket a row can mean', () => {
   expect(findDrawerTicket(items(studio), card, 'Umbrella')).toBeNull()
   const twin = ticket('studio', 't2', 'Acme')
   expect(findDrawerTicket(items(studio, twin), card, 'Acme')).toMatchObject({ source: null })
+})
+
+it('cannot approve from a card that may mean another ticket', () => {
+  const studio = ticket('studio', 't1', 'Acme')
+  const approval = {
+    key: 'studio:a1',
+    id: 'a1',
+    ticketId: 't1',
+    cardId: 't1',
+    ticketTitle: studio.title,
+    kind: 'gate',
+    summary: '',
+    createdAt: '',
+    status: 'pending',
+    canDecide: true,
+    source: studio.source,
+    ticket: null
+  }
+  const one = { ...items(studio), approvals: [approval] }
+  expect(drawerApprovals(one, findDrawerTicket(one, card, 'Acme'))).toEqual([approval])
+  const two = { ...items(studio, ticket('studio', 't2', 'Acme')), approvals: [approval] }
+  expect(drawerApprovals(two, findDrawerTicket(two, card, 'Acme'))).toMatchObject([
+    { id: 'a1', source: null }
+  ])
 })
