@@ -1,5 +1,10 @@
 import { useMemo } from 'react'
-import { agentOwner, type QuiboAgentOwner, type QuiboAgentWork } from './quibo-agent-owner'
+import {
+  agentOwner,
+  type QuiboAgentOwner,
+  type QuiboAgentWork,
+  type QuiboOwnerSources
+} from './quibo-agent-owner'
 import type { QuiboSessionTab } from './QuiboAgentsView'
 import { pipelineComputers } from './quibo-pipeline-computers'
 import type { QuiboComputerCloudSession } from './quibo-ticket-workers'
@@ -8,14 +13,37 @@ import type { QuiboUnplacedSessionTab } from './use-quibo-computer-sessions'
 import { useQuiboOtherOrgs } from './use-quibo-other-orgs'
 import type { QuiboShellState } from './use-quibo-shell-state'
 
+type ScopeState = Pick<QuiboShellState, 'activeComputer' | 'activeOrg' | 'snapshot' | 'fleet'>
+
+function ownerReader(
+  { activeComputer, activeOrg, snapshot, fleet }: ScopeState,
+  {
+    inScope,
+    others,
+    cardTitles
+  }: Pick<QuiboOwnerSources, 'others' | 'cardTitles'> & { inScope: ScopeState['fleet'] }
+): (work: QuiboAgentWork) => QuiboAgentOwner {
+  if (!activeOrg) {
+    return () => 'org'
+  }
+  const sources: QuiboOwnerSources = {
+    ours: pipelineComputers({ activeComputer, activeOrg, snapshot, fleet }).flatMap((reading) =>
+      reading.snapshot ? [{ computerId: reading.computer.id, snapshot: reading.snapshot }] : []
+    ),
+    others,
+    cardTitles,
+    onlyOrgByComputer: new Map(
+      inScope.flatMap(({ computer, orgs }) =>
+        orgs.length === 1 ? [[computer.id, orgs[0].name] as const] : []
+      )
+    )
+  }
+  return (work) => agentOwner(work, activeOrg.name, sources)
+}
+
 /** The computers' agents, each with whether it is the selected organisation's. */
 export function useQuiboAgentScope(
-  {
-    activeComputer,
-    activeOrg,
-    snapshot,
-    fleet
-  }: Pick<QuiboShellState, 'activeComputer' | 'activeOrg' | 'snapshot' | 'fleet'>,
+  { activeComputer, activeOrg, snapshot, fleet }: ScopeState,
   unplacedTabs: readonly QuiboUnplacedSessionTab[],
   cloudSessions: QuiboCloudSessionsByComputer,
   cardTitles: readonly string[]
@@ -43,24 +71,11 @@ export function useQuiboAgentScope(
   ].join()
   const others = useQuiboOtherOrgs(inScope, activeOrg?.name ?? null, agentsKey)
 
-  const ownerOf = useMemo(() => {
-    if (!activeOrg) {
-      return (): QuiboAgentOwner => 'org'
-    }
-    const sources = {
-      ours: pipelineComputers({ activeComputer, activeOrg, snapshot, fleet }).flatMap((reading) =>
-        reading.snapshot ? [{ computerId: reading.computer.id, snapshot: reading.snapshot }] : []
-      ),
-      others,
-      cardTitles,
-      onlyOrgByComputer: new Map(
-        inScope.flatMap(({ computer, orgs }) =>
-          orgs.length === 1 ? [[computer.id, orgs[0].name] as const] : []
-        )
-      )
-    }
-    return (work: QuiboAgentWork) => agentOwner(work, activeOrg.name, sources)
-  }, [activeComputer, activeOrg, snapshot, fleet, inScope, others, cardTitles])
+  const ownerOf = useMemo(
+    () =>
+      ownerReader({ activeComputer, activeOrg, snapshot, fleet }, { inScope, others, cardTitles }),
+    [activeComputer, activeOrg, snapshot, fleet, inScope, others, cardTitles]
+  )
 
   const sessionTabs = useMemo(
     () => unplacedTabs.map(({ work, ...tab }) => ({ ...tab, owner: ownerOf(work) })),
