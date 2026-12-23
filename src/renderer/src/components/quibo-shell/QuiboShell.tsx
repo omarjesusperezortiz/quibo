@@ -140,7 +140,7 @@ export function QuiboShell({
     state.target,
     orgNotion,
     state.lastSyncedAt,
-    state.snapshot?.tickets
+    state.workItems.tickets
   )
 
   const { sessionTabs, cloudSessions: placedCloudSessions } = useQuiboAgentScope(
