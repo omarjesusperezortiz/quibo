@@ -30,6 +30,7 @@ import { useQuiboAttention } from './use-quibo-attention'
 import { useQuiboCloudSessions } from './use-quibo-cloud-sessions'
 import { useQuiboOrgNotion } from './use-quibo-org-notion'
 import { useQuiboSettingsWindow } from './use-quibo-settings-window'
+import { useQuiboShellCommands } from './use-quibo-shell-commands'
 import { useQuiboShellState } from './use-quibo-shell-state'
 import { useQuiboSidebarCollapsed } from './use-quibo-sidebar-collapsed'
 
@@ -63,6 +64,7 @@ export function QuiboShell({
   const { collapsed: sidebarCollapsed, toggle: toggleSidebar } = useQuiboSidebarCollapsed()
   const settingsWindow = useQuiboSettingsWindow(state.target, state.activeOrg !== null)
   const { open: settingsOpen, openSettings, openOrgPage } = settingsWindow
+  useQuiboShellCommands(state, settingsWindow)
 
   // Build projects & session tabs from the selected computer's repos/worktrees + engine snapshot.
   const hostRepos = useMemo(() => {
