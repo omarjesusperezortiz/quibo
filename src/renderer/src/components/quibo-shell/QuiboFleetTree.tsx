@@ -116,7 +116,7 @@ export function QuiboFleetTree({
 
           const isHomeOfSessions =
             isSelectedMachine || (activeHostId === ALL_MACHINES_ID && entry.computer.isLocal)
-          const machineSessions = sessionTabs.filter(({ computerId }) =>
+          const ownSessions = sessionTabs.filter(({ computerId }) =>
             computerId ? computerId === entry.computer.id : isHomeOfSessions
           )
 
@@ -153,9 +153,9 @@ export function QuiboFleetTree({
 
               {isOpen ? (
                 <div className="mt-0.5 ml-3 border-l border-[#232327] pl-2">
-                  {machineSessions.length > 0 ? (
+                  {ownSessions.length > 0 ? (
                     <div className="mb-1">
-                      {machineSessions.map((tab) => (
+                      {ownSessions.map((tab) => (
                         <button
                           key={tab.id}
                           type="button"
@@ -279,7 +279,7 @@ export function QuiboFleetTree({
                     )
                   })}
 
-                  {entry.orgs.length === 0 && machineSessions.length === 0 ? (
+                  {entry.orgs.length === 0 && ownSessions.length === 0 ? (
                     <div className="px-1.5 py-0.5 text-[11px] text-[#52525b]">
                       {engineState === 'online' || engineState === 'offline'
                         ? t('quibo.shell.fleet.noOrgs', '· no orgs')

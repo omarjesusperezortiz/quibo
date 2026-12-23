@@ -19,7 +19,8 @@ function noticeTitle({ state, computers }: QuiboSessionsReading, t: Translate): 
         'Could not read the sessions on {{computer}}',
         values
       )
-    default:
+    case 'loading':
+    case 'ready':
       return t(
         'quibo.shell.agents.sessionsLoading',
         'Loading the sessions on {{computer}}…',
@@ -45,7 +46,7 @@ export function QuiboSessionsNotice({
       data-state={reading.state}
       className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center"
     >
-      {failed ? null : <LoadingSpinner className="size-4 text-muted-foreground" />}
+      {failed ? null : <LoadingSpinner className="size-4" />}
       <div className="text-sm font-medium text-foreground">{noticeTitle(reading, t)}</div>
       {failed ? (
         <>

@@ -1,4 +1,9 @@
 import {
+  selectDetectedWorktreesByRepo,
+  selectFolderWorkspaces,
+  selectWorktreesByRepo
+} from '@/store/workspaces/catalog/workspace-record-fields'
+import {
   getWorktreeExecutionHostId,
   LOCAL_EXECUTION_HOST_ID,
   parseExecutionHostId,
@@ -100,13 +105,13 @@ export function collectComputerSessions(
         project: repo.displayName,
         ticketSlug: sessionTicketSlug(worktree)
       })
-    const listed = sources.worktreesByRepo[repo.id] ?? []
+    const listed = selectWorktreesByRepo(sources)[repo.id] ?? []
     listed.filter(({ isArchived }) => !isArchived).forEach(addWorktree)
-    ;[...listed, ...(sources.detectedWorktreesByRepo[repo.id]?.worktrees ?? [])]
+    ;[...listed, ...(selectDetectedWorktreesByRepo(sources)[repo.id]?.worktrees ?? [])]
       .filter(({ id }) => liveWorkspaceIds.has(id))
       .forEach(addWorktree)
   }
-  for (const workspace of sources.folderWorkspaces) {
+  for (const workspace of selectFolderWorkspaces(sources)) {
     const id = folderWorkspaceKey(workspace.id)
     if (!workspace.isArchived || liveWorkspaceIds.has(id)) {
       const group = sources.projectGroups.find((entry) => entry.id === workspace.projectGroupId)

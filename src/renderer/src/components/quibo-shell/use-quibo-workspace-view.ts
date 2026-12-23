@@ -21,6 +21,15 @@ function showWorkspace(id: string, session: QuiboComputerSession | undefined): v
   appStoreActions.setActiveWorktree(id, hostId)
 }
 
+function runMarked(marker: { current: boolean }, change: () => void): void {
+  marker.current = true
+  try {
+    change()
+  } finally {
+    marker.current = false
+  }
+}
+
 /**
  * Keeps Orca's view and Quibo's section together, both ways: a section shows its Orca view, and a
  * terminal revealed from outside (`quibo terminal switch`, a notification) opens Agents on it.
@@ -49,14 +58,7 @@ export function useQuiboWorkspaceView(
   useEffect(() => {
     sectionRef.current = section
   }, [section])
-  const write = useCallback((change: () => void) => {
-    writingRef.current = true
-    try {
-      change()
-    } finally {
-      writingRef.current = false
-    }
-  }, [])
+  const write = useCallback((change: () => void) => runMarked(writingRef, change), [])
 
   useEffect(() => {
     let previous = useAppStore.getState()
