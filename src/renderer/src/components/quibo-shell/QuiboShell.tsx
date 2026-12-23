@@ -12,6 +12,7 @@ import { QuiboFactoryView } from './QuiboFactoryView'
 import { QuiboAddOrganisationDialogs } from './QuiboAddOrganisationDialogs'
 import { QuiboNotificationBell } from './QuiboNotificationBell'
 import { QuiboOrgRail } from './QuiboOrgRail'
+import { isHomeFolderRepo } from './quibo-home-folder-repo'
 import { openCloudSession, teleportCloudSession } from './quibo-cloud-session-actions'
 import { openCheckedUrl } from './quibo-https-url'
 import { resolveLiveAgentCount } from './quibo-live-agent-count'
@@ -33,11 +34,6 @@ import { useQuiboSettingsWindow } from './use-quibo-settings-window'
 import { useQuiboShellState } from './use-quibo-shell-state'
 import { useQuiboSidebarCollapsed } from './use-quibo-sidebar-collapsed'
 
-// The home-folder pseudo-project ("Home", "Home 16", "Home-abc123") is not an org repo.
-function isHomeFolderRepo(name: string): boolean {
-  return /^home([\s-]+[\w-]+)?$/i.test(name.trim())
-}
-
 const NO_WORKTREES = {}
 
 type QuiboShellProps = {
@@ -56,13 +52,13 @@ export function QuiboShell({
   const t = useTranslate()
   const state = useQuiboShellState()
   const { setSection } = state
-  const addOrganisation = useQuiboAddOrganisation(state.activeComputer)
   const repos = useAppStoreKey('repos')
   const worktreesByRepo = useAppStoreKey('worktreesByRepo')
   const activeWorktreeId = useAppStoreKey('activeWorktreeId')
   const { collapsed: sidebarCollapsed, toggle: toggleSidebar } = useQuiboSidebarCollapsed()
   const settingsWindow = useQuiboSettingsWindow(state.target, state.activeOrg !== null)
   const { open: settingsOpen, openSettings, openOrgPage } = settingsWindow
+  const addOrganisation = useQuiboAddOrganisation(state, settingsOpen)
 
   // Build projects & session tabs from the selected computer's repos/worktrees + engine snapshot.
   const hostRepos = useMemo(() => {
@@ -413,7 +409,13 @@ export function QuiboShell({
         onOpenAccounts={() => openSettings('accounts')}
         onRefresh={() => void state.refreshAll()}
       />
-      <QuiboAddOrganisationDialogs add={addOrganisation} />
+      <QuiboAddOrganisationDialogs
+        add={addOrganisation}
+        state={state}
+        notion={orgNotion}
+        hostRepos={hostRepos}
+        settings={settingsWindow}
+      />
       <QuiboSettingsWindow
         window={settingsWindow}
         state={state}
