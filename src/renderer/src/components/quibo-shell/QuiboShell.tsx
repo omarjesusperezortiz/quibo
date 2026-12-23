@@ -57,7 +57,6 @@ export function QuiboShell({
   const t = useTranslate()
   const state = useQuiboShellState()
   const { setSection } = state
-  const addOrganisation = useQuiboAddOrganisation(state.activeComputer)
   const repos = useAppStoreKey('repos')
   const worktreesByRepo = useAppStoreKey('worktreesByRepo')
   const activeWorktreeId = useAppStoreKey('activeWorktreeId')
@@ -65,6 +64,7 @@ export function QuiboShell({
   const { collapsed: sidebarCollapsed, toggle: toggleSidebar } = useQuiboSidebarCollapsed()
   const settingsWindow = useQuiboSettingsWindow(state.target, state.activeOrg !== null)
   const { open: settingsOpen, openSettings, openOrgPage } = settingsWindow
+  const addOrganisation = useQuiboAddOrganisation(state, settingsOpen)
 
   const agentPane = useQuiboAgentPane({
     section: state.section,
@@ -357,7 +357,13 @@ export function QuiboShell({
         onOpenAccounts={() => openSettings('accounts')}
         onRefresh={() => void state.refreshAll()}
       />
-      <QuiboAddOrganisationDialogs add={addOrganisation} />
+      <QuiboAddOrganisationDialogs
+        add={addOrganisation}
+        state={state}
+        notion={orgNotion}
+        hostRepos={hostRepos}
+        settings={settingsWindow}
+      />
       <QuiboSettingsWindow
         window={settingsWindow}
         state={state}
