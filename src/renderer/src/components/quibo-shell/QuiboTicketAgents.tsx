@@ -14,7 +14,12 @@ import { PipelineGap } from './QuiboPipelineCells'
 import type { QuiboPipelineRowActions } from './QuiboPipelineRow'
 import { QuiboTicketCard, QuiboTicketNote, QuiboTicketSection } from './QuiboTicketSection'
 import { formatComputerName } from './QuiboTopBar'
+import { ticketAssignee } from './quibo-internal-ticket'
+import { standingRoleName, type useQuiboStandingSessions } from './use-quibo-standing-sessions'
 import type { QuiboDrawerTicket } from './use-quibo-drawer-ticket'
+
+/** The standing agents that run in the organisation's terminals. */
+export type QuiboStandingAgents = ReturnType<typeof useQuiboStandingSessions>
 
 function WorkspaceAgentIcon({ workspaceId }: { workspaceId: string }): React.JSX.Element | null {
   const type = useWorktreeAgentRows(workspaceId)[0]?.agentType
@@ -25,9 +30,13 @@ function WorkspaceAgentIcon({ workspaceId }: { workspaceId: string }): React.JSX
 /** Who works on the ticket now, else who last did. */
 export function QuiboTicketAgents({
   detail,
+  agents: { standing, openStanding },
   onOpenWorkspace,
   onOpenCloudSession
-}: { detail: QuiboDrawerTicket } & QuiboPipelineRowActions): React.JSX.Element {
+}: {
+  detail: QuiboDrawerTicket
+  agents: QuiboStandingAgents
+} & QuiboPipelineRowActions): React.JSX.Element {
   const t = useTranslate()
   const { ticket, row, claim, claimsRead, computer } = detail
   const machineOf = (id: string | undefined) =>
@@ -37,10 +46,31 @@ export function QuiboTicketAgents({
   const cloudSession = row?.cloudSession ?? null
   const lastRun = ticket?.lastRun ?? null
   const open = t('quibo.shell.drawer.open', 'Open')
-  const agents = (claim || workspaceId ? 1 : 0) + (cloudSession ? 1 : 0)
-  const nobody = agents === 0
+  const assignee = ticket && ticketAssignee(ticket)
+  // Its own run is already named by the claim.
+  const assigned = assignee && claim?.role?.toLowerCase() !== assignee ? assignee : null
+  const session = standing.find(({ role }) => role === assigned)
+  const working = (claim || workspaceId ? 1 : 0) + (cloudSession ? 1 : 0)
+  const nobody = working === 0
   return (
-    <QuiboTicketSection id="agents" title={t('quibo.shell.nav.agents', 'Agents')} count={agents}>
+    <QuiboTicketSection
+      id="agents"
+      title={t('quibo.shell.nav.agents', 'Agents')}
+      count={working + (assigned ? 1 : 0)}
+    >
+      {assigned ? (
+        <QuiboTicketCard>
+          <span className="min-w-0 flex-1 truncate font-medium">
+            {standingRoleName(t, assigned)}
+          </span>
+          <Badge variant="compactOutline">{t('quibo.shell.drawer.assigned', 'Assigned')}</Badge>
+          {session ? (
+            <Button variant="outline" size="xs" onClick={() => openStanding(session)}>
+              {open}
+            </Button>
+          ) : null}
+        </QuiboTicketCard>
+      ) : null}
       {claim || workspaceId ? (
         <QuiboTicketCard>
           {workspaceId ? <WorkspaceAgentIcon workspaceId={workspaceId} /> : null}
@@ -113,7 +143,7 @@ export function QuiboTicketAgents({
             <QuiboAgentPlaceBadge place={placeOf(lastRun.machineId)} />
           ) : null}
         </QuiboTicketCard>
-      ) : nobody ? (
+      ) : nobody && !assigned ? (
         <PipelineGap gap={row?.gaps.agent ?? null} />
       ) : null}
     </QuiboTicketSection>

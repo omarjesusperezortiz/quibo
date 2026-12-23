@@ -5314,6 +5314,8 @@
         "label": "Ticket",
         "fromNotion": "Notion",
         "fromEngine": "Engine",
+        "fromInternal": "Internal",
+        "assigned": "Assigned",
         "fullView": "Full view",
         "openFull": "Open full view",
         "close": "Close",

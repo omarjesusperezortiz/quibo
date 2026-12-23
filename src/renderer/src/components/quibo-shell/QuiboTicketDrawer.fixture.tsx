@@ -258,6 +258,14 @@ const HELD: QuiboOrgSnapshot = {
     ticket.id === OPEN.id ? { ...ticket, awaitingLaunch: true } : ticket
   )
 }
+export const internal = pipelineTicket('Export invoices', [], {
+  snapshot: {
+    ...SEEDED,
+    tickets: SEEDED.tickets.map((ticket) =>
+      ticket.id === OPEN.id ? { ...ticket, internal: true, assignedTo: 'architect' } : ticket
+    )
+  }
+})
 export const waitingForLaunch = pipelineTicket('Export invoices', [], { snapshot: HELD })
 export const waitingForLaunchFull = pipelineTicket('Export invoices', ['Open full view'], {
   snapshot: HELD

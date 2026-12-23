@@ -10,7 +10,7 @@ import {
   StatusText,
   type QuiboPipelineRowActions
 } from './QuiboPipelineRow'
-import { QuiboTicketAgents } from './QuiboTicketAgents'
+import { QuiboTicketAgents, type QuiboStandingAgents } from './QuiboTicketAgents'
 import type { QuiboNotionCard } from './QuiboTicketDescription'
 import { QuiboTicketCard, QuiboTicketPill, QuiboTicketSection } from './QuiboTicketSection'
 import { QuiboTicketStage } from './QuiboTicketStage'
@@ -85,11 +85,13 @@ export function QuiboTicketSummary({
   detail,
   steps,
   card,
+  agents,
   ...actions
 }: {
   detail: QuiboDrawerTicket
   steps: QuiboTicketSteps | null
   card: QuiboNotionCard | null
+  agents: QuiboStandingAgents
 } & QuiboPipelineRowActions): React.JSX.Element {
   return (
     <>
@@ -100,7 +102,7 @@ export function QuiboTicketSummary({
       />
       {detail.ticket ? (
         <>
-          <QuiboTicketAgents detail={detail} {...actions} />
+          <QuiboTicketAgents detail={detail} agents={agents} {...actions} />
           <PullRequests detail={detail} onOpenUrl={actions.onOpenUrl} />
         </>
       ) : null}

@@ -4,7 +4,6 @@ import { ExternalLink, Maximize2, Minimize2, SquareArrowOutUpRight, X } from 'lu
 import { NotionIcon } from '@/components/icons/NotionIcon'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { DelayedLoadingStatus } from '@/components/ui/DelayedLoadingStatus'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
@@ -18,7 +17,9 @@ import { pipelinePhaseLabel, type QuiboPipelineRowActions } from './QuiboPipelin
 import { QuiboTicketActions } from './QuiboTicketActions'
 import { QuiboTicketChanges } from './QuiboTicketChanges'
 import { drawerWidthStyle, QuiboTicketDrawerResizeHandle } from './QuiboTicketDrawerResizeHandle'
+import type { QuiboStandingAgents } from './QuiboTicketAgents'
 import type { QuiboNotionCard } from './QuiboTicketDescription'
+import { QuiboMissingTicket } from './QuiboMissingTicket'
 import { QuiboTicketMore } from './QuiboTicketMore'
 import { QuiboTicketCosts, QuiboTicketEvaluationSection } from './QuiboTicketReports'
 import { QuiboTicketSection } from './QuiboTicketSection'
@@ -26,7 +27,8 @@ import { QuiboTicketStatus } from './QuiboTicketStage'
 import { QuiboTicketSummary } from './QuiboTicketSummary'
 import { TimeAgo } from './QuiboHealthTables'
 import { formatComputerName } from './QuiboTopBar'
-import { useQuiboDrawerTicket, type QuiboDrawerTicket } from './use-quibo-drawer-ticket'
+import { isInternalTicket } from './quibo-internal-ticket'
+import { useQuiboDrawerTicket } from './use-quibo-drawer-ticket'
 import { useQuiboTicketSteps } from './use-quibo-ticket-steps'
 import type { QuiboPipelineData } from './use-quibo-pipeline-rows'
 import type { QuiboShellState } from './use-quibo-shell-state'
@@ -39,6 +41,7 @@ type TicketDataProps = Omit<QuiboPipelineData, 'state' | 'activeOrg'> &
   Pick<QuiboPipelineRowActions, 'onOpenWorkspace' | 'onOpenCloudSession'> & {
     state: QuiboShellState
     notionOrganisationId: string | undefined
+    agents: QuiboStandingAgents
   }
 
 // The workspace browser is hidden behind the lists, so a link opened there would not be seen.
@@ -83,37 +86,6 @@ function useNotionCard(
     : null
 }
 
-function MissingTicket({ detail }: { detail: QuiboDrawerTicket }): React.JSX.Element {
-  const t = useTranslate()
-  return (
-    <div className="border-t border-border px-4 py-3 text-xs">
-      {detail.missing === 'loading' ? (
-        <DelayedLoadingStatus
-          label={t('quibo.shell.drawer.loadingTicket', 'Loading the ticket…')}
-        />
-      ) : (
-        <div role="status">
-          <p className="font-medium">
-            {detail.missing === 'unread'
-              ? t('quibo.shell.drawer.unread', 'Could not read tickets from {{computers}}', {
-                  computers: detail.unreadComputers.map(formatComputerName).join(', ')
-                })
-              : t('quibo.shell.drawer.gone', 'This ticket is no longer listed')}
-          </p>
-          <p className="mt-0.5 text-muted-foreground">
-            {detail.missing === 'unread'
-              ? t('quibo.shell.drawer.unreadHint', 'The ticket shows again once they can be read.')
-              : t(
-                  'quibo.shell.drawer.goneHint',
-                  'The engine does not list it any more. It may have been removed or archived.'
-                )}
-          </p>
-        </div>
-      )}
-    </div>
-  )
-}
-
 function IconAction({
   label,
   children,
@@ -141,6 +113,7 @@ function OpenTicket({
   onWidthChange,
   notionOrganisationId,
   state,
+  agents,
   worktreesByRepo,
   ...data
 }: TicketDataProps & {
@@ -179,6 +152,7 @@ function OpenTicket({
   const title = card?.task.title ?? named?.title ?? ''
   const cardUrl = card?.task.url || row?.sourceUrl || null
   const fromNotion = card !== null || isNotionUrl(cardUrl)
+  const internal = named !== null && isInternalTicket(named)
   const gone = !ticket && !card
   const actions: QuiboPipelineRowActions = {
     onOpenUrl: openExternal,
@@ -246,11 +220,17 @@ function OpenTicket({
           }}
           overview={
             gone ? (
-              <MissingTicket detail={detail} />
+              <QuiboMissingTicket detail={detail} />
             ) : (
               <div className="mx-auto max-w-4xl pt-4">
                 {actionBar}
-                <QuiboTicketSummary detail={detail} steps={steps} card={card} {...actions} />
+                <QuiboTicketSummary
+                  detail={detail}
+                  steps={steps}
+                  card={card}
+                  agents={agents}
+                  {...actions}
+                />
                 {more}
               </div>
             )
@@ -288,7 +268,9 @@ function OpenTicket({
               {fromNotion ? <NotionIcon /> : null}
               {fromNotion
                 ? t('quibo.shell.drawer.fromNotion', 'Notion')
-                : t('quibo.shell.drawer.fromEngine', 'Engine')}
+                : internal
+                  ? t('quibo.shell.drawer.fromInternal', 'Internal')
+                  : t('quibo.shell.drawer.fromEngine', 'Engine')}
             </Badge>
             {named ? (
               <span className="font-mono text-xs text-muted-foreground">{named.cardId}</span>
@@ -316,15 +298,17 @@ function OpenTicket({
                   {expanded ? <Minimize2 /> : <Maximize2 />}
                   {expandLabel}
                 </Button>
-                <Button
-                  variant="outline"
-                  size="xs"
-                  aria-label={t('quibo.shell.drawer.openFull', 'Open full view')}
-                  onClick={() => drawer.change({ full: true })}
-                >
-                  <SquareArrowOutUpRight />
-                  {t('quibo.shell.drawer.fullView', 'Full view')}
-                </Button>
+                {internal ? null : (
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    aria-label={t('quibo.shell.drawer.openFull', 'Open full view')}
+                    onClick={() => drawer.change({ full: true })}
+                  >
+                    <SquareArrowOutUpRight />
+                    {t('quibo.shell.drawer.fullView', 'Full view')}
+                  </Button>
+                )}
               </>
             )}
             <IconAction label={t('quibo.shell.drawer.close', 'Close')} onClick={drawer.list.close}>
@@ -336,11 +320,17 @@ function OpenTicket({
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto scrollbar-sleek">
         {gone ? (
-          <MissingTicket detail={detail} />
+          <QuiboMissingTicket detail={detail} />
         ) : (
           <>
             {actionBar}
-            <QuiboTicketSummary detail={detail} steps={steps} card={card} {...actions} />
+            <QuiboTicketSummary
+              detail={detail}
+              steps={steps}
+              card={card}
+              agents={agents}
+              {...actions}
+            />
             {expanded ? (
               <>
                 {more}
