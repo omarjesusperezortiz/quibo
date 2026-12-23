@@ -43,6 +43,39 @@ test('Layout B: control room, launch and resume in the ticket drawer, approve in
       await expect(taskGroup('In progress')).not.toContainText('T-104')
     })
 
+    await test.step('A new ticket reaches the engine, opens in the drawer and shows on the board', async () => {
+      await tasks.getByRole('button', { name: 'New ticket' }).click()
+      const dialog = page.getByTestId('quibo-new-ticket')
+      await dialog.getByLabel('Title').fill('Label the spare parts')
+      await dialog.getByLabel('Project').click()
+      await page.getByRole('option', { name: 'acme-web' }).click()
+      await dialog.getByRole('button', { name: 'Add ticket' }).click()
+      await expect(dialog).toBeHidden()
+      await expect(drawer.getByRole('heading', { level: 2 })).toHaveText('Label the spare parts')
+      await page.keyboard.press('Escape')
+      await expect(
+        taskGroup('Not started').getByRole('button', { name: 'Label the spare parts' })
+      ).toBeFocused()
+      await tasks.getByRole('radio', { name: 'Board' }).click()
+      await expect(tasks.getByTestId('quibo-tasks-board')).toContainText('Label the spare parts')
+      await tasks.getByRole('radio', { name: 'List' }).click()
+      await expect(taskGroup('Needs owner')).toContainText('Needs you')
+    })
+
+    await test.step('The arrows move through the rows and Enter opens one', async () => {
+      const rows = taskGroup('Not started').locator('button[aria-selected]')
+      await expect(rows).toHaveCount(2)
+      await rows.first().focus()
+      await page.keyboard.press('ArrowDown')
+      await expect(rows.nth(1)).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(drawer.getByRole('heading', { level: 2 })).toHaveText(
+        'Document the release checklist'
+      )
+      await page.keyboard.press('Escape')
+      await expect(rows.nth(1)).toBeFocused()
+    })
+
     await test.step('Launch in Tasks starts an open ticket', async () => {
       await tasks.getByText('Document the release checklist').click()
       await expect(drawer).toContainText('T-105')
