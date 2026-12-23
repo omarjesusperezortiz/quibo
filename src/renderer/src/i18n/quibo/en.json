@@ -4364,7 +4364,6 @@
         "openTasks": "{{count}} open",
         "recentAutomations": "Recent automations",
         "configure": "Configure →",
-        "noAutomations": "No scheduled automations on this computer yet.",
         "title": "Control room",
         "selectOrganisation": "Select an organisation",
         "openQueue": "Open queue →",
@@ -4373,7 +4372,17 @@
         "activeSessions": "{{count}} active",
         "allSessions": "All sessions →",
         "noAgents": "No agents running right now. Launch a task or open Agents to start a session.",
-        "openTerminal": "Open terminal"
+        "openTerminal": "Open terminal",
+        "automationsUnread": "Could not read the automations of {{computers}}.",
+        "automationsUnplaced_one": "{{count}} more is not tied to one organisation.",
+        "automationsUnplaced_other": "{{count}} more are not tied to one organisation.",
+        "automationsLoading": "Reading automations…",
+        "noAutomationsOrg": "No scheduled automations for {{organisation}}.",
+        "noAutomationsAny": "No scheduled automations yet.",
+        "attentionLoading": "Reading what is waiting for you…",
+        "attentionUnread": "Could not read what is waiting for you.",
+        "agentsUnread": "Could not read the agents.",
+        "agentsLoading": "Reading agents…"
       },
       "computers": {
         "local": "Local",
@@ -4384,7 +4393,9 @@
         "thisComputer": "This computer",
         "reconnecting": "Reconnecting…",
         "offline": "Offline",
-        "reconnectingVia": "reconnecting via {{transport}}…"
+        "reconnectingVia": "reconnecting via {{transport}}…",
+        "connected": "Connected",
+        "connecting": "Connecting…"
       },
       "health": {
         "title": "Machine health · {{machine}}",
@@ -4400,9 +4411,9 @@
         "topCpu": "Top CPU",
         "claudeFiveHour": "Claude 5h limit",
         "claudeWeekly": "Claude weekly limit",
-        "workerSlots": "Workers: {{active}} / {{max}} slots",
         "unavailable": "Unavailable",
-        "workersPending": "Workers: <pending></pending>"
+        "workersPending": "Workers: <pending></pending>",
+        "workerSlotsAll": "Workers: {{active}} / {{max}} slots, all organisations"
       },
       "engine": {
         "online": "Engine online",
@@ -4512,7 +4523,9 @@
         "apps": "Apps",
         "accounts": "Accounts",
         "more": "More",
-        "label": "Sections"
+        "label": "Sections",
+        "countUnread": "Could not be read",
+        "countPartial": "Some could not be read, so there may be more"
       },
       "age": {
         "justNow": "just now",
@@ -4591,7 +4604,10 @@
         "add": "Add organisation",
         "connectComputer": "Connect another computer…",
         "continueSetup": "Continue setup…",
-        "addOrganisation": "Add an organisation…"
+        "addOrganisation": "Add an organisation…",
+        "needsUnread": "what needs you could not be read",
+        "needsYou_one": "{{count}} needs you",
+        "needsYou_other": "{{count}} need you"
       },
       "session": {
         "agent": "Agent",
@@ -4615,7 +4631,11 @@
         "agentsUnread": "Some agents could not be read",
         "agentsLoading": "Reading agents…",
         "newAgent": "New agent",
-        "appsUnread": "Some apps could not be read"
+        "appsUnread": "Some apps could not be read",
+        "notSynced": "Not synced",
+        "hostsChecking": "Checking machines…",
+        "hosts": "{{online}}/{{total}} machines online",
+        "hostsPartial": "{{online}}/? machines online"
       },
       "apps": {
         "unread": "Apps may be missing or out of date. Could not read the list from: {{computers}}.",
@@ -4673,12 +4693,26 @@
           "delivery": "New terminals and agents in this app's workspaces receive these secrets. Ones that are already open keep what they started with.",
           "fileUnread": "Could not read orca.yaml of this repository. Secrets it declares may be missing here."
         },
-        "addToSee": "Add its repository to see its pull requests and secrets."
+        "addToSee": "Add its repository to see its pull requests and secrets.",
+        "github": {
+          "noDescription": "No description on GitHub",
+          "loading": "Reading GitHub…",
+          "notGitHub": "Not on GitHub, or its address is not known",
+          "notFound": "GitHub does not show this repository to the signed-in account",
+          "unread": "Could not read GitHub",
+          "openPrs_one": "{{count}} open PR",
+          "openPrs_other": "{{count}} open PRs",
+          "review": "{{value}} in review",
+          "notInstalled": "The GitHub command line tool (gh) is not installed on the computer that has these apps, so descriptions and pull requests cannot be read.",
+          "signedOut": "GitHub is signed out on the computer that has these apps. Run gh auth login there, then refresh.",
+          "needsUpdate": "The computer that has these apps cannot read GitHub for this list yet. Update Quibo there.",
+          "unavailable": "Could not read some apps from GitHub. It may be out of reach or limiting requests.",
+          "refresh": "Refresh"
+        }
       },
       "statusBar": {
         "openAccounts": "Open AI Provider Accounts",
         "claudeFiveHour": "<strong>{{fiveHour}}%</strong> 5h",
-        "claudeFiveHourAndWeek": "<strong>{{fiveHour}}%</strong> 5h · {{week}}% 7d",
         "refreshEngine": "Refresh engine status",
         "openTasks": "Open Tasks board",
         "notionSynced": "Notion synced",
@@ -4686,7 +4720,10 @@
         "notionOff": "Notion off",
         "openAgents": "Open Agents terminal",
         "agents_one": "{{count}} agent",
-        "agents_other": "{{count}} agents"
+        "agents_other": "{{count}} agents",
+        "claudeWeek": "{{week}}% 7d",
+        "claudeOld": "Claude limits {{read}}",
+        "agentsUnknown": "Agents unknown"
       },
       "tasks": {
         "previewError": "Could not load this ticket preview right now. Try refreshing.",
@@ -4733,6 +4770,7 @@
         "newBody": "Description (optional)",
         "newCancel": "Cancel",
         "newSubmit": "Add ticket",
+        "newThrough": "It goes through {{computer}}.",
         "newKind": "Kind",
         "kindNormal": "Normal",
         "internal": "Internal",
@@ -5078,14 +5116,16 @@
         "setupTitle": "Notion for {{organisation}}",
         "setupDescription": "Other organisations keep their own connection. The token is stored encrypted on the computer that runs this organisation.",
         "done": "Done",
-        "open": "Notion"
+        "open": "Notion",
+        "setupDescriptionOn": "Other organisations keep their own connection. The token is stored encrypted on {{computer}}."
       },
       "orgMenu": {
         "settings": "Org settings",
         "integrations": "Integrations",
         "remoteHosts": "Remote hosts",
         "budgets": "Budgets",
-        "organisations": "Organisations"
+        "organisations": "Organisations",
+        "invite": "Invite people…"
       },
       "personalMenu": {
         "online": "You (online)",
@@ -5118,11 +5158,12 @@
         "pressure": "RAM pressure: pause agents or free some memory",
         "unread": "Could not read its resources",
         "offline": "Offline, so its resources are unknown",
-        "title": "Computers and resources",
         "remoteHosts": "Remote hosts settings…",
-        "open": "Show computers and resources",
         "compact": "CPU {{cpu}}% · RAM {{free}}% free",
-        "compactPending": "CPU and RAM <pending></pending>"
+        "compactPending": "CPU and RAM <pending></pending>",
+        "thisComputer": "This computer",
+        "heading": "Resources",
+        "show": "Show the resources of each computer"
       },
       "heldTicket": "Waiting for Launch",
       "autoStart": {
@@ -5174,7 +5215,7 @@
         "windowTitle": "Settings",
         "close": "Close settings",
         "secrets": "Secrets",
-        "secretsIntro": "Each app keeps its own secrets. Open an app to see or change them. Quibo has no secrets that apply to the whole organisation.",
+        "secretsIntro": "Shared by the apps of this organisation. New terminals and agents of an app receive them, unless the app has its own Development value.",
         "noApps": "This organisation has no apps yet.",
         "directoryUnread": "Could not read this from the engine.",
         "membersNotShared": "The engine did not share its members. It may be too old, or your role may not see them.",
@@ -5185,7 +5226,8 @@
         "secretsKeywords": "apps environment variables",
         "integrationsKeywords": "Notion token",
         "remoteHostsKeywords": "computers CPU RAM",
-        "budgetsKeywords": "costs usage"
+        "budgetsKeywords": "costs usage",
+        "hostsUnread": "The computers that the engine knows could not be read, so some may be missing."
       },
       "onboarding": {
         "claudeUnreadable": "Could not read the accounts of {{computer}}.",
@@ -5302,9 +5344,11 @@
         "workspace": "Workspace",
         "noWorkspace": "No workspace open here",
         "agentsUnread": "Its engine did not say which agent holds it.",
-        "noAgent": "No known agent",
+        "lastAgent": "No agent now. The last one started",
         "pullRequest": "Pull request",
-        "noPullRequest": "No known pull request",
+        "pullRequests": "Pull requests",
+        "stepUnknown": "Its workflow has these steps: {{steps}}. The engine does not say which one it is at.",
+        "stepsUnread": "Could not read the steps of its workflow, so this shows its phase.",
         "description": "Description",
         "loadingCard": "Loading the Notion page…",
         "truncated": "This page is long. Open it in {{place}} to read the rest.",
@@ -5318,7 +5362,7 @@
         "cloudStarted": "Cloud session recorded",
         "asked": "Asked for approval: {{summary}}",
         "merged": "Pull request merged",
-        "activity": "Activity",
+        "activity": "Full activity",
         "runs": "Runs",
         "noRuns": "No open workspace or known cloud session",
         "resize": "Resize ticket drawer",
@@ -5334,10 +5378,13 @@
         "label": "Ticket",
         "fromNotion": "Notion",
         "fromEngine": "Engine",
+        "fromInternal": "Internal",
+        "assigned": "Assigned",
+        "fullView": "Full view",
         "openFull": "Open full view",
         "close": "Close",
-        "expandHint": "Expand for links, activity, runs, costs and changes",
-        "expandLinks": "Expand for links",
+        "expandHint": "Expand for links, full activity, runs & costs",
+        "expandLinks": "Expand for the description and links",
         "cannotDecide": "This computer’s engine token may not decide this approval.",
         "approvalUnknown": "Its approval could not be read.",
         "loading": "Loading…",
@@ -5345,6 +5392,95 @@
         "noCosts": "The engine recorded no agent session for this ticket.",
         "evaluation": "Evaluation",
         "noOutcome": "The engine has no result for this ticket yet."
+      },
+      "limits": {
+        "read": "read {{age}}",
+        "readUnknown": "read at an unknown time",
+        "passed": "Unknown: it has reset, last {{read}}",
+        "unknown": "Claude limits of this computer: unknown",
+        "account": "Limits of the Claude account in use on this computer, for every organisation."
+      },
+      "switcher": {
+        "title": "Switch computer"
+      },
+      "computerAgents": {
+        "running_one": "{{org}}: {{count}} agent running",
+        "running_other": "{{org}}: {{count}} agents running",
+        "none": "Does not have {{org}}",
+        "notListed": "{{org}}: its engine does not list this computer",
+        "unknown": "{{org}}: agents unknown"
+      },
+      "secrets": {
+        "add": "Add secret",
+        "addOrganisation": "Add org secret",
+        "appsDescription": "Each app also keeps its own, for Development, Staging and Production.",
+        "appsTitle": "App secrets",
+        "appsUnread": "Agents of this app do not get these yet: Quibo has to read the apps of every organisation on this computer first.",
+        "badName": "This name cannot be used. Start with a letter or _, and avoid names the system uses, such as PATH.",
+        "cancel": "Cancel",
+        "cannotSeal": "The operating system of {{computer}} cannot seal secrets now, so Quibo does not save any there. Unlock its password store (Keychain, or the keyring on Linux). A server without a desktop session has none.",
+        "delete": "Delete",
+        "deleteDescription": "Its value is removed and cannot be brought back.",
+        "deleteTitle": "Delete {{name}}?",
+        "deliveryIncomplete": "Some apps do not have the latest organisation secrets yet. Quibo must first read the apps of every organisation on that computer, and tries again while it is open there.",
+        "development": "Development",
+        "environment": "Environment",
+        "hidden": "Hidden value",
+        "hide": "Hide",
+        "inherited": "Inherited from org secrets ({{total}})",
+        "keptDescription": "Saved on {{computer}} only, sealed by its operating system. Terminals and agents never receive these.",
+        "name": "Name",
+        "namePlaceholder": "SECRET_NAME",
+        "needsUpdate": "Quibo on {{computer}} needs a newer version for these secrets.",
+        "noAnswer": "No answer from {{computer}}. A change may not have been saved.",
+        "noApp": "This app is not added to Quibo on {{computer}} any more.",
+        "noOrganisation": "This organisation is not set up on {{computer}}, so its secrets cannot be kept there.",
+        "none": "No secrets here yet.",
+        "notMatched": "Agents of this app do not get these: its repository could not be matched to the organisation’s app by Git remote or folder.",
+        "organisationTitle": "Organisation secrets · {{organisation}}",
+        "overrides": "overrides org",
+        "production": "Production",
+        "replace": "Replace",
+        "reveal": "Reveal",
+        "revealFailed": "The operating system did not open this secret. Unlock its password store and try again, or replace the value.",
+        "revealThere": "To see a value, open Quibo on {{computer}}. Values are not sent to other computers.",
+        "save": "Save",
+        "savedOn": "Saved on {{computer}} only, sealed by its operating system.",
+        "saving": "Saving…",
+        "severalOrganisations": "Agents of this app do not get these: its repository is in more than one organisation on this computer.",
+        "staging": "Staging",
+        "taken": "There is already a secret with this name.",
+        "unreadable": "The saved secrets on {{computer}} could not be read or written. Nothing was changed.",
+        "value": "Value"
+      },
+      "invite": {
+        "needsUpdate": "The computer that runs this organisation cannot invite people yet. Update Quibo there.",
+        "codeUnconfirmed": "{{name}} was added, but the engine did not send the sign-in code. Try again to replace it.",
+        "codeRefused": "{{name}} was added, but has no sign-in code: {{reason}}",
+        "unconfirmed": "The engine did not confirm it, but it may have added {{name}}. Look in Members & roles before you try again.",
+        "refused": "Not added: {{reason}}",
+        "readyTitle": "{{name}} was added",
+        "readyDescription": "Send them this line privately. It is shown only now, works once and expires in {{hours}} hours.",
+        "readyHost": "Quibo does not know the address of your central database. Replace HOST, the port and DATABASE before you send it.",
+        "readyUse": "They set it for the Quibo Engine on their computer. Its first start signs them in and replaces the code.",
+        "copyFailed": "Could not copy it. Select the line and copy it.",
+        "copied": "Copied",
+        "copy": "Copy line",
+        "done": "Done",
+        "title": "Invite people",
+        "description": "Adds a person to {{organisation}} and makes a sign-in code for its central database. Quibo sends nothing; you give them the code.",
+        "name": "Name",
+        "role": "Role",
+        "close": "Close",
+        "cancel": "Cancel",
+        "retryCode": "Make the code again",
+        "submit": "Add and make code"
+      },
+      "roles": {
+        "owner": "Owner",
+        "admin": "Admin",
+        "member": "Member",
+        "viewer": "Viewer"
       }
     },
     "ticket": {

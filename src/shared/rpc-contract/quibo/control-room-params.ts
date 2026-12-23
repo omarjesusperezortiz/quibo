@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { QUIBO_KEPT_ENVIRONMENTS } from '../../quibo/organisation-secrets'
+import { QUIBO_INVITE_ROLES } from '../../quibo/invite-member'
 import { STANDING_ROLES } from '../../quibo/standing-roles'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 
@@ -35,6 +37,28 @@ export const QuiboCreateTicketParams = lazyZodSchema(() =>
   })
 )
 
+export const QuiboInviteMemberParams = lazyZodSchema(() =>
+  z.object({
+    orgName: z.string().min(1),
+    name: z.string().trim().min(1).max(200),
+    role: z.enum(QUIBO_INVITE_ROLES),
+    /** Of a member already added: replaces their code instead of adding them. */
+    memberId: z.string().min(1).optional()
+  })
+)
+
+export const QuiboGetGithubRepositoryFactsParams = lazyZodSchema(() =>
+  z.object({
+    /** `owner/name` on github.com. */
+    repository: z
+      .string()
+      .max(200)
+      .regex(/^[\w.-]+\/[\w.-]+$/),
+    /** The GitHub CLI login that the repository is set to use. */
+    ghAccount: z.object({ host: z.literal('github.com'), user: z.string().min(1) }).optional()
+  })
+)
+
 /** For `quibo.getUsage` and `quibo.getEvals`. */
 export const QuiboGetUsageParams = lazyZodSchema(() =>
   z.object({
@@ -63,6 +87,14 @@ export const QuiboGetOrgDirectoryParams = lazyZodSchema(() =>
   })
 )
 
+export const QuiboGetTicketStepsParams = lazyZodSchema(() =>
+  z.object({
+    orgName: z.string().min(1),
+    ticketId: z.string().min(1),
+    workflowName: z.string().min(1)
+  })
+)
+
 export const QuiboGetAutoStartParams = lazyZodSchema(() =>
   z.object({
     orgName: z.string().min(1)
@@ -76,11 +108,40 @@ export const QuiboSetAutoStartParams = lazyZodSchema(() =>
   })
 )
 
+/** Without `app`, the organisation's own secret. Development secrets are Orca's `project.*` ones. */
+export const QuiboDeleteSecretParams = lazyZodSchema(() =>
+  z.object({
+    orgName: z.string().min(1),
+    app: z
+      .object({ projectId: z.string().min(1), environment: z.enum(QUIBO_KEPT_ENVIRONMENTS) })
+      .optional(),
+    name: z.string().trim().min(1).max(200)
+  })
+)
+
+export const QuiboListSecretsParams = lazyZodSchema(() =>
+  z.object({ orgName: z.string().min(1), projectId: z.string().min(1).optional() })
+)
+
+export const QuiboSetSecretParams = lazyZodSchema(() =>
+  QuiboDeleteSecretParams.extend({
+    // An environment variable cannot hold a NUL.
+    value: z
+      .string()
+      .min(1)
+      .max(32_000)
+      .refine((value) => !value.includes('\0'), 'Invalid secret value')
+  })
+)
+
 export type QuiboGetOrgSnapshotArgs = z.infer<typeof QuiboGetOrgSnapshotParams>
 export type QuiboDecideApprovalArgs = z.infer<typeof QuiboDecideApprovalParams>
 export type QuiboCreateTicketArgs = z.infer<typeof QuiboCreateTicketParams>
+export type QuiboInviteMemberArgs = z.infer<typeof QuiboInviteMemberParams>
+export type QuiboGetGithubRepositoryFactsArgs = z.infer<typeof QuiboGetGithubRepositoryFactsParams>
 export type QuiboLaunchTicketArgs = z.infer<typeof QuiboLaunchTicketParams>
 export type QuiboStartEvaluationArgs = z.infer<typeof QuiboStartEvaluationParams>
+export type QuiboGetTicketStepsArgs = z.infer<typeof QuiboGetTicketStepsParams>
 export type QuiboGetUsageArgs = z.infer<typeof QuiboGetUsageParams>
 
 const ticketRef = () => ({ orgName: z.string().min(1), ticketId: z.string().min(1) })

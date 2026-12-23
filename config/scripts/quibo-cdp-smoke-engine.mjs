@@ -70,6 +70,17 @@ export function buildSmokeEngineData(now = Date.now()) {
       { id: 'm2', name: 'build-box-2', runAgents: true, lastSeenAt: ago(0) },
       { id: 'm3', name: 'old-laptop', runAgents: false, lastSeenAt: ago(600) }
     ],
+    'workflows.list': [
+      {
+        name: 'build',
+        steps: [
+          { name: 'Spec', kind: 'agent', needsApproval: false },
+          { name: 'Build', kind: 'agent', needsApproval: false },
+          { name: 'Test', kind: 'agent', needsApproval: false },
+          { name: 'Merge', kind: 'person', needsApproval: true }
+        ]
+      }
+    ],
     'members.projects': [
       { id: 'p1', name: 'acme-web' },
       { id: 'p2', name: 'acme-api' }
@@ -77,9 +88,6 @@ export function buildSmokeEngineData(now = Date.now()) {
     'members.list': [
       { id: 'u1', name: 'Ada Sample', role: 'owner' },
       { id: 'u2', name: 'build-box-1', role: 'worker' }
-    ],
-    'workflows.list': [
-      { name: 'build', steps: [{ name: 'implement' }, { name: 'ship', kind: 'person' }] }
     ]
   }
 }
@@ -104,6 +112,7 @@ function addTicket(state, { title, body = '' }, more = {}) {
 }
 
 const ACTIONS = {
+  'tickets.history': (state, [ticketId]) => stepHistory(state, ticketId),
   'autoStart.get': (state) => ({ enabled: state.autoStart }),
   'autoStart.set': (state, [enabled]) => {
     state.autoStart = enabled
@@ -115,6 +124,15 @@ const ACTIONS = {
   'dispatcher.launch': (state, [ticketId]) => {
     state.tickets.set(ticketId, { status: 'running', reason: null, awaitingLaunch: false })
   },
+  'members.add': (state, [name, role]) => {
+    const member = { id: `m${state.members.length + 10}`, kind: 'human', name, role }
+    state.members.push(member)
+    return member
+  },
+  'members.createLogin': (_state, [memberId]) => ({
+    login: `quibo_smoke_${memberId}`,
+    password: 'smoke-code'
+  }),
   // The real engine reopens an approved ticket that no live run holds.
   'approvals.decide': (state, [approvalId, decision]) => {
     const approval = buildSmokeEngineData()['approvals.list'].find((a) => a.id === approvalId)
@@ -136,13 +154,33 @@ function readSmokeEngineData(state) {
   const patch = (records, changes) => records.map((r) => ({ ...r, ...changes.get(r.id) }))
   return {
     ...data,
+    'members.list': [...data['members.list'], ...state.members],
     'tickets.list': patch([...data['tickets.list'], ...state.created], state.tickets),
     'approvals.list': patch(data['approvals.list'], state.approvals)
   }
 }
 
+// The step each ticket reached; one launched here starts at the first.
+const REACHED = { t101: 'Build', t102: 'Test', t103: 'Merge', t104: 'Build', t106: null }
+
+function stepHistory(state, ticketId) {
+  if (!(ticketId in REACHED) && state.tickets.get(ticketId)?.status !== 'running') {
+    return []
+  }
+  const step = ticketId in REACHED ? REACHED[ticketId] : 'Spec'
+  const text = step ? `Reached step ${step}` : 'Every step is finished'
+  const createdAt = new Date(Date.now() - 5 * 60_000).toISOString()
+  return [{ type: 'step.reached', data: { text, step }, createdAt }]
+}
+
 export function startSmokeEngine(port) {
-  const state = { tickets: new Map(), approvals: new Map(), created: [], autoStart: false }
+  const state = {
+    tickets: new Map(),
+    approvals: new Map(),
+    created: [],
+    members: [],
+    autoStart: false
+  }
   const server = createServer((req, res) => {
     const send = (status, body) => {
       res.writeHead(status, { 'Content-Type': 'application/json' })

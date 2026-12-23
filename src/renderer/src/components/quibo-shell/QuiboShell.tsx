@@ -20,9 +20,8 @@ import { reposOnComputer } from './quibo-org-apps'
 import { resolveLiveAgentCount } from './quibo-live-agent-count'
 import { QuiboSettingsWindow } from './QuiboSettingsWindow'
 import { QuiboShellContent } from './QuiboShellContent'
+import { QuiboShellSidebar } from './QuiboShellSidebar'
 import { QuiboSignOutDialog } from './QuiboSignOutDialog'
-import { QuiboSidebar } from './QuiboSidebar'
-import { QuiboSidebarLists } from './QuiboSidebarLists'
 import { QuiboStatusBar } from './QuiboStatusBar'
 import { QuiboTicketDrawerHost } from './QuiboTicketDrawer'
 import { waitingTicketSlugs } from './quibo-waiting-agents'
@@ -30,14 +29,15 @@ import { useNotionSprintCounts } from './use-notion-sprint-counts'
 import { QUIBO_SHELL_THEME_VARS, type QuiboComputerOption } from './quibo-shell-types'
 import { formatComputerName, QuiboTopBar } from './QuiboTopBar'
 import { useQuiboAddOrganisation } from './use-quibo-add-organisation'
-import { useQuiboAgentScope } from './use-quibo-agent-scope'
 import { useQuiboAttention } from './use-quibo-attention'
 import { useQuiboCloudSessions } from './use-quibo-cloud-sessions'
 import { useQuiboComputerSessions } from './use-quibo-computer-sessions'
 import { useQuiboHomeSessions } from './use-quibo-home-sessions'
 import { useQuiboOpenApp } from './use-quibo-open-app'
 import { useQuiboOrgApps } from './use-quibo-org-apps'
+import { useQuiboOrgBadges } from './use-quibo-org-badges'
 import { useQuiboOrgNotion } from './use-quibo-org-notion'
+import { useQuiboOrgWork } from './use-quibo-org-work'
 import { useQuiboSettingsWindow } from './use-quibo-settings-window'
 import { useQuiboShellCommands } from './use-quibo-shell-commands'
 import { useQuiboShellState } from './use-quibo-shell-state'
@@ -142,27 +142,26 @@ export function QuiboShell({
   const notionConnected = orgNotion.organisationId
     ? Boolean(orgNotion.status?.connected)
     : Boolean(state.snapshot?.notionConnected)
-  const { counts: sprintCounts, cardTitles } = useNotionSprintCounts(
+  const {
+    counts: sprintCounts,
+    cardTitles,
+    tasksCount
+  } = useNotionSprintCounts(
     state.target,
     orgNotion,
     state.lastSyncedAt,
-    state.workItems.tickets
+    state.workItems.tickets,
+    state.snapshot
   )
 
-  const { sessionTabs, cloudSessions: placedCloudSessions } = useQuiboAgentScope(
-    state,
-    unplacedTabs,
-    cloudSessions,
-    cardTitles
-  )
+  const { sessionTabs, ownTabs, automations, computerAgents, otherOrgs, ...placed } =
+    useQuiboOrgWork(state, repos ?? NO_REPOS, unplacedTabs, cloudSessions, cardTitles)
   const standingAgents = useQuiboStandingSessions(
     state.activeOrg?.name ?? null,
     sessionTabs,
     handleSelectSession
   )
   const openApp = useQuiboOpenApp(state, drawer.list.close)
-  const ownTabs = useMemo(() => sessionTabs.filter(({ owner }) => owner === 'org'), [sessionTabs])
-  const waitingSessionsCount = ownTabs.filter((tab) => tab.waiting).length
   const runningSessionsCount = ownTabs.filter((tab) => tab.live && !tab.waiting).length
 
   const runningSessionsForHome = useQuiboHomeSessions(state, ownTabs, handleSelectSession)
@@ -194,13 +193,14 @@ export function QuiboShell({
   )
   const waitingAgentsCount = resolveLiveAgentCount(
     state.activeOrg?.waitingAgentsCount ?? 0,
-    waitingSessionsCount
+    ownTabs.filter((tab) => tab.waiting).length
   )
 
   const { attention, factoryRequest, needsYouRequest, openFactory, openItem } = useQuiboAttention(
     state,
     drawer
   )
+  const orgBadges = useQuiboOrgBadges(state, attention, otherOrgs)
 
   return (
     <div
@@ -230,6 +230,7 @@ export function QuiboShell({
       >
         <QuiboOrgRail
           orgs={state.orgs}
+          badges={orgBadges}
           loading={state.orgsLoading && !state.orgsError}
           activeOrgName={state.activeOrg?.name ?? null}
           onSelectOrg={state.selectOrg}
@@ -242,40 +243,20 @@ export function QuiboShell({
         />
 
         {!sidebarCollapsed ? (
-          <QuiboSidebar
-            activeOrg={state.activeOrg}
-            header={{
-              orgs: state.orgs,
-              notionConnected,
-              appCount: orgApps.apps.length,
-              onSelectOrg: state.selectOrg,
-              onOpenSettings: openSettings,
-              onOpenOrgPage: openOrgPage,
-              onOpenApps: () => setSection('apps')
-            }}
-            section={state.section}
-            onSelectSection={(section) => {
-              showList()
-              setSection(section)
-            }}
-            onOpenAccounts={() => openSettings('accounts')}
-            health={state.health}
-            healthChecking={state.healthChecking}
-            lastSyncedAt={state.lastSyncedAt}
+          <QuiboShellSidebar
+            state={state}
+            settings={settingsWindow}
+            notionConnected={notionConnected}
+            tasksCount={tasksCount}
             runningSessionsCount={runningSessionsCount}
             waitingAgentsCount={waitingAgentsCount}
-            openTasksCount={state.activeOrg?.openTasksCount ?? 0}
-          >
-            <QuiboSidebarLists
-              state={state}
-              agents={standingAgents}
-              sessionsReadings={sessionsReadings}
-              sessionVisible={sessionVisible}
-              view={{ showSession, showList }}
-              apps={orgApps}
-              openApp={openApp}
-            />
-          </QuiboSidebar>
+            agents={standingAgents}
+            sessionsReadings={sessionsReadings}
+            sessionVisible={sessionVisible}
+            view={{ showSession, showList }}
+            apps={orgApps}
+            openApp={openApp}
+          />
         ) : null}
 
         <main
@@ -287,6 +268,7 @@ export function QuiboShell({
             drawer={drawer}
             state={state}
             notionOrganisationId={orgNotion.organisationId}
+            agents={standingAgents}
             repos={hostRepos}
             worktreesByRepo={worktreesByRepo ?? NO_WORKTREES}
             cloudSessions={cloudSessions}
@@ -306,6 +288,8 @@ export function QuiboShell({
               runningSessions={runningSessionsForHome}
               liveAgentCount={runningAgentsCount}
               waitingAgentCount={waitingAgentsCount}
+              automations={automations}
+              computerAgents={computerAgents}
               factorySlot={
                 <QuiboFactoryView
                   key={factoryRequest.id}
@@ -330,6 +314,7 @@ export function QuiboShell({
                   subtitle={[state.activeOrg?.name, formatComputerName(state.activeComputer.label)]
                     .filter(Boolean)
                     .join(' · ')}
+                  orgName={state.activeOrg?.name ?? null}
                   computer={state.activeComputer}
                   tickets={state.workItems.tickets}
                   drawer={drawer.list}
@@ -358,7 +343,7 @@ export function QuiboShell({
               sessionsReadings={sessionsReadings}
               onRetrySessions={retrySessions}
               cloudSessions={cloudSessions}
-              placedCloudSessions={placedCloudSessions}
+              placedCloudSessions={placed.cloudSessions}
               cardTitles={cardTitles}
               runningAgentsCount={runningAgentsCount}
               waitingAgentsCount={waitingAgentsCount}
@@ -384,6 +369,8 @@ export function QuiboShell({
         computers={state.computers}
         activeComputer={state.activeComputer}
         fleet={state.fleet}
+        orgName={state.activeOrg?.name ?? null}
+        agents={computerAgents}
         onSelectComputer={state.selectComputer}
         onOpenRemoteHosts={() => openSettings('servers')}
         health={state.health}
@@ -392,7 +379,10 @@ export function QuiboShell({
         }
         healthChecking={state.healthChecking}
         claudeLimits={state.claudeLimits}
-        runningAgentsCount={runningAgentsCount}
+        claudeComputerName={state.targetComputerName}
+        runningAgentsCount={
+          runningAgentsCount === 0 && state.activeOrg?.online === false ? null : runningAgentsCount
+        }
         waitingAgentsCount={waitingAgentsCount}
         onNavigate={state.setSection}
         onOpenAccounts={() => openSettings('accounts')}
