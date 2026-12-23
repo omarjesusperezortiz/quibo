@@ -76,7 +76,7 @@ export function QuiboOnboardingWizard({
   const [pairing, setPairing] = useState(false)
   // Answers older than this can still miss an organisation that was just saved.
   const [askedAt, setAskedAt] = useState(() => Date.now())
-  const titleRef = useRef<HTMLHeadingElement | null>(null)
+  const headingRef = useRef<HTMLDivElement | null>(null)
   const { activeComputer, activeOrg, computers, orgs, target, selectComputer, selectOrg } = state
 
   const onItsComputer = org !== null && activeComputer.id === org.computerId
@@ -101,8 +101,8 @@ export function QuiboOnboardingWizard({
     }
   }, [org, computerGone, activeComputer.id, activeOrg?.name, summary, selectComputer, selectOrg])
 
-  // The pressed button is gone on the next step, so the title takes the focus.
-  useEffect(() => titleRef.current?.focus(), [step])
+  // The pressed button is gone on the next step, so the heading takes the focus.
+  useEffect(() => headingRef.current?.focus(), [step])
 
   const setTourBlocker = appStoreActions.setContextualToursBlockingSurfaceVisible
   useEffect(() => {
@@ -208,7 +208,7 @@ export function QuiboOnboardingWizard({
         }}
         onOpenAutoFocus={(event) => {
           event.preventDefault()
-          titleRef.current?.focus()
+          headingRef.current?.focus()
         }}
         onCloseAutoFocus={restoreFocus}
       >
@@ -217,10 +217,8 @@ export function QuiboOnboardingWizard({
           key={step}
           className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-5 scrollbar-sleek"
         >
-          <div>
-            <DialogTitle ref={titleRef} tabIndex={-1} className="text-lg outline-none">
-              {text.title}
-            </DialogTitle>
+          <div ref={headingRef} tabIndex={-1} className="outline-none">
+            <DialogTitle>{text.title}</DialogTitle>
             <DialogDescription className="mt-1">{text.description}</DialogDescription>
           </div>
           {org && step !== 'done' ? (

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../../shared/schema/lazy-zod-schema'
 
@@ -52,16 +52,16 @@ export type QuiboOnboardingMemory = Saved & {
 /** Where the setup was left on this device. */
 export function useQuiboOnboardingMemory(): QuiboOnboardingMemory {
   const [saved, setSaved] = useState(read)
+  const latest = useRef(saved)
   const update = useCallback((change: (previous: Saved) => Saved): void => {
-    setSaved((previous) => {
-      const next = change(previous)
-      try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-      } catch {
-        /* remembered until the next start */
-      }
-      return next
-    })
+    const next = change(latest.current)
+    latest.current = next
+    setSaved(next)
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+    } catch {
+      /* remembered until the next start */
+    }
   }, [])
   return {
     ...saved,
