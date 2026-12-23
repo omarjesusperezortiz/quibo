@@ -89,6 +89,7 @@ export function QuiboAgentSession({
               <button
                 key={tab.id}
                 type="button"
+                data-agent-live={tab.live || undefined}
                 data-agent-waiting={tab.waiting || undefined}
                 onClick={() => onSelectSession(tab.id)}
                 className={`inline-flex max-w-[240px] shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1 text-[12px] transition-colors ${

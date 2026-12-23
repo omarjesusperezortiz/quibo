@@ -293,6 +293,12 @@ export const lists = view()
 export const ticketsExpanded = view({}, { interact: expandTickets })
 export const narrow = view({}, { width: 560, interact: expandTickets })
 export const openSession = view({ sessionOpen: true }, { width: 1280 })
+export const sessionsUnread = view({
+  sessionsReadings: [
+    { state: 'offline', computers: ['Old laptop'] },
+    { state: 'loading', computers: ['Builder'] }
+  ]
+})
 export const nothingYet = view(
   { activeComputer: fleet[0].computer, activeOrg: null, sessionTabs: [], fleet: fleet.slice(0, 1) },
   { bots: [] }

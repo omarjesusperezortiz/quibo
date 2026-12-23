@@ -35,9 +35,9 @@ function readAgentCounts(agentsView) {
     orgId: tile?.dataset.testid.replace('quibo-org-tile-', '') ?? null,
     openSessions: [
       ...document.querySelectorAll(
-        `${agentsView} button:not([data-agent-waiting]) > span:first-child`
+        `${agentsView} button[data-agent-live]:not([data-agent-waiting])`
       )
-    ].filter((node) => node.textContent === '✳').length,
+    ].length,
     shown: {
       'Home workers': firstNumber(document.querySelector('[data-testid="machine-health-workers"]')),
       'sidebar workers': firstNumber(
@@ -112,10 +112,10 @@ function luminance([red, green, blue]) {
 
 // The tabs are in the page while the lists show, so no ticket has to be unfolded.
 function openSession({ agentsView, index }) {
-  const marks = [...document.querySelectorAll(`${agentsView} button > span:first-child`)].filter(
-    (node) => node.textContent === '✳'
+  const tabs = document.querySelectorAll(
+    `${agentsView} button[data-agent-live]:not([data-agent-waiting])`
   )
-  marks[index]?.closest('button').click()
+  tabs[index]?.click()
 }
 
 async function checkTerminalTheme({ page, timeoutMs, settleMs }) {

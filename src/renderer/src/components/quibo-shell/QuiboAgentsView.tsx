@@ -12,6 +12,8 @@ import { QuiboAgentComputers } from './QuiboAgentComputers'
 import { QuiboAgentSession } from './QuiboAgentSession'
 import { QuiboStandingAgents } from './QuiboStandingAgents'
 import { QuiboTicketWorkers } from './QuiboTicketWorkers'
+import type { QuiboSessionsReading } from './quibo-computer-sessions'
+import { QuiboSessionsNotice } from './QuiboSessionsNotice'
 import { pipelineComputers } from './quibo-pipeline-computers'
 import type { QuiboComputerOption, QuiboMachineOverview, QuiboSectionId } from './quibo-shell-types'
 import { groupTicketWorkers } from './quibo-ticket-workers'
@@ -27,8 +29,9 @@ export type QuiboSessionTab = {
   waiting: boolean
   /** Engine ticket slug (`ticket-<n>-<id>`) of the session's workspace, when it runs one. */
   ticketSlug: string | null
-  /** Null for a host that is not one of the listed computers, such as an SSH server. */
-  computerId: string | null
+  /** The computer it is reached through. */
+  computerId: string
+  /** Where it runs: that computer, or the SSH server behind it. */
   computerName: string
 }
 
@@ -38,6 +41,9 @@ type QuiboAgentsViewProps = {
   snapshot: QuiboOrgSnapshot | null
   fleet?: readonly QuiboMachineOverview[]
   sessionTabs: readonly QuiboSessionTab[]
+  /** The computers whose sessions are not known, or not yet. */
+  sessionsReadings?: readonly QuiboSessionsReading[]
+  onRetrySessions?: () => void
   cloudSessions: QuiboCloudSessionsByComputer
   /** The Agents screen is on, whichever of its two panes shows. */
   visible: boolean
@@ -58,6 +64,7 @@ type QuiboAgentsViewProps = {
 
 const EMPTY_FLEET: readonly QuiboMachineOverview[] = []
 
+const NO_READINGS: readonly QuiboSessionsReading[] = []
 const NO_COMPUTERS: ReturnType<typeof pipelineComputers> = []
 
 export function QuiboAgentsView({
@@ -66,6 +73,8 @@ export function QuiboAgentsView({
   snapshot,
   fleet = EMPTY_FLEET,
   sessionTabs,
+  sessionsReadings = NO_READINGS,
+  onRetrySessions,
   cloudSessions,
   visible,
   sessionOpen,
@@ -135,6 +144,9 @@ export function QuiboAgentsView({
           {visited ? (
             <QuiboStandingAgents onOpened={onShowSession} onOpenBotSettings={onOpenBotSettings} />
           ) : null}
+          {sessionsReadings.map((reading) => (
+            <QuiboSessionsNotice key={reading.state} reading={reading} onRetry={onRetrySessions} />
+          ))}
           <QuiboTicketWorkers
             groups={groups}
             withoutTicket={withoutTicket}

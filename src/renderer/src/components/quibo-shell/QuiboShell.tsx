@@ -3,9 +3,10 @@ import { useCallback, useEffect, useMemo } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { toggleWorktreePaletteFromShortcut } from '@/hooks/app-commands/settings-sidebar-ipc-bridge'
 import { appStoreActions } from '@/store/actions'
+import { useBots, useBotsEnabled } from '@/lib/bot-catalog'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { botOfHomeWorkspace } from '../../../../shared/bots/bot-homes'
 import type { QuiboCloudSession } from '../../../../shared/quibo/cloud-session'
-import { toRuntimeExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { QuiboAgentsView } from './QuiboAgentsView'
 import { QuiboAppsView } from './QuiboAppsView'
@@ -15,6 +16,7 @@ import { QuiboNotificationBell } from './QuiboNotificationBell'
 import { QuiboOrgRail } from './QuiboOrgRail'
 import { openCloudSession, teleportCloudSession } from './quibo-cloud-session-actions'
 import { openCheckedUrl } from './quibo-https-url'
+import { reposOnComputer } from './quibo-org-apps'
 import { resolveLiveAgentCount } from './quibo-live-agent-count'
 import { QuiboSettingsWindow } from './QuiboSettingsWindow'
 import { QuiboShellContent } from './QuiboShellContent'
@@ -26,16 +28,16 @@ import { useNotionSprintCounts } from './use-notion-sprint-counts'
 import { QUIBO_SHELL_THEME_VARS, type QuiboComputerOption } from './quibo-shell-types'
 import { formatComputerName, QuiboTopBar } from './QuiboTopBar'
 import { useQuiboAddOrganisation } from './use-quibo-add-organisation'
-import { useQuiboAgentPane } from './use-quibo-agent-pane'
-import { useQuiboAgentSessions } from './use-quibo-agent-sessions'
 import { useQuiboAttention } from './use-quibo-attention'
 import { useQuiboCloudSessions } from './use-quibo-cloud-sessions'
+import { useQuiboComputerSessions } from './use-quibo-computer-sessions'
 import { useQuiboHomeSessions } from './use-quibo-home-sessions'
 import { useQuiboOrgApps } from './use-quibo-org-apps'
 import { useQuiboOrgNotion } from './use-quibo-org-notion'
 import { useQuiboSettingsWindow } from './use-quibo-settings-window'
 import { useQuiboShellState } from './use-quibo-shell-state'
 import { useQuiboSidebarCollapsed } from './use-quibo-sidebar-collapsed'
+import { useQuiboWorkspaceView } from './use-quibo-workspace-view'
 import { useQuiboTicketDrawer } from './use-quibo-ticket-drawer'
 
 const NO_WORKTREES = {}
@@ -60,46 +62,28 @@ export function QuiboShell({
   const repos = useAppStoreKey('repos')
   const worktreesByRepo = useAppStoreKey('worktreesByRepo')
   const activeWorktreeId = useAppStoreKey('activeWorktreeId')
-  const agentsVisible = !state.orgsError && state.section === 'agents'
   const { collapsed: sidebarCollapsed, toggle: toggleSidebar } = useQuiboSidebarCollapsed()
   const settingsWindow = useQuiboSettingsWindow(state.target, state.activeOrg !== null)
   const { open: settingsOpen, openSettings, openOrgPage } = settingsWindow
   const addOrganisation = useQuiboAddOrganisation(state, settingsOpen)
 
-  const agentPane = useQuiboAgentPane({
-    section: state.section,
-    agentsVisible,
-    settingsOpen,
-    activeComputerId: state.activeComputer.id
-  })
-  const { showSession } = agentPane
-  const sessionVisible = agentsVisible && agentPane.sessionOpen
-
-  // Build projects & session tabs from the selected computer's repos/worktrees + engine snapshot.
-  const hostRepos = useMemo(() => {
-    const all = repos ?? []
-    if (state.activeComputer.isAllMachines) {
-      return all
-    }
-    if (state.activeComputer.isLocal) {
-      return all.filter((r) => !r.connectionId)
-    }
-    return all.filter(
-      (r) =>
-        r.connectionId === state.activeComputer.id ||
-        r.executionHostId === toRuntimeExecutionHostId(state.activeComputer.id) ||
-        (r as { ownerHostId?: string }).ownerHostId === state.activeComputer.id ||
-        (r as { environmentId?: string }).environmentId === state.activeComputer.id
-    )
-  }, [repos, state.activeComputer])
+  const hostRepos = useMemo(
+    () => reposOnComputer(repos ?? NO_REPOS, state.activeComputer),
+    [repos, state.activeComputer]
+  )
 
   const waitingSlugs = useMemo(
     () => waitingTicketSlugs(state.snapshot, state.fleet),
     [state.snapshot, state.fleet]
   )
-  const sessionTabs = useQuiboAgentSessions(state.computers, state.activeComputer, waitingSlugs)
+  const {
+    sessions,
+    tabs: sessionTabs,
+    readings: sessionsReadings,
+    retry: retrySessions
+  } = useQuiboComputerSessions(state, repos ?? NO_REPOS, waitingSlugs)
   const waitingSessionsCount = sessionTabs.filter((tab) => tab.waiting).length
-  const runningSessionsCount = sessionTabs.length - waitingSessionsCount
+  const runningSessionsCount = sessionTabs.filter((tab) => tab.live && !tab.waiting).length
 
   const orgApps = useQuiboOrgApps(
     state,
@@ -109,14 +93,19 @@ export function QuiboShell({
     waitingSlugs
   )
 
-  const handleSelectSession = useCallback(
-    (worktreeId: string) => {
-      appStoreActions.setActiveWorktree(worktreeId)
-      showSession()
-      setSection('agents')
-    },
-    [setSection, showSession]
-  )
+  const agentsVisible = !state.orgsError && state.section === 'agents'
+  const openBot = botOfHomeWorkspace(useBots(useBotsEnabled()), activeWorktreeId)
+  const {
+    sessionOpen,
+    openSession: handleSelectSession,
+    showSession,
+    showList
+  } = useQuiboWorkspaceView(state, sessions, {
+    agentsVisible,
+    settingsOpen,
+    botChatOpen: openBot !== null
+  })
+  const sessionVisible = agentsVisible && sessionOpen
 
   const handleTeleport = useCallback(
     (session: QuiboCloudSession, computer: QuiboComputerOption) =>
@@ -238,8 +227,8 @@ export function QuiboShell({
             }}
             section={state.section}
             onSelectSection={(section) => {
-              agentPane.showList()
-              state.setSection(section)
+              showList()
+              setSection(section)
             }}
             onOpenAccounts={() => openSettings('accounts')}
             health={state.health}
@@ -320,12 +309,9 @@ export function QuiboShell({
               snapshot={state.snapshot}
               fleet={state.fleet}
               sessionTabs={sessionTabs}
+              sessionsReadings={sessionsReadings}
+              onRetrySessions={retrySessions}
               cloudSessions={cloudSessions}
-              visible={agentsVisible}
-              sessionOpen={agentPane.sessionOpen}
-              onShowSession={showSession}
-              onShowList={agentPane.showList}
-              onOpenBotSettings={() => openSettings('bots')}
               onOpenCloudSession={openCloudSession}
               onTeleport={handleTeleport}
               onSelectComputer={state.selectComputer}
@@ -333,6 +319,11 @@ export function QuiboShell({
               onSelectSession={handleSelectSession}
               onNewSession={handleNewSession}
               onNavigate={state.setSection}
+              visible={agentsVisible}
+              sessionOpen={sessionOpen}
+              onShowSession={showSession}
+              onShowList={showList}
+              onOpenBotSettings={() => openSettings('bots')}
               terminalSlot={renderTerminalSlot(sessionVisible && activeWorktreeId !== null)}
             />
           </div>
