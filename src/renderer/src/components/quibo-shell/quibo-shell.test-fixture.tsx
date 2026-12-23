@@ -13,6 +13,7 @@ import { createCompatibleRuntimeStatusResponse } from '@/runtime/rpc/testing/run
 import { getDefaultSettings } from '../../../../shared/orca-profiles/constants'
 import { QUIBO_FACTORY_PLUGIN_KEY } from '../factory-page/quibo-factory-view'
 import { QuiboShell } from './QuiboShell'
+import type { QuiboTicketDrawer } from './use-quibo-ticket-drawer'
 
 export const ORG: QuiboOrgSummary = {
   id: 'acme-robotics',
@@ -105,6 +106,8 @@ export function stubShell(
   factorySettings = FACTORY_SETTINGS
 ): () => void {
   return () => {
+    // The fixtures share this storage; the setup opens by itself only in its own.
+    window.localStorage.setItem('quibo.onboarding', '{"seen":true,"progress":null}')
     const { runtime, runtimeEnvironments, plugins } = window.api
     const answer = async (method: string): Promise<RuntimeRpcResponse<unknown>> => {
       const result =
@@ -247,6 +250,14 @@ export const AGENT_STORE: ComponentFixture['store'] = {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the shell reads only these fields
   repos: [{ id: 'shop', path: '/work/shop', displayName: 'shop' } as Repo],
   worktreesByRepo: { shop: AGENT_TICKETS.map(agentWorkspace) }
+}
+
+/** For a list shown without the shell around it. */
+export const CLOSED_DRAWER: QuiboTicketDrawer = {
+  current: null,
+  open: () => {},
+  close: () => {},
+  reload: () => {}
 }
 
 export const press = (testId: string) => async (): Promise<void> => {

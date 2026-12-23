@@ -6,7 +6,6 @@ import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { QuiboCloudSession } from '../../../../shared/quibo/cloud-session'
 import { toRuntimeExecutionHostId } from '../../../../shared/execution-host/execution-host'
-import { claimWaits } from '../../../../shared/quibo/waiting-agents'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { QuiboAgentsView, type QuiboSessionTab } from './QuiboAgentsView'
 import { QuiboAppsView } from './QuiboAppsView'
@@ -24,6 +23,7 @@ import { QuiboSettingsWindow } from './QuiboSettingsWindow'
 import { QuiboShellContent } from './QuiboShellContent'
 import { QuiboSidebar } from './QuiboSidebar'
 import { QuiboStatusBar } from './QuiboStatusBar'
+import { QuiboTicketDrawerHost } from './QuiboTicketDrawer'
 import { waitingTicketSlugs } from './quibo-waiting-agents'
 import { useNotionSprintCounts } from './use-notion-sprint-counts'
 import { QUIBO_SHELL_THEME_VARS, type QuiboComputerOption } from './quibo-shell-types'
@@ -31,12 +31,14 @@ import { formatComputerName, QuiboTopBar } from './QuiboTopBar'
 import { useQuiboAddOrganisation } from './use-quibo-add-organisation'
 import { useQuiboAttention } from './use-quibo-attention'
 import { useQuiboCloudSessions } from './use-quibo-cloud-sessions'
+import { useQuiboHomeSessions } from './use-quibo-home-sessions'
 import { useQuiboOrgApps } from './use-quibo-org-apps'
 import { useQuiboOrgNotion } from './use-quibo-org-notion'
 import { useQuiboSettingsWindow } from './use-quibo-settings-window'
 import { useQuiboShellCommands } from './use-quibo-shell-commands'
 import { useQuiboShellState } from './use-quibo-shell-state'
 import { useQuiboSidebarCollapsed } from './use-quibo-sidebar-collapsed'
+import { useQuiboTicketDrawer } from './use-quibo-ticket-drawer'
 
 const NO_WORKTREES = {}
 const NO_REPOS: readonly Repo[] = []
@@ -57,7 +59,6 @@ export function QuiboShell({
   const t = useTranslate()
   const state = useQuiboShellState()
   const { setSection } = state
-  const addOrganisation = useQuiboAddOrganisation(state.activeComputer)
   const repos = useAppStoreKey('repos')
   const worktreesByRepo = useAppStoreKey('worktreesByRepo')
   const activeWorktreeId = useAppStoreKey('activeWorktreeId')
@@ -65,6 +66,7 @@ export function QuiboShell({
   const settingsWindow = useQuiboSettingsWindow(state.target, state.activeOrg !== null)
   const { open: settingsOpen, openSettings, openOrgPage } = settingsWindow
   useQuiboShellCommands(state, settingsWindow)
+  const addOrganisation = useQuiboAddOrganisation(state, settingsOpen)
 
   // Build projects & session tabs from the selected computer's repos/worktrees + engine snapshot.
   const hostRepos = useMemo(() => {
@@ -139,49 +141,17 @@ export function QuiboShell({
     appStoreActions.openModal('add-repo')
   }, [setSection])
 
-  // Why: keep the full list for the active count; the home card only previews the first few.
-  const runningSessionsForHome = useMemo(() => {
-    const claimItems = (state.snapshot?.claims ?? []).map((claim) => {
-      const waiting = claimWaits(claim.status)
-      return {
-        id: `claim:${claim.ticketId}`,
-        title: `${claim.cardId} · ${claim.ticketTitle}`,
-        subtitle: `${claim.role || t('quibo.shell.session.agent', 'Agent')} · ${claim.machineName}`,
-        detail: t('quibo.shell.session.status', 'Status: {{status}}', {
-          status: waiting ? t('quibo.shell.agents.waiting', 'Waiting') : claim.status
-        }),
-        waiting,
-        onOpen: () => setSection('agents')
-      }
-    })
-    const waitingItems = claimItems.filter((item) => item.waiting)
-    if (claimItems.length > waitingItems.length) {
-      return [...claimItems.filter((item) => !item.waiting), ...waitingItems]
-    }
-    const sessionItems = sessionTabs
-      .filter((tab) => !tab.waiting || waitingItems.length === 0)
-      .map((tab) => ({
-        id: tab.id,
-        title: tab.label,
-        subtitle: `${tab.subtitle} · ${state.activeComputer.label}`,
-        detail: t('quibo.shell.session.activeTerminal', 'Active terminal session'),
-        waiting: tab.waiting,
-        onOpen: () => handleSelectSession(tab.id)
-      }))
-    return [...waitingItems, ...sessionItems]
-  }, [
-    state.snapshot?.claims,
-    sessionTabs,
-    state.activeComputer.label,
-    setSection,
-    handleSelectSession,
-    t
-  ])
+  const runningSessionsForHome = useQuiboHomeSessions(state, sessionTabs, handleSelectSession)
 
   const agentsVisible = !state.orgsError && state.section === 'agents'
+  const drawer = useQuiboTicketDrawer({
+    computerId: state.activeComputer.id,
+    orgName: state.activeOrg?.name ?? null,
+    section: state.section
+  })
   const cloudSessions = useQuiboCloudSessions(
     state.computers,
-    agentsVisible || state.section === 'factory'
+    agentsVisible || state.section === 'factory' || drawer.opened !== null
   )
   // Why: readiness marker for the CDP smoke; busy until the active org's snapshot has loaded.
   const orgDataBusy =
@@ -242,8 +212,7 @@ export function QuiboShell({
 
   const { attention, factoryRequest, needsYouRequest, openFactory, openItem } = useQuiboAttention(
     state,
-    sessionTabs,
-    handleSelectSession
+    drawer
   )
 
   return (
@@ -268,7 +237,10 @@ export function QuiboShell({
         }
       />
 
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      <div
+        className="relative flex min-h-0 flex-1 overflow-hidden outline-none"
+        {...drawer.surface}
+      >
         <QuiboOrgRail
           orgs={state.orgs}
           loading={state.orgsLoading && !state.orgsError}
@@ -310,47 +282,60 @@ export function QuiboShell({
           aria-busy={orgDataBusy || undefined}
           className="flex min-w-0 flex-1 flex-col overflow-hidden bg-[#0b0b0c]"
         >
-          <QuiboShellContent
+          <QuiboTicketDrawerHost
+            drawer={drawer}
             state={state}
-            needsYouRequest={needsYouRequest}
-            addActions={addOrganisation.actions}
-            notion={orgNotion}
-            sprintCounts={sprintCounts}
-            runningSessions={runningSessionsForHome}
-            liveAgentCount={runningAgentsCount}
-            waitingAgentCount={waitingAgentsCount}
-            factorySlot={
-              <QuiboFactoryView
-                key={factoryRequest.id}
-                initialTab={factoryRequest.tab}
-                initialSearch={factoryRequest.search}
-                state={state}
-                activeOrg={state.activeOrg}
-                repos={hostRepos}
-                worktreesByRepo={worktreesByRepo ?? NO_WORKTREES}
-                cloudSessions={cloudSessions}
-                onOpenUrl={openCheckedUrl}
-                onOpenWorkspace={handleSelectSession}
-                onOpenCloudSession={openCloudSession}
-              />
-            }
-            appsSlot={
-              <QuiboAppsView
-                key={`${state.activeComputer.id}:${state.activeOrg?.name}`}
-                apps={orgApps}
-                subtitle={[state.activeOrg?.name, formatComputerName(state.activeComputer.label)]
-                  .filter(Boolean)
-                  .join(' · ')}
-                computer={state.activeComputer}
-                onOpenWorkspace={handleSelectSession}
-                onAddRepository={() => appStoreActions.openModal('add-repo')}
-                onNewWorkspace={(initialRepoId) =>
-                  appStoreActions.openModal('new-workspace-composer', { initialRepoId })
-                }
-              />
-            }
-            automationsSlot={automationsSlot}
-          />
+            notionOrganisationId={orgNotion.organisationId}
+            repos={hostRepos}
+            worktreesByRepo={worktreesByRepo ?? NO_WORKTREES}
+            cloudSessions={cloudSessions}
+            onOpenWorkspace={handleSelectSession}
+            onOpenCloudSession={openCloudSession}
+          >
+            <QuiboShellContent
+              state={state}
+              needsYouRequest={needsYouRequest}
+              addActions={addOrganisation.actions}
+              notion={orgNotion}
+              drawer={drawer.list}
+              sprintCounts={sprintCounts}
+              runningSessions={runningSessionsForHome}
+              liveAgentCount={runningAgentsCount}
+              waitingAgentCount={waitingAgentsCount}
+              factorySlot={
+                <QuiboFactoryView
+                  key={factoryRequest.id}
+                  initialTab={factoryRequest.tab}
+                  initialSearch={factoryRequest.search}
+                  state={state}
+                  drawer={drawer.list}
+                  activeOrg={state.activeOrg}
+                  repos={hostRepos}
+                  worktreesByRepo={worktreesByRepo ?? NO_WORKTREES}
+                  cloudSessions={cloudSessions}
+                  onOpenUrl={openCheckedUrl}
+                  onOpenWorkspace={handleSelectSession}
+                  onOpenCloudSession={openCloudSession}
+                />
+              }
+              appsSlot={
+                <QuiboAppsView
+                  key={`${state.activeComputer.id}:${state.activeOrg?.name}`}
+                  apps={orgApps}
+                  subtitle={[state.activeOrg?.name, formatComputerName(state.activeComputer.label)]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  computer={state.activeComputer}
+                  onOpenWorkspace={handleSelectSession}
+                  onAddRepository={() => appStoreActions.openModal('add-repo')}
+                  onNewWorkspace={(initialRepoId) =>
+                    appStoreActions.openModal('new-workspace-composer', { initialRepoId })
+                  }
+                />
+              }
+              automationsSlot={automationsSlot}
+            />
+          </QuiboTicketDrawerHost>
           <div
             className={agentsVisible ? 'flex min-h-0 flex-1 overflow-hidden' : 'hidden'}
             aria-hidden={!agentsVisible}
@@ -393,7 +378,13 @@ export function QuiboShell({
         onOpenAccounts={() => openSettings('accounts')}
         onRefresh={() => void state.refreshAll()}
       />
-      <QuiboAddOrganisationDialogs add={addOrganisation} />
+      <QuiboAddOrganisationDialogs
+        add={addOrganisation}
+        state={state}
+        notion={orgNotion}
+        hostRepos={hostRepos}
+        settings={settingsWindow}
+      />
       <QuiboSettingsWindow
         window={settingsWindow}
         state={state}

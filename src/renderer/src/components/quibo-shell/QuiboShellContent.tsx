@@ -1,17 +1,15 @@
 import type React from 'react'
-import { useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { QuiboControlRoomHome } from './QuiboControlRoomHome'
 import { QuiboNeedsYouView, type QuiboNeedsYouRequest } from './QuiboNeedsYouView'
 import { QuiboNoOrgWelcome } from './QuiboNoOrgWelcome'
-import { QuiboWelcomeNotionStep } from './QuiboNotionSetup'
 import { QuiboTasksView } from './QuiboTasksView'
-import { busyTaskId, launchTaskById } from './quibo-work-items'
 import type { useQuiboOrgNotion } from './use-quibo-org-notion'
 import type { QuiboSectionId } from './quibo-shell-types'
 import type { QuiboAddActions } from './use-quibo-add-organisation'
 import type { QuiboShellState } from './use-quibo-shell-state'
+import type { QuiboTicketDrawer } from './use-quibo-ticket-drawer'
 
 type HomeProps = React.ComponentProps<typeof QuiboControlRoomHome>
 
@@ -20,6 +18,7 @@ type QuiboShellContentProps = {
   needsYouRequest: QuiboNeedsYouRequest | null
   addActions: QuiboAddActions
   notion: ReturnType<typeof useQuiboOrgNotion>
+  drawer: QuiboTicketDrawer
   sprintCounts: HomeProps['sprintCounts']
   runningSessions: HomeProps['runningSessions']
   liveAgentCount: HomeProps['liveAgentCount']
@@ -48,6 +47,7 @@ export function QuiboShellContent({
   needsYouRequest,
   addActions,
   notion,
+  drawer,
   sprintCounts,
   runningSessions,
   liveAgentCount,
@@ -58,13 +58,6 @@ export function QuiboShellContent({
 }: QuiboShellContentProps): React.JSX.Element | null {
   const t = useTranslate()
   const showsWelcome = state.noOrganisation && ORGANISATION_SECTIONS.has(state.section)
-  // The welcome screen ends with Notion, for an organisation connected from it.
-  const [welcome, setWelcome] = useState<'none' | 'shown' | 'notion'>('none')
-  if (showsWelcome && welcome !== 'shown') {
-    setWelcome('shown')
-  } else if (welcome === 'shown' && !showsWelcome && state.activeOrg && !notion.checking) {
-    setWelcome(notion.needsConnection ? 'notion' : 'none')
-  }
   return state.orgsError ? (
     <div
       data-quibo-orgs-error=""
@@ -86,19 +79,6 @@ export function QuiboShellContent({
     </div>
   ) : showsWelcome ? (
     <QuiboNoOrgWelcome computer={state.activeComputer} actions={addActions} />
-  ) : welcome === 'notion' &&
-    state.section === 'home' &&
-    state.activeOrg &&
-    notion.organisationId &&
-    notion.status ? (
-    <QuiboWelcomeNotionStep
-      key={notion.organisationId}
-      target={state.target}
-      organisationId={notion.organisationId}
-      organisationName={state.activeOrg.name}
-      status={notion.status}
-      onClose={() => setWelcome('none')}
-    />
   ) : state.section === 'home' ? (
     <QuiboControlRoomHome
       activeComputer={state.activeComputer}
@@ -142,10 +122,7 @@ export function QuiboShellContent({
       target={state.target}
       activeOrg={state.activeOrg}
       snapshot={state.snapshot}
-      workItems={state.workItems}
-      busyActionId={busyTaskId(state.workItems, state.busyActionId)}
-      actionNotice={state.actionNotice}
-      onLaunchTicket={(id) => launchTaskById(state.workItems, id, state.launchTicket)}
+      drawer={drawer}
       onOpenExternal={openExternal}
       onRefreshEngine={() => void state.refreshAll()}
     />
