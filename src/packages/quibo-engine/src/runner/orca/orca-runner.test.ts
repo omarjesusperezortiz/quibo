@@ -93,6 +93,9 @@ beforeEach(async () => {
   checkout = join(root, 'checkout')
   git(root, 'init', '--bare', '-b', 'main', 'remote.git')
   git(root, 'clone', join(root, 'remote.git'), repo)
+  // The runner's own merge needs one, and Linux makes none up.
+  git(repo, 'config', 'user.name', 't')
+  git(repo, 'config', 'user.email', 't@example.invalid')
   git(repo, 'commit', '--allow-empty', '-m', 'first')
   git(repo, 'push', 'origin', 'HEAD:main')
   git(repo, 'worktree', 'add', '-b', 'work', checkout)
