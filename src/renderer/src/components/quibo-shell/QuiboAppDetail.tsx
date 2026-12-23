@@ -95,7 +95,7 @@ export function QuiboAppDetail({
           <Suspense
             fallback={
               <DelayedLoadingStatus
-                className="p-5"
+                className="m-5"
                 label={t('quibo.shell.apps.pr.loadingDetails', 'Loading details…')}
               />
             }
@@ -152,7 +152,7 @@ export function QuiboAppDetail({
           </div>
         </div>
         {repo ? (
-          <Tabs defaultValue="pull-requests" className="mt-4 gap-4">
+          <Tabs defaultValue="pull-requests" className="mt-4">
             <TabsList variant="line" size="sm">
               <TabsTrigger value="pull-requests">
                 {t('quibo.shell.apps.pr.title', 'Pull requests')}
@@ -161,7 +161,7 @@ export function QuiboAppDetail({
                 {t('quibo.shell.apps.secrets.title', 'Secrets')}
               </TabsTrigger>
             </TabsList>
-            <TabsContent value="pull-requests">
+            <TabsContent value="pull-requests" className="mt-2">
               {isFolderRepo(repo) ? (
                 <p className="text-sm text-muted-foreground">
                   {t(
@@ -183,7 +183,7 @@ export function QuiboAppDetail({
                 />
               )}
             </TabsContent>
-            <TabsContent value="secrets">
+            <TabsContent value="secrets" className="mt-2">
               <QuiboAppSecrets key={`${getRepoExecutionHostId(repo)}:${repo.id}`} repo={repo} />
             </TabsContent>
           </Tabs>

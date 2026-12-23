@@ -116,7 +116,7 @@ export function QuiboAppPullRequests({
       <div className="flex flex-wrap items-center gap-2">
         <ToggleGroup
           type="single"
-          size="sm"
+          size="xs"
           variant="outline"
           value={filter}
           onValueChange={(value) => {
@@ -128,7 +128,7 @@ export function QuiboAppPullRequests({
           aria-label={t('quibo.shell.apps.pr.filters', 'Which pull requests to show')}
         >
           {FILTERS.map((id) => (
-            <ToggleGroupItem key={id} value={id} className="text-xs">
+            <ToggleGroupItem key={id} value={id}>
               {filterLabel(id, t)}
             </ToggleGroupItem>
           ))}
