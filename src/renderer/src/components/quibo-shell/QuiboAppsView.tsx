@@ -4,28 +4,38 @@ import { ChevronRight, FolderGit2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DelayedLoadingStatus } from '@/components/ui/DelayedLoadingStatus'
 import { useTranslate } from '@/i18n/use-translate'
-import { QuiboAppDetail, QuiboAppSessionCounts, type QuiboAppActions } from './QuiboAppDetail'
+import {
+  QuiboAppDetail,
+  QuiboAppSessionCounts,
+  type QuiboAppActions,
+  type QuiboAppTab
+} from './QuiboAppDetail'
 import type { QuiboApp, QuiboOrgApps } from './quibo-org-apps'
 
 type QuiboAppsViewProps = QuiboAppActions & {
   apps: QuiboOrgApps
   /** The organisation and computer the list is for. */
   subtitle: string
+  /** The app to start on, at its secrets. */
+  secretsOf: string | null
 }
 
 /** The organisation's repositories; opening one shows its pull requests and secrets. */
 export function QuiboAppsView({
   apps: { apps, loading, unread },
   subtitle,
+  secretsOf,
   ...actions
 }: QuiboAppsViewProps): React.JSX.Element {
   const t = useTranslate()
-  const [openId, setOpenId] = useState<string | null>(null)
+  const [openId, setOpenId] = useState(secretsOf)
+  const [initialTab, setInitialTab] = useState<QuiboAppTab>(secretsOf ? 'secrets' : 'pull-requests')
   const opened = apps.find(({ id }) => id === openId)
   if (opened) {
     const back = (): void => {
       actions.drawer.close()
       setOpenId(null)
+      setInitialTab('pull-requests')
       requestAnimationFrame(() =>
         document.querySelector<HTMLElement>(`[data-quibo-app="${CSS.escape(opened.id)}"]`)?.focus()
       )
@@ -35,7 +45,13 @@ export function QuiboAppsView({
         data-testid="quibo-apps-view"
         className="flex min-h-0 min-w-0 flex-1 flex-col bg-background text-foreground"
       >
-        <QuiboAppDetail key={opened.id} app={opened} onBack={back} {...actions} />
+        <QuiboAppDetail
+          key={opened.id}
+          app={opened}
+          initialTab={initialTab}
+          onBack={back}
+          {...actions}
+        />
       </div>
     )
   }

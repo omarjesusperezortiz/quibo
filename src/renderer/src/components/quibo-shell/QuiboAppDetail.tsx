@@ -30,6 +30,8 @@ import type { QuiboTicketDrawer } from './use-quibo-ticket-drawer'
 
 const PullRequestPage = lazyWithRetry(() => import('@/components/pull-request-page/page/surface'))
 
+export type QuiboAppTab = 'pull-requests' | 'secrets'
+
 export type QuiboAppActions = {
   computer: QuiboComputerOption
   tickets: readonly QuiboSourcedTicket[]
@@ -70,9 +72,14 @@ function startWorkspaceFrom(item: GitHubWorkItem, source: TaskSourceContext | nu
 
 export function QuiboAppDetail({
   app,
+  initialTab,
   onBack,
   ...actions
-}: QuiboAppActions & { app: QuiboApp; onBack: () => void }): React.JSX.Element {
+}: QuiboAppActions & {
+  app: QuiboApp
+  initialTab: QuiboAppTab
+  onBack: () => void
+}): React.JSX.Element {
   const t = useTranslate()
   const { computer, tickets, drawer, onOpenWorkspace } = actions
   const { repo, repoId, worktreeId } = app
@@ -152,7 +159,7 @@ export function QuiboAppDetail({
           </div>
         </div>
         {repo ? (
-          <Tabs defaultValue="pull-requests" className="mt-4">
+          <Tabs defaultValue={initialTab} className="mt-4">
             <TabsList variant="line" size="sm">
               <TabsTrigger value="pull-requests">
                 {t('quibo.shell.apps.pr.title', 'Pull requests')}

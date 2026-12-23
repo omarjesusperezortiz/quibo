@@ -29,6 +29,7 @@ import { QUIBO_SHELL_THEME_VARS, type QuiboComputerOption } from './quibo-shell-
 import { formatComputerName, QuiboTopBar } from './QuiboTopBar'
 import { useQuiboAddOrganisation } from './use-quibo-add-organisation'
 import { useQuiboAgentScope } from './use-quibo-agent-scope'
+import { useQuiboAppRequest } from './use-quibo-app-request'
 import { useQuiboAttention } from './use-quibo-attention'
 import { useQuiboCloudSessions } from './use-quibo-cloud-sessions'
 import { useQuiboComputerSessions } from './use-quibo-computer-sessions'
@@ -189,6 +190,7 @@ export function QuiboShell({
     state,
     drawer
   )
+  const { request: appRequest, openAppSecrets } = useQuiboAppRequest(state, drawer)
 
   return (
     <div
@@ -300,7 +302,8 @@ export function QuiboShell({
               }
               appsSlot={
                 <QuiboAppsView
-                  key={`${state.activeComputer.id}:${state.activeOrg?.name}`}
+                  key={`${state.activeComputer.id}:${state.activeOrg?.name}:${appRequest.id}`}
+                  secretsOf={appRequest.appId}
                   apps={orgApps}
                   subtitle={[state.activeOrg?.name, formatComputerName(state.activeComputer.label)]
                     .filter(Boolean)
@@ -383,6 +386,8 @@ export function QuiboShell({
         state={state}
         notion={orgNotion}
         settingsSlot={settingsSlot}
+        apps={orgApps}
+        onOpenAppSecrets={openAppSecrets}
         onOpenCosts={() => openFactory('costs')}
       />
     </div>
