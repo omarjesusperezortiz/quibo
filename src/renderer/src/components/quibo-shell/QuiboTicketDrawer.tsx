@@ -27,7 +27,6 @@ import { QuiboTicketStatus } from './QuiboTicketStage'
 import { QuiboTicketSummary } from './QuiboTicketSummary'
 import { TimeAgo } from './QuiboHealthTables'
 import { formatComputerName } from './QuiboTopBar'
-import { isInternalTicket } from './quibo-internal-ticket'
 import { useQuiboDrawerTicket } from './use-quibo-drawer-ticket'
 import { useQuiboTicketSteps } from './use-quibo-ticket-steps'
 import type { QuiboPipelineData } from './use-quibo-pipeline-rows'
@@ -152,7 +151,7 @@ function OpenTicket({
   const title = card?.task.title ?? named?.title ?? ''
   const cardUrl = card?.task.url || row?.sourceUrl || null
   const fromNotion = card !== null || isNotionUrl(cardUrl)
-  const internal = named !== null && isInternalTicket(named)
+  const internal = named?.internal === true
   const gone = !ticket && !card
   const actions: QuiboPipelineRowActions = {
     onOpenUrl: openExternal,

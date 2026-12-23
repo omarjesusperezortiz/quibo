@@ -14,7 +14,6 @@ import { PipelineGap } from './QuiboPipelineCells'
 import type { QuiboPipelineRowActions } from './QuiboPipelineRow'
 import { QuiboTicketCard, QuiboTicketNote, QuiboTicketSection } from './QuiboTicketSection'
 import { formatComputerName } from './QuiboTopBar'
-import { ticketAssignee } from './quibo-internal-ticket'
 import { standingRoleName, type useQuiboStandingSessions } from './use-quibo-standing-sessions'
 import type { QuiboDrawerTicket } from './use-quibo-drawer-ticket'
 
@@ -46,7 +45,7 @@ export function QuiboTicketAgents({
   const cloudSession = row?.cloudSession ?? null
   const lastRun = ticket?.lastRun ?? null
   const open = t('quibo.shell.drawer.open', 'Open')
-  const assignee = ticket && ticketAssignee(ticket)
+  const assignee = ticket?.assignedTo
   // Its own run is already named by the claim.
   const assigned = assignee && claim?.role?.toLowerCase() !== assignee ? assignee : null
   const session = standing.find(({ role }) => role === assigned)

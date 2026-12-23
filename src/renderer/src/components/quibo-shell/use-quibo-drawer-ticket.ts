@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import type { QuiboOrgSummary } from '../../../../shared/quibo/control-room-types'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../shared/worktree/types'
-import { isInternalTicket } from './quibo-internal-ticket'
 import { pipelineComputers } from './quibo-pipeline-computers'
 import {
   engineItemIdentity,
@@ -39,7 +38,7 @@ export function findDrawerTicket(
   // A Notion card and its engine ticket share only their title, so two such tickets cannot be acted on.
   const matches = items.tickets.filter(
     (ticket) =>
-      !isInternalTicket(ticket) &&
+      !ticket.internal &&
       (!ticket.source || ticket.source.orgName === orgName) &&
       sameTitle(ticket.title, ref.task.title)
   )
