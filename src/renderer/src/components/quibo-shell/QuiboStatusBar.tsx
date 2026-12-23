@@ -15,7 +15,8 @@ type QuiboStatusBarProps = QuiboComputerSwitcherProps & {
   claudeLimits: QuiboClaudeLimits
   /** Whose account the limits are of. */
   claudeComputerName: string
-  runningAgentsCount: number
+  /** Null when the organisation's agents could not be read. */
+  runningAgentsCount: number | null
   waitingAgentsCount: number
   onNavigate: (section: QuiboSectionId) => void
   onOpenAccounts: () => void
@@ -93,10 +94,12 @@ export function QuiboStatusBar({
           title={t('quibo.shell.statusBar.openAgents', 'Open Agents terminal')}
           className={btnCls}
         >
-          {t('quibo.shell.statusBar.agents', '{{count}} agents', {
-            count: runningAgentsCount,
-            defaultValue_one: '{{count}} agent'
-          })}
+          {runningAgentsCount === null
+            ? t('quibo.shell.statusBar.agentsUnknown', 'Agents unknown')
+            : t('quibo.shell.statusBar.agents', '{{count}} agents', {
+                count: runningAgentsCount,
+                defaultValue_one: '{{count}} agent'
+              })}
           {waitingAgentsCount > 0 ? (
             <span className="text-status-warning-text">
               {'· '}

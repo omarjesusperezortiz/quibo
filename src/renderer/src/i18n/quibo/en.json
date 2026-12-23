@@ -4628,7 +4628,8 @@
         "agentsUnread": "Some agents could not be read",
         "agentsLoading": "Reading agents…",
         "newAgent": "New agent",
-        "appsUnread": "Some apps could not be read"
+        "appsUnread": "Some apps could not be read",
+        "notSynced": "Not synced"
       },
       "apps": {
         "unread": "Apps may be missing or out of date. Could not read the list from: {{computers}}.",
@@ -4700,7 +4701,8 @@
         "agents_one": "{{count}} agent",
         "agents_other": "{{count}} agents",
         "claudeWeek": "{{week}}% 7d",
-        "claudeOld": "Claude limits {{read}}"
+        "claudeOld": "Claude limits {{read}}",
+        "agentsUnknown": "Agents unknown"
       },
       "tasks": {
         "previewError": "Could not load this ticket preview right now. Try refreshing.",

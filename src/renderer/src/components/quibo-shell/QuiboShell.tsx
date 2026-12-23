@@ -391,7 +391,9 @@ export function QuiboShell({
         healthChecking={state.healthChecking}
         claudeLimits={state.claudeLimits}
         claudeComputerName={state.targetComputerName}
-        runningAgentsCount={runningAgentsCount}
+        runningAgentsCount={
+          runningAgentsCount === 0 && state.activeOrg?.online === false ? null : runningAgentsCount
+        }
         waitingAgentsCount={waitingAgentsCount}
         onNavigate={state.setSection}
         onOpenAccounts={() => openSettings('accounts')}

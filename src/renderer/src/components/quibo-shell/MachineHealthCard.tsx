@@ -2,6 +2,7 @@ import type React from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import type { QuiboMachineHealth } from '../../../../shared/quibo/control-room-types'
 import {
+  computerConnectionLabel,
   computerDotClass,
   computerEngineLabel,
   computerEngineState
@@ -92,7 +93,13 @@ export function MachineHealthCard({
             </h2>
           )}
         </div>
-        <span className="shrink-0 font-mono text-[11px] text-[#6e6e77]">{addressLabel}</span>
+        <span className="shrink-0 font-mono text-[11px] text-[#6e6e77]">
+          {computer.connection === 'connected'
+            ? addressLabel
+            : [computerConnectionLabel(computer.connection, t), addressLabel]
+                .filter(Boolean)
+                .join(' · ')}
+        </span>
       </div>
 
       <div className="flex flex-col gap-3">
