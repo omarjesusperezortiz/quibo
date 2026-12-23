@@ -36,6 +36,9 @@ const events: Pick<EventStore, 'append'> = {
   }
 }
 
+// The database judges a removal by its own clock, so a live claim has to end after any real date.
+const FAR_AHEAD = Date.parse('2099-01-01T00:00:00Z')
+
 const blockedQueries = async (db: Database): Promise<number> => {
   const rows = await db.query(
     `SELECT 1 FROM pg_stat_activity
@@ -107,11 +110,11 @@ describe.skipIf(!process.env[TEST_DSN_ENV])('claims', () => {
   it.each(['a new claim', 'its own lapsed claim'])(
     'never leaves a removed computer with %s, whichever comes first',
     async (kind) => {
-      time = Date.now()
+      time = FAR_AHEAD
       if (kind === 'its own lapsed claim') {
         await temp.db.query(
           `INSERT INTO claims (ticket_id, machine_id, lease_id, claim_number, expires_at)
-           VALUES ('t', 'a', 'old', 1, now() - interval '1 hour'), ('u', 'b', 'old', 1, now() - interval '1 hour')`
+           VALUES ('t', 'a', 'old', 1, '2025-01-01'), ('u', 'b', 'old', 1, '2025-01-01')`
         )
       }
       const remove = (db: Queryable, id: string) =>
@@ -142,12 +145,11 @@ describe.skipIf(!process.env[TEST_DSN_ENV])('claims', () => {
   )
 
   it('never revives the lapsed claim of a removed computer', async () => {
-    time = Date.now() - CLAIM_LEASE_MS * 2
     const claims = service(temp.db)
     const old = (await claims.claim(machine('a'), 't', 'a'))!
     await temp.db.query(`SELECT quibo_remove_machine('a', now())`)
 
-    time = Date.now()
+    time = FAR_AHEAD
     await expect(claims.renew(machine('a'), old)).rejects.toMatchObject({ code: 'claim-lost' })
     expect(await claims.claim(machine('b'), 't', 'b')).not.toBeNull()
   })
