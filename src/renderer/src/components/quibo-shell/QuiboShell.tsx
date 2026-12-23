@@ -5,9 +5,11 @@ import { toggleWorktreePaletteFromShortcut } from '@/hooks/app-commands/settings
 import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { QuiboCloudSession } from '../../../../shared/quibo/cloud-session'
+import { toRuntimeExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import { claimWaits } from '../../../../shared/quibo/waiting-agents'
+import type { Repo } from '../../../../shared/repository/repo-types'
 import { QuiboAgentsView, type QuiboSessionTab } from './QuiboAgentsView'
-import { QuiboAppsView, type QuiboApp } from './QuiboAppsView'
+import { QuiboAppsView } from './QuiboAppsView'
 import { QuiboFactoryView } from './QuiboFactoryView'
 import { QuiboAddOrganisationDialogs } from './QuiboAddOrganisationDialogs'
 import { QuiboNotificationBell } from './QuiboNotificationBell'
@@ -15,6 +17,7 @@ import { QuiboOrgRail } from './QuiboOrgRail'
 import { isHomeFolderRepo } from './quibo-home-folder-repo'
 import { openCloudSession, teleportCloudSession } from './quibo-cloud-session-actions'
 import { openCheckedUrl } from './quibo-https-url'
+import { isHomeFolderRepo } from './quibo-org-apps'
 import { resolveLiveAgentCount } from './quibo-live-agent-count'
 import { sectionToTopLevelView } from './quibo-section-view'
 import { sessionTicketSlug } from './quibo-session-ticket'
@@ -29,12 +32,14 @@ import { formatComputerName, QuiboTopBar } from './QuiboTopBar'
 import { useQuiboAddOrganisation } from './use-quibo-add-organisation'
 import { useQuiboAttention } from './use-quibo-attention'
 import { useQuiboCloudSessions } from './use-quibo-cloud-sessions'
+import { useQuiboOrgApps } from './use-quibo-org-apps'
 import { useQuiboOrgNotion } from './use-quibo-org-notion'
 import { useQuiboSettingsWindow } from './use-quibo-settings-window'
 import { useQuiboShellState } from './use-quibo-shell-state'
 import { useQuiboSidebarCollapsed } from './use-quibo-sidebar-collapsed'
 
 const NO_WORKTREES = {}
+const NO_REPOS: readonly Repo[] = []
 
 type QuiboShellProps = {
   renderTerminalSlot: (isVisible: boolean) => React.ReactNode
@@ -72,6 +77,7 @@ export function QuiboShell({
     return all.filter(
       (r) =>
         r.connectionId === state.activeComputer.id ||
+        r.executionHostId === toRuntimeExecutionHostId(state.activeComputer.id) ||
         (r as { ownerHostId?: string }).ownerHostId === state.activeComputer.id ||
         (r as { environmentId?: string }).environmentId === state.activeComputer.id
     )
@@ -105,31 +111,13 @@ export function QuiboShell({
   const waitingSessionsCount = sessionTabs.filter((tab) => tab.waiting).length
   const runningSessionsCount = sessionTabs.length - waitingSessionsCount
 
-  const projects = useMemo<QuiboApp[]>(() => {
-    const byName = new Map<string, QuiboApp>()
-    for (const repo of hostRepos) {
-      if (isHomeFolderRepo(repo.displayName)) {
-        continue
-      }
-      const open = (worktreesByRepo?.[repo.id] ?? []).filter((w) => !w.isArchived)
-      const waitingSessions = open.filter((w) =>
-        waitingSlugs.has(sessionTicketSlug(w) ?? '')
-      ).length
-      byName.set(repo.displayName, {
-        id: repo.id,
-        name: repo.displayName,
-        branch: 'main',
-        liveSessions: open.length - waitingSessions,
-        waitingSessions
-      })
-    }
-    for (const engineProj of state.snapshot?.projects ?? []) {
-      if (!byName.has(engineProj.name)) {
-        byName.set(engineProj.name, engineProj)
-      }
-    }
-    return [...byName.values()]
-  }, [hostRepos, worktreesByRepo, state.snapshot?.projects, waitingSlugs])
+  const orgApps = useQuiboOrgApps(
+    state,
+    repos ?? NO_REPOS,
+    hostRepos,
+    worktreesByRepo ?? NO_WORKTREES,
+    waitingSlugs
+  )
 
   const handleSelectSession = useCallback(
     (worktreeId: string) => {
@@ -143,17 +131,6 @@ export function QuiboShell({
     (session: QuiboCloudSession, computer: QuiboComputerOption) =>
       teleportCloudSession(session, computer, handleSelectSession, t),
     [handleSelectSession, t]
-  )
-
-  const handleSelectProject = useCallback(
-    (projectId: string) => {
-      const wt = (worktreesByRepo?.[projectId] ?? []).find((w) => !w.isArchived)
-      if (wt) {
-        appStoreActions.setActiveWorktree(wt.id)
-      }
-      setSection('agents')
-    },
-    [worktreesByRepo, setSection]
   )
 
   const handleNewSession = useCallback(() => {
@@ -309,7 +286,7 @@ export function QuiboShell({
             header={{
               orgs: state.orgs,
               notionConnected,
-              appCount: projects.length,
+              appCount: orgApps.apps.length,
               onSelectOrg: state.selectOrg,
               onOpenSettings: openSettings,
               onOpenOrgPage: openOrgPage,
@@ -358,11 +335,17 @@ export function QuiboShell({
             }
             appsSlot={
               <QuiboAppsView
-                apps={projects}
+                key={`${state.activeComputer.id}:${state.activeOrg?.name}`}
+                apps={orgApps}
                 subtitle={[state.activeOrg?.name, formatComputerName(state.activeComputer.label)]
                   .filter(Boolean)
                   .join(' · ')}
-                onOpenApp={handleSelectProject}
+                computer={state.activeComputer}
+                onOpenWorkspace={handleSelectSession}
+                onAddRepository={() => appStoreActions.openModal('add-repo')}
+                onNewWorkspace={(initialRepoId) =>
+                  appStoreActions.openModal('new-workspace-composer', { initialRepoId })
+                }
               />
             }
             automationsSlot={automationsSlot}
