@@ -30,7 +30,6 @@ function dialogKeepsKeys(target: Element): boolean {
 export function useQuiboTextFieldShortcuts(): void {
   const commands = useRunnablePluginCommands()
   const keybindings = useAppStoreKey('keybindings')
-  const floatingShortcuts = useAppStore(selectFloatingWorkspaceShortcutsActive)
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     const { target } = event
@@ -52,12 +51,14 @@ export function useQuiboTextFieldShortcuts(): void {
     ) {
       return
     }
+    const store = useAppStore.getState()
+    const floatingShortcuts = selectFloatingWorkspaceShortcutsActive(store)
     const command = findPluginCommandForKeybinding(
       commands.filter(({ pluginKey }) => pluginKey === QUIBO_FACTORY_PLUGIN_KEY),
       event,
       platform,
       keybindings,
-      Boolean(useAppStore.getState().activeWorktreeId),
+      Boolean(store.activeWorktreeId),
       { context: 'app' },
       floatingShortcuts
     )
