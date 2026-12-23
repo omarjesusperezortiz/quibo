@@ -48,6 +48,7 @@ const TOKENS: Record<string, string> = {
 }
 const { runBrokerCall } = await import('./credential-broker')
 
+// oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: these operations read only these lists
 const runtime = {
   listVisibleRepos: () => [],
   listVisibleProjectHostSetups: () => [],

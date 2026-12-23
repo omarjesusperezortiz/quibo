@@ -1,9 +1,9 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 
-const TITLE = z.string().trim().min(1).max(300)
+const TITLE = lazyZodSchema(() => z.string().trim().min(1).max(300))
 // GitHub refuses longer bodies.
-const BODY = z.string().max(65_536)
+const BODY = lazyZodSchema(() => z.string().max(65_536))
 
 const OperationSchema = lazyZodSchema(() =>
   z.discriminatedUnion('kind', [

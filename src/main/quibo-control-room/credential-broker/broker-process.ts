@@ -1,5 +1,4 @@
-import { existsSync } from 'node:fs'
-import { mkdir, mkdtemp, rm } from 'node:fs/promises'
+import { access, mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { runProcess } from '@orca/process-host'
@@ -43,17 +42,22 @@ function programFolders(): string[] {
   ]
 }
 
-function findProgram(name: 'git' | 'gh'): string {
+async function findProgram(name: 'git' | 'gh'): Promise<string> {
   const file = process.platform === 'win32' ? `${name}.exe` : name
-  const found = programFolders()
-    .map((folder) => join(folder, file))
-    .find((path) => existsSync(path))
-  if (!found) {
-    throw new BrokerRefusal(
-      `Quibo found no ${name} in the system's own program folders. Install ${name} for the whole computer.`
-    )
+  for (const folder of programFolders()) {
+    const path = join(folder, file)
+    if (
+      await access(path).then(
+        () => true,
+        () => false
+      )
+    ) {
+      return path
+    }
   }
-  return found
+  throw new BrokerRefusal(
+    `Quibo found no ${name} in the system's own program folders. Install ${name} for the whole computer.`
+  )
 }
 
 /** Built from nothing, so no debug switch, config or credential of this computer gets in. */
@@ -95,7 +99,7 @@ export async function withBrokerProcesses<T>(
     (name: 'git' | 'gh') =>
     async (args: string[], { cwd = folder, env, input }: ChildOptions = {}) => {
       const result = await runProcess({
-        program: tools[name] ?? findProgram(name),
+        program: tools[name] ?? (await findProgram(name)),
         args,
         cwd,
         env: { ...childEnvironment(folder), ...env },

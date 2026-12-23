@@ -48,6 +48,7 @@ beforeEach(async () => {
     orcaRunner: { stateDir: join(folder, 'state'), userDataPath: folder },
     dispatcher: { machineId: 'pc' }
   }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the broker reads only these parts
   const context = {
     config: { dsn: '', host: '127.0.0.1', port: 1, runner: 'orca', options },
     runner: { state: async ({ id }: { id: string }) => states[id] }
