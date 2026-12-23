@@ -137,6 +137,7 @@ function OpenTicket({
   onWidthChange,
   notionOrganisationId,
   state,
+  worktreesByRepo,
   ...data
 }: TicketDataProps & {
   drawer: QuiboTicketDrawerState
@@ -147,7 +148,13 @@ function OpenTicket({
 }): React.JSX.Element {
   const t = useTranslate()
   const panelRef = useRef<HTMLElement>(null)
-  const detail = useQuiboDrawerTicket({ ticket: opened.ticket, state, activeOrg, ...data })
+  const detail = useQuiboDrawerTicket({
+    ticket: opened.ticket,
+    state,
+    activeOrg,
+    worktreesByRepo,
+    ...data
+  })
   const card = useNotionCard(opened.ticket, state, notionOrganisationId, opened.reloads)
   const { ticket, lastTicket, row, computer } = detail
   const { expanded, full } = opened
@@ -191,12 +198,7 @@ function OpenTicket({
   )
   const more = (
     <>
-      <QuiboTicketMore
-        detail={detail}
-        card={card}
-        worktreesByRepo={data.worktreesByRepo}
-        {...actions}
-      />
+      <QuiboTicketMore detail={detail} card={card} worktreesByRepo={worktreesByRepo} {...actions} />
       {ticket?.source ? (
         <QuiboTicketCosts ticket={ticket} source={ticket.source} computer={computer} />
       ) : null}
