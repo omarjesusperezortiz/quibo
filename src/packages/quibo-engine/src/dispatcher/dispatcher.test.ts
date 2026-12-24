@@ -449,6 +449,38 @@ describe.skipIf(!process.env[TEST_DSN_ENV])('dispatcher', () => {
     await reaches(ticket.id, 'needs-approval')
   })
 
+  it('keeps a reopening made while the run was still asking for the approval', async () => {
+    const approvals = createApprovalService(context)
+    let asked = 0
+    context.approvals = {
+      ...approvals,
+      request: async (...args) => {
+        const approval = await approvals.request(...args)
+        asked += 1
+        if (asked === 1) {
+          const { version } = await context.tickets.get(owner, args[1])
+          await context.tickets.update(owner, args[1], version, { status: 'open' })
+        }
+        return approval
+      }
+    }
+    await context.workflows.save(owner, {
+      name: 'gated',
+      steps: [
+        { name: 'build', needsApproval: false },
+        { name: 'ship', needsApproval: true }
+      ],
+      runner: { kind: 'any' },
+      requiredSecrets: []
+    })
+    const ticket = await createTicket('gated')
+    await dispatcher.start()
+    finishRun({ kind: 'done', cost: 0, summary: '' })
+
+    await expect.poll(() => started, { timeout: 5_000 }).toBe(2)
+    await reaches(ticket.id, 'needs-approval')
+  })
+
   it('drops a run that was reopened and approved before it looked again', async () => {
     const approvals = createApprovalService(context)
     let looking = false
