@@ -14,8 +14,6 @@ import { getQuiboRunAgentsRpc, setQuiboRunAgentsRpc } from './quibo-run-agents-c
 import type { QuiboPipelineComputer } from './quibo-pipeline-computers'
 import { formatComputerName } from './QuiboTopBar'
 
-const REFRESH_MS = 10_000
-
 /** Pauses and resumes agents on the computer whose engine this is. The system confirms the owner. */
 export function QuiboOrgRunAgents({
   org,
@@ -31,36 +29,34 @@ export function QuiboOrgRunAgents({
   /** Null while it is read. */
   const [saved, setSaved] = useState<QuiboRunAgentsSwitch | null>(null)
   const [confirming, setConfirming] = useState(false)
+  /** Why the last change was not made. */
+  const [problem, setProblem] = useState<string | null>(null)
   const [reads, setReads] = useState(0)
   const finishing = saved?.status === 'ready' && saved.finishing > 0
 
+  const syncedAt = entry.snapshot?.syncedAt
+
+  // Read again with every sync, so it also shows a change made elsewhere and the last agent leaving.
   useEffect(() => {
     if (!online) {
       return
     }
     let current = true
-    const read = async (): Promise<void> => {
-      const answer = await getQuiboRunAgentsRpc(
-        environmentId ? { kind: 'environment', environmentId } : { kind: 'local' },
-        org.name
-      )
-      if (current) {
-        setSaved(answer)
-      }
-    }
-    if (!finishing) {
-      void read()
-    }
-    const timer = finishing ? setInterval(() => void read(), REFRESH_MS) : undefined
+    void getQuiboRunAgentsRpc(
+      environmentId ? { kind: 'environment', environmentId } : { kind: 'local' },
+      org.name
+    ).then((answer) => current && setSaved(answer))
     return () => {
       current = false
-      clearInterval(timer)
     }
-  }, [environmentId, org.name, online, reads, finishing])
+  }, [environmentId, org.name, online, reads, syncedAt])
 
   const change = async (enabled: boolean): Promise<void> => {
     setConfirming(true)
-    setSaved(await setQuiboRunAgentsRpc(org.name, enabled))
+    setProblem(null)
+    const answer = await setQuiboRunAgentsRpc(org.name, enabled)
+    setSaved(answer)
+    setProblem((answer.status === 'ready' && answer.problem) || null)
     setConfirming(false)
   }
 
@@ -170,9 +166,9 @@ export function QuiboOrgRunAgents({
   return (
     <div className="space-y-2" data-testid="quibo-run-agents" aria-busy={confirming || undefined}>
       <SettingsGroup title={t('quibo.shell.runAgents.group', 'Agents')}>{row()}</SettingsGroup>
-      {saved?.status === 'ready' && saved.problem ? (
+      {problem ? (
         <p role="alert" className="text-xs text-destructive">
-          {saved.problem}
+          {problem}
         </p>
       ) : null}
     </div>

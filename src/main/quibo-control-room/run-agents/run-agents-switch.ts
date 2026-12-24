@@ -130,7 +130,7 @@ export async function setQuiboRunAgents(
       return { status: 'needs-update', part: 'engine' }
     }
     const known = error instanceof Refusal || error instanceof CannotSealError
-    return readSwitch(orgName, known ? error.message : friendlyEngineError(error))
+    return await readSwitch(orgName, known ? error.message : friendlyEngineError(error))
   } finally {
     changing = false
   }
