@@ -243,7 +243,8 @@ export const connectDialog = shell({
 async function openNotionSetup(): Promise<HTMLElement> {
   await openTasks()
   await text('Calibrate')
-  const open = [...document.querySelectorAll<HTMLElement>('button')].find(
+  const view = await element('[data-testid="quibo-tasks-view"]')
+  const open = [...view.querySelectorAll<HTMLElement>('button')].find(
     (button) => button.innerText.trim() === 'Notion'
   )
   open?.click()
