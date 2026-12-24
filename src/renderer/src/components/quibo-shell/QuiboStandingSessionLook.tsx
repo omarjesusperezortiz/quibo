@@ -1,5 +1,6 @@
 import type React from 'react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
+import { isTuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent-config'
 import { useTerminalTabActivity } from '@/components/tab-bar/terminal-tabs/use-terminal-tab-activity'
 import { useTabAgent } from '@/lib/agent-session/tab-identity/use-tab-agent'
 import { useAppStoreEntry } from '@/store/use-app-store-keys'
@@ -41,7 +42,12 @@ export function QuiboStandingSessionLook({
   if (agent.chat) {
     return chatTab
       ? children({
-          icon: (size) => <AgentIcon agent={chatTab.agentSessionAgent} size={size} />,
+          icon: (size) => (
+            <AgentIcon
+              agent={isTuiAgent(chatTab.agentSessionAgent) ? chatTab.agentSessionAgent : null}
+              size={size}
+            />
+          ),
           status: 'active'
         })
       : null

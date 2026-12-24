@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react'
+import { isAiVaultAgent } from '../../../../shared/ai-vault/contracts/ai-vault-types'
 import type { Translate } from '@/i18n/use-translate'
 import { getSavedTerminalSessionName } from '@/lib/agent-session/history/session-names/terminal-session-names'
 import { activateStructuredAgentSessionTab } from '@/lib/agent-session/structured-agent-session-tab-activation'
@@ -43,7 +44,7 @@ export function standingChatName(
   return providerSessionId
     ? getSavedTerminalSessionName(
         tab.executionHostId ?? LOCAL_EXECUTION_HOST_ID,
-        tab.agentSessionAgent ?? 'claude',
+        isAiVaultAgent(tab.agentSessionAgent) ? tab.agentSessionAgent : 'claude',
         providerSessionId
       )
     : null
