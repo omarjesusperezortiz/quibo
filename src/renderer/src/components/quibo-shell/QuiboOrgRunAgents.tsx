@@ -64,7 +64,9 @@ export function QuiboOrgRunAgents({
   if (!online && !saved) {
     return null
   }
-  const computer = formatComputerName(entry.name)
+  const computer = environmentId
+    ? formatComputerName(entry.name)
+    : t('quibo.shell.runAgents.thisComputer', 'this computer')
   const label = t('quibo.shell.runAgents.label', 'Run agents')
 
   const row = (): React.JSX.Element => {
