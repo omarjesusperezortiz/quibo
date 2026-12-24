@@ -496,6 +496,9 @@ describe.skipIf(!process.env[TEST_DSN_ENV])('dispatcher', () => {
     const ticket = await createTicket()
     await dispatcher.start()
     expect((await context.tickets.get(owner, ticket.id)).status).not.toBe('running')
+    expect(await dispatcher.launch(owner, ticket.id)).toContain(
+      'Not started yet: Run agents is off'
+    )
     expect(await temp.db.query('SELECT 1 FROM claims')).toHaveLength(0)
 
     await context.machines.setRunAgents(owner, 'host', true)
