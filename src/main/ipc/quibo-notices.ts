@@ -58,7 +58,7 @@ const watch = createNeedsYouWatch(announce)
 
 /** The page's own refresh stops while its window is hidden, so this process follows the engines. */
 export function registerQuiboNoticeHandlers(ipc: IpcHandleRegistrar = ipcMain): void {
-  ipc.handle('quiboNotices:watch', (event, next: QuiboNoticeSettings) => {
+  ipc.handle('quiboNotices:configure', (event, next: QuiboNoticeSettings) => {
     if (!isFullTrustUIRenderer(event.sender)) {
       throw new Error('This page cannot ask for notifications.')
     }

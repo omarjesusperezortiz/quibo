@@ -16,12 +16,13 @@ export function useQuiboNotices(
     if (enabled === null) {
       return
     }
-    const watch = (): void => void window.api?.quiboNotices?.watch({ enabled, whileFocused })
-    watch()
+    const configure = (): void =>
+      void window.api?.quiboNotices?.configure({ enabled, whileFocused })
+    configure()
     // Organisations are saved in the factory plugin's settings.
     return window.api?.plugins?.onSettingsChanged?.(({ pluginKey }) => {
       if (pluginKey === QUIBO_FACTORY_PLUGIN_KEY) {
-        watch()
+        configure()
       }
     })
   }, [enabled, whileFocused])
