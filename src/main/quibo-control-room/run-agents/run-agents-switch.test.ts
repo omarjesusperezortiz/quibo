@@ -8,11 +8,10 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 const RIGHT = 'right-example-word'
 const WRONG = 'wrong-example-word'
 
-const fake = vi.hoisted(() => ({
-  root: '',
-  engineUrl: '',
-  checks: [] as { args: string[]; input: string }[]
-}))
+const fake = vi.hoisted(() => {
+  const checks: { args: string[]; input: string }[] = []
+  return { root: '', engineUrl: '', checks }
+})
 vi.mock('../../orca-profiles/profile-storage-paths', () => ({
   getProfileUserDataPath: () => fake.root
 }))
