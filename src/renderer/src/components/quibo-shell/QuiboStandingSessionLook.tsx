@@ -35,5 +35,16 @@ export function QuiboStandingSessionLook({
   const tab = useAppStoreEntry('tabsByWorktree', agent.session.id)?.find(
     ({ id }) => id === agent.tabId
   )
+  const chatTab = useAppStoreEntry('unifiedTabsByWorktree', agent.session.id)?.find(
+    ({ id }) => id === agent.tabId
+  )
+  if (agent.chat) {
+    return chatTab
+      ? children({
+          icon: (size) => <AgentIcon agent={chatTab.agentSessionAgent} size={size} />,
+          status: 'active'
+        })
+      : null
+  }
   return tab ? <KnownTab tab={tab}>{children}</KnownTab> : null
 }
