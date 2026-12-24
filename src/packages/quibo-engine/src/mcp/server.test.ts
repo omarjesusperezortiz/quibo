@@ -105,7 +105,7 @@ describe.skipIf(!process.env[TEST_DSN_ENV])('mcp server', () => {
     await call('ticket_comment', { ticketId, body: 'password=hunter2hunter2' })
 
     // Agents wait here for work they handed out, so it must not return early or miss the end.
-    const wait = async (after: number, seconds: number) => {
+    const callTicketWait = async (after: number, seconds: number) => {
       const { content } = await mcp.callTool({
         name: 'ticket_wait',
         arguments: { tickets: [{ ticketId, after }], seconds }
@@ -125,13 +125,16 @@ describe.skipIf(!process.env[TEST_DSN_ENV])('mcp server', () => {
         .parse(JSON.parse(text))
     }
     const { version } = await engine.tickets.get(person, ticketId)
-    expect(await wait(version, 0)).toMatchObject({ settled: [], working: [{ id: ticketId }] })
-    const waiting = wait(version, 30)
+    expect(await callTicketWait(version, 0)).toMatchObject({
+      settled: [],
+      working: [{ id: ticketId }]
+    })
+    const waiting = callTicketWait(version, 30)
     await engine.tickets.comment(agent, ticketId, 'Which key?')
     await engine.tickets.update(person, ticketId, version, { status: 'needs-owner' })
     const { settled } = await waiting
     expect(settled).toMatchObject([{ status: 'needs-owner', lastComment: { body: 'Which key?' } }])
-    expect((await wait(settled[0].version, 0)).settled).toEqual([])
+    expect((await callTicketWait(settled[0].version, 0)).settled).toEqual([])
 
     const output = (await call('ticket_show', { ticketId })) + (await call('projects_list', {}))
     expect(output).toContain('[redacted]')
