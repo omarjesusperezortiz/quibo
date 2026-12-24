@@ -147,7 +147,8 @@ export function QuiboShell({
   const {
     counts: sprintCounts,
     cardTitles,
-    tasksCount
+    tasksCount,
+    notionSynced
   } = useNotionSprintCounts(
     state.target,
     orgNotion,
@@ -385,6 +386,7 @@ export function QuiboShell({
         notionConnected={
           orgNotion.organisationId ? Boolean(orgNotion.status?.connected) : undefined
         }
+        notionSynced={notionSynced}
         healthChecking={state.healthChecking}
         claudeLimits={state.claudeLimits}
         claudeComputerName={state.targetComputerName}
