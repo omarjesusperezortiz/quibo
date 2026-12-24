@@ -42,14 +42,13 @@ const workflows: QuiboWorkflow[] = [
   }
 ]
 
+const style: React.CSSProperties = { ...QUIBO_SHELL_THEME_VARS, height: 460 }
+
 const canvas = (width: number, fit = false) =>
   defineFixture({
     width,
     render: () => (
-      <div
-        className="dark flex bg-background text-foreground"
-        style={{ ...QUIBO_SHELL_THEME_VARS, height: 460 } as React.CSSProperties}
-      >
+      <div className="dark flex bg-background text-foreground" style={style}>
         <QuiboWorkflowCanvas workflows={workflows} />
       </div>
     ),
