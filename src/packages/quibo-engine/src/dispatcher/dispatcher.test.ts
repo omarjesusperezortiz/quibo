@@ -205,7 +205,7 @@ describe.skipIf(!process.env[TEST_DSN_ENV])('dispatcher', () => {
 
     hostOptions.minFreeDiskBytes = 0
     await reaches(ticket.id, 'running')
-    expect(started).toBe(1)
+    await expect.poll(() => started).toBe(1)
   })
 
   it('reports its own maxConcurrent on the host machine, and a change to it', async () => {
