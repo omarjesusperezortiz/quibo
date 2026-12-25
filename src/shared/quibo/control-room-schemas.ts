@@ -322,7 +322,9 @@ export const QuiboOrgWorkflowsSchema = lazyZodSchema(() =>
           // The earlier step a rejected or failed one goes back to.
           returnsTo: z.string().optional(),
           verdict: z.boolean().optional(),
-          passesOn: z.string().optional()
+          passesOn: z.string().optional(),
+          // 'claude-cloud' for a Claude cloud session, else this computer.
+          runsOn: z.string().optional()
         })
       )
     })

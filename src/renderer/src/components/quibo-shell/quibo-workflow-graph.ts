@@ -5,7 +5,7 @@ export type QuiboWorkflow = NonNullable<ReadyDirectory['workflows']>[number]
 export type QuiboWorkflowStep = QuiboWorkflow['steps'][number]
 
 export const NODE_WIDTH = 200
-export const NODE_HEIGHT = 104
+export const NODE_HEIGHT = 116
 const GAP = 48
 const ARC_STEP = 20
 

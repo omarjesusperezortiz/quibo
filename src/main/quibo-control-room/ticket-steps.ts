@@ -38,7 +38,7 @@ export async function getQuiboTicketSteps(
     return steps
       ? {
           status: 'ready',
-          steps: steps.map(({ name }) => ({ name })),
+          steps: steps.map(({ name, runsOn }) => ({ name, ...(runsOn ? { runsOn } : {}) })),
           place: ticketStepPlace(steps, history),
           moves: history.flatMap(({ type, data: { text }, createdAt }) =>
             type.startsWith('step.') && typeof text === 'string' ? [{ at: createdAt, text }] : []

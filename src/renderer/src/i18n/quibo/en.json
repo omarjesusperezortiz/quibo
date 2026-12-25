@@ -4550,7 +4550,26 @@
         "failed": "{{name}} failed",
         "finished": "{{name}} finished",
         "launched": "{{name}} launched",
-        "bringToMac": "Bring to Mac"
+        "bringToMac": "Bring to Mac",
+        "messageThis": "Message this session",
+        "afterApproval": "Delivered after you approve…",
+        "afterTurn": "Read after its current turn…",
+        "wantsToRun": "Claude wants to run",
+        "wantsToUse": "Claude wants to use",
+        "onlyClaudeApproves": "Only claude.ai can approve it. A message will not unblock it.",
+        "activity": "Activity",
+        "eventStarted": "Session started",
+        "eventPrompt": "Prompt received",
+        "eventCommand": "Ran a command",
+        "eventEdited": "Edited a file",
+        "eventTool": "Used a tool",
+        "eventToolFailed": "A tool failed",
+        "eventAsked": "Asked for permission",
+        "eventDenied": "Permission denied",
+        "eventBackground": "Waits for its background work",
+        "eventFinished": "Finished its turn",
+        "eventFailed": "Stopped with an error",
+        "eventLaunched": "Launched by the workflow"
       },
       "nav": {
         "home": "Home",
@@ -5448,7 +5467,8 @@
         "linkedTickets": "Linked tickets",
         "messages": "Messages",
         "messagesNeedUpdate": "Update Quibo on this ticket’s computer to read its messages.",
-        "messagesUnread": "Could not read the messages right now."
+        "messagesUnread": "Could not read the messages right now.",
+        "openWorkflow": "Open in Workflows"
       },
       "limits": {
         "read": "read {{age}}",
@@ -5588,7 +5608,16 @@
         "zoomOut": "Zoom out",
         "zoomIn": "Zoom in",
         "fit": "Fit to width",
-        "readOnly": "Read-only"
+        "readOnly": "Read-only",
+        "cloudAgent": "Claude cloud agent",
+        "run": "Ticket shown",
+        "noRun": "No ticket",
+        "andCloud": "{{computer}} and Claude cloud",
+        "stepDone": "Done",
+        "stepAhead": "Waiting its turn",
+        "stepRunning": "Running",
+        "stepNeedsYou": "Needs you",
+        "stepQueued": "Queued"
       },
       "external": {
         "implementation": "Implementation",

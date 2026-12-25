@@ -6,7 +6,7 @@ export const QuiboTicketStepsSchema = lazyZodSchema(() =>
   z.discriminatedUnion('status', [
     z.object({
       status: z.literal('ready'),
-      steps: z.array(z.object({ name: z.string() })),
+      steps: z.array(z.object({ name: z.string(), runsOn: z.string().optional() })),
       /** The current step's index; the number of steps once all are finished. Null is unknown. */
       place: z.number().int().nonnegative().nullable(),
       /** What the engine wrote about its moves, oldest first. */

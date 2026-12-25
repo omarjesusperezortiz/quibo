@@ -8,7 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { useTranslate } from '@/i18n/use-translate'
+import { useTranslate, type Translate } from '@/i18n/use-translate'
 import type { QuiboCloudSession } from '../../../../shared/quibo/cloud-session'
 import { openCloudSession } from './quibo-cloud-session-actions'
 import { QuiboMessageCloudSessionDialog } from './QuiboMessageCloudSessionDialog'
@@ -20,6 +20,12 @@ export type QuiboCloudSessionHandlers = {
   onTeleport: (session: QuiboCloudSession, computer: QuiboComputerOption) => void
   /** A session was launched or got a message. */
   onCloudSessionsChanged: () => void
+}
+
+export function bringLabel(computer: QuiboComputerOption, t: Translate): string {
+  return computer.isLocal && navigator.userAgent.includes('Mac')
+    ? t('quibo.shell.cloud.bringToMac', 'Bring to Mac')
+    : t('quibo.shell.cloud.bringHere', 'Bring to {{computer}}', { computer: computer.label })
 }
 
 /** One session's two main actions, and the rest in its menu. The CLI cannot stop or archive one. */
@@ -35,10 +41,7 @@ export function QuiboCloudSessionActions({
   const state = session.live?.state
   const message = t('quibo.shell.cloud.message', 'Message')
   const open = t('quibo.shell.cloud.open', 'Open')
-  const bring =
-    computer.isLocal && navigator.userAgent.includes('Mac')
-      ? t('quibo.shell.cloud.bringToMac', 'Bring to Mac')
-      : t('quibo.shell.cloud.bringHere', 'Bring to {{computer}}', { computer: computer.label })
+  const bring = bringLabel(computer, t)
   const dialogProps = {
     cloud,
     onDone: onCloudSessionsChanged,

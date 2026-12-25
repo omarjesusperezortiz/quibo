@@ -27,6 +27,7 @@ it('shows the workflow steps of a queued ticket that never ran, with none curren
       steps={
         { status: 'ready', place: null, steps: [{ name: 'spec' }, { name: 'merge' }] } as never
       }
+      onOpenWorkflow={() => {}}
       notionTask={null}
     />
   )

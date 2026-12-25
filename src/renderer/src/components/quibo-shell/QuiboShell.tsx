@@ -1,12 +1,10 @@
 import type React from 'react'
-import { useCallback, useMemo } from 'react'
-import { useTranslate } from '@/i18n/use-translate'
+import { useCallback, useMemo, useState } from 'react'
 import { toggleWorktreePaletteFromShortcut } from '@/hooks/app-commands/settings-sidebar-ipc-bridge'
 import { appStoreActions } from '@/store/actions'
 import { useBots, useBotsEnabled } from '@/lib/bot-catalog'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { botOfHomeWorkspace } from '../../../../shared/bots/bot-homes'
-import type { QuiboCloudSession } from '../../../../shared/quibo/cloud-session'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { QuiboAgentsView } from './QuiboAgentsView'
 import { QuiboAppsView } from './QuiboAppsView'
@@ -14,23 +12,24 @@ import { QuiboFactoryView } from './QuiboFactoryView'
 import { QuiboAddOrganisationDialogs } from './QuiboAddOrganisationDialogs'
 import { QuiboNotificationBell } from './QuiboNotificationBell'
 import { QuiboOrgRail } from './QuiboOrgRail'
-import { openCloudSession, teleportCloudSession } from './quibo-cloud-session-actions'
+import { openCloudSession } from './quibo-cloud-session-actions'
 import { openCheckedUrl } from './quibo-https-url'
 import { reposOnComputer } from './quibo-org-apps'
-import { resolveLiveAgentCount } from './quibo-live-agent-count'
+import { liveAgentCounts } from './quibo-live-agent-count'
 import { QuiboSettingsWindow } from './QuiboSettingsWindow'
 import { QuiboShellContent } from './QuiboShellContent'
 import { QuiboShellSidebar } from './QuiboShellSidebar'
 import { QuiboSignOutDialog } from './QuiboSignOutDialog'
 import { QuiboStatusBar } from './QuiboStatusBar'
 import { QuiboTicketDrawerHost } from './QuiboTicketDrawer'
+import { QuiboWorkflowsView } from './QuiboWorkflowsView'
 import { waitingTicketSlugs } from './quibo-waiting-agents'
 import { useNotionSprintCounts } from './use-notion-sprint-counts'
-import { QUIBO_SHELL_THEME_VARS, type QuiboComputerOption } from './quibo-shell-types'
+import { QUIBO_SHELL_THEME_VARS } from './quibo-shell-types'
 import { formatComputerName, QuiboTopBar } from './QuiboTopBar'
 import { useQuiboAddOrganisation } from './use-quibo-add-organisation'
 import { useQuiboAttention } from './use-quibo-attention'
-import { useQuiboCloudSessions } from './use-quibo-cloud-sessions'
+import { useQuiboShellCloudSessions } from './use-quibo-shell-cloud-sessions'
 import { useQuiboComputerSessions } from './use-quibo-computer-sessions'
 import { useQuiboHomeSessions } from './use-quibo-home-sessions'
 import { useQuiboOpenApp } from './use-quibo-open-app'
@@ -68,7 +67,6 @@ export function QuiboShell({
   automationsSlot,
   settingsSlot
 }: QuiboShellProps): React.JSX.Element {
-  const t = useTranslate()
   const state = useQuiboShellState()
   const { setSection } = state
   const repos = useAppStoreKey('repos')
@@ -118,12 +116,6 @@ export function QuiboShell({
   })
   const sessionVisible = agentsVisible && sessionOpen
 
-  const handleTeleport = useCallback(
-    (session: QuiboCloudSession, computer: QuiboComputerOption) =>
-      teleportCloudSession(session, computer, handleSelectSession, t),
-    [handleSelectSession, t]
-  )
-
   const handleNewSession = useCallback(() => {
     setSection('agents')
     openQuiboNewSession(orgApps.apps)
@@ -134,9 +126,10 @@ export function QuiboShell({
     orgName: state.activeOrg?.name ?? null,
     section: state.section
   })
-  const { cloudSessions, refreshCloudSessions } = useQuiboCloudSessions(
-    state.computers,
-    agentsVisible || state.section === 'factory' || drawer.opened !== null
+  const { cloudSessions, cloudHandlers } = useQuiboShellCloudSessions(
+    state,
+    drawer.opened !== null,
+    handleSelectSession
   )
   const orgNotion = useQuiboOrgNotion(
     state.target,
@@ -178,14 +171,7 @@ export function QuiboShell({
 
   useQuiboSessionRepaint(sessionVisible, activeWorktreeId)
 
-  const runningAgentsCount = resolveLiveAgentCount(
-    state.activeOrg?.runningAgentsCount ?? 0,
-    runningSessionsCount
-  )
-  const waitingAgentsCount = resolveLiveAgentCount(
-    state.activeOrg?.waitingAgentsCount ?? 0,
-    ownTabs.filter((tab) => tab.waiting).length
-  )
+  const { runningAgentsCount, waitingAgentsCount } = liveAgentCounts(state.activeOrg, ownTabs)
 
   const {
     attention,
@@ -195,11 +181,13 @@ export function QuiboShell({
     openItem,
     forgetFactoryRequest
   } = useQuiboAttention(state, drawer)
+  const [workflowTicket, setWorkflowTicket] = useState<string | null>(null)
   const { visit, goToSection } = useQuiboSectionRoot(setSection, [
     drawer.list.close,
     openApp.close,
     showList,
-    forgetFactoryRequest
+    forgetFactoryRequest,
+    () => setWorkflowTicket(null)
   ])
   const { selectOrg, orgSwitchState } = useQuiboOrgSwitch(state, goToSection)
   useQuiboShellCommands(orgSwitchState, goToSection, settingsWindow)
@@ -279,8 +267,11 @@ export function QuiboShell({
             cloudSessions={cloudSessions}
             onOpenWorkspace={handleSelectSession}
             onOpenCloudSession={openCloudSession}
-            onTeleport={handleTeleport}
-            onCloudSessionsChanged={refreshCloudSessions}
+            {...cloudHandlers}
+            onOpenWorkflow={(ticket) => {
+              goToSection('workflows')
+              setWorkflowTicket(ticket.key)
+            }}
           >
             <QuiboShellContent
               key={visit}
@@ -312,6 +303,14 @@ export function QuiboShell({
                   onOpenUrl={openCheckedUrl}
                   onOpenWorkspace={handleSelectSession}
                   onOpenCloudSession={openCloudSession}
+                />
+              }
+              workflowsSlot={
+                <QuiboWorkflowsView
+                  state={state}
+                  cloudSessions={cloudSessions}
+                  focusedTicket={workflowTicket}
+                  {...cloudHandlers}
                 />
               }
               appsSlot={
@@ -356,7 +355,7 @@ export function QuiboShell({
               runningAgentsCount={runningAgentsCount}
               waitingAgentsCount={waitingAgentsCount}
               onOpenCloudSession={openCloudSession}
-              onTeleport={handleTeleport}
+              onTeleport={cloudHandlers.onTeleport}
               onSelectComputer={state.selectComputer}
               onSelectOrg={selectOrg}
               onSelectSession={handleSelectSession}

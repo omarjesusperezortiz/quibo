@@ -47,6 +47,7 @@ type TicketDataProps = Omit<QuiboPipelineData, 'state' | 'activeOrg'> &
     state: QuiboShellState
     notionOrganisationId: string | undefined
     agents: QuiboStandingAgents
+    onOpenWorkflow: (ticket: QuiboSourcedTicket) => void
   }
 
 // The workspace browser is hidden behind the lists, so a link opened there would not be seen.
@@ -234,6 +235,7 @@ function OpenTicket({
                   card={card}
                   agents={agents}
                   onOpenTicket={openTicket}
+                  onOpenWorkflow={data.onOpenWorkflow}
                   {...actions}
                 />
                 {more}
@@ -338,6 +340,7 @@ function OpenTicket({
               card={card}
               agents={agents}
               onOpenTicket={openTicket}
+              onOpenWorkflow={data.onOpenWorkflow}
               {...actions}
             />
             {expanded ? (
