@@ -15,15 +15,18 @@ import {
   type UnclearCaseHook
 } from '../contracts'
 import { SETTLED, createPullRequestCheck, type ObservedSession } from './check-pull-request'
+import { currentPullRequest } from './current-pull-request'
 import { freeWorktrees } from './free-worktrees'
 import { configuredPullRequests } from './github'
 import { createFactsRefresh, type Seen } from './refresh-facts'
 import { ticketBranch } from '../runner/orca/session-view'
+import { readGithubState } from '../tickets/ticket-facts'
 
 const reconcilerSchema = z.strictObject({
   intervalMs: z.number().int().positive().default(300_000),
   stuckMinutes: z.number().positive().default(30),
-  offlineMinutes: z.number().positive().default(10)
+  offlineMinutes: z.number().positive().default(10),
+  pullRequestWatchMs: z.number().int().positive().default(20_000)
 })
 
 export type ReconcilerHooks = {
@@ -260,13 +263,88 @@ export function createReconciler(
     return findings
   }
 
+  /**
+   * Tickets whose stored pull request is still open, with the repository to ask about it.
+   * Cancelled tickets are included so their stored state follows GitHub too.
+   */
+  async function watchedPullRequests(): Promise<{ ticket: Ticket; repo: string; prNumber: number }[]> {
+    const projects = await context.members.projects(engineActor())
+    const watched: { ticket: Ticket; repo: string; prNumber: number }[] = []
+    for (const ticket of await context.tickets.list(engineActor())) {
+      if (ticket.status === 'done') {
+        continue
+      }
+      const repo = projects.find((project) => project.id === ticket.projectId)?.repo
+      const state = repo ? await readGithubState(context.db, ticket.id) : null
+      if (repo && state?.prNumber && (state.prState === 'open' || state.prState === 'draft')) {
+        watched.push({ ticket, repo, prNumber: state.prNumber })
+      }
+    }
+    return watched
+  }
+
+  /**
+   * Looks at GitHub for tickets whose pull request is open, far more often than a full pass, so a
+   * pull request closed or merged outside the engine is noticed within seconds, not minutes.
+   * Only a pull request that is no longer open leads to the full check and a facts refresh.
+   */
+  async function watchPullRequests(): Promise<Finding[]> {
+    const findings: Finding[] = []
+    const ended = new Map<Id, Seen>()
+    let sessions: Map<Id, ObservedSession[]> | null | undefined
+    for (const { ticket: listed, repo, prNumber } of await watchedPullRequests()) {
+      try {
+        const askedAt = context.clock.now()
+        const found = await pullRequests.find(repo, ticketBranch(listed))
+        if (!found) {
+          continue
+        }
+        const stored = found.find((entry) => entry.number === prNumber)
+        const current = currentPullRequest(found)
+        const stillOpen = stored
+          ? stored.state === 'open'
+          : current?.state === 'open' && current.number >= prNumber
+        if (stillOpen) {
+          continue
+        }
+        const ticket = await context.tickets.get(engineActor(), listed.id)
+        ended.set(ticket.id, { found, askedAt })
+        if (SETTLED.has(ticket.status)) {
+          continue
+        }
+        sessions ??= await observeSessions()
+        const finding = await checkPullRequest(ticket, found, sessions ? (sessions.get(ticket.id) ?? []) : null)
+        if (finding) {
+          findings.push(finding)
+        }
+      } catch (error) {
+        console.error('Reconciler could not watch the pull request of ticket ' + listed.id, error)
+      }
+    }
+    if (ended.size > 0) {
+      // Make the stored facts due now, so the dispatcher sees the closed or merged state at once.
+      await context.db.query('UPDATE ticket_facts SET checked_at = NULL WHERE ticket_id = ANY($1::text[])', [
+        [...ended.keys()]
+      ])
+      await refreshFacts(ended)
+    }
+    return findings
+  }
+
   // One pass at a time: two would act twice on the same finding.
   let queue: Promise<unknown> = Promise.resolve()
   let timer: NodeJS.Timeout | undefined
+  let watchTimer: NodeJS.Timeout | undefined
   let stopped = false
 
   function enqueue(): Promise<Finding[]> {
     const next = queue.then(() => (stopped ? [] : pass()))
+    queue = next.catch(() => {})
+    return next
+  }
+
+  function enqueueWatch(): Promise<Finding[]> {
+    const next = queue.then(() => (stopped ? [] : watchPullRequests()))
     queue = next.catch(() => {})
     return next
   }
@@ -285,10 +363,19 @@ export function createReconciler(
         options.intervalMs
       )
       timer.unref()
+      watchTimer = setInterval(
+        () =>
+          void enqueueWatch().catch((error) =>
+            console.error('Reconciler pull request watch failed', error)
+          ),
+        options.pullRequestWatchMs
+      )
+      watchTimer.unref()
     },
     async stop() {
       stopped = true
       clearInterval(timer)
+      clearInterval(watchTimer)
       await queue
     }
   }

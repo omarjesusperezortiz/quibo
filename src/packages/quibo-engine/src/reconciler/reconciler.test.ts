@@ -629,4 +629,28 @@ describe.skipIf(!process.env[TEST_DSN_ENV])('reconciler', () => {
     expect(await kinds()).toEqual([])
     expect(await statusOf(ticket)).toBe('done')
   })
+
+  it('notices a pull request closed at the merge gate within the watch interval', async () => {
+    const { ticket } = await running(true)
+    await saveFacts(context.db, ticket.id, { ...NO_FACTS, prNumber: 385, prState: 'open' })
+    pullRequests = [{ number: 385, state: 'open' }]
+    context.config.options.reconciler = { pullRequestWatchMs: 50 }
+    const watcher = createReconciler(context, {
+      pullRequests: { find: async () => pullRequests }
+    })
+    context.config.options.reconciler = { pullRequestWatchMs: 50 }
+    try {
+      watcher.start()
+      await new Promise((resolve) => setTimeout(resolve, 200))
+      expect(await statusOf(ticket)).toBe('running')
+      pullRequests = [closed(385)]
+      const deadline = Date.now() + 5000
+      while ((await statusOf(ticket)) === 'running' && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 50))
+      }
+      expect(await statusOf(ticket)).toBe('needs-owner')
+    } finally {
+      await watcher.stop()
+    }
+  })
 })
