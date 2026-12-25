@@ -200,7 +200,8 @@ function TicketStage({
   const tone: Tone = stuck ? 'stuck' : row?.waiting ? 'waiting' : 'normal'
   const ready = steps?.status === 'ready' ? steps : null
   // A ticket that never ran, or is over, needs no current step.
-  const neverRan = status === 'open' && !ticket.lastRun
+  // 'waiting' is the engine's queued: a launched ticket no computer has taken yet.
+  const neverRan = (status === 'open' || status === 'waiting') && !ticket.lastRun
   const phases = row ? pipelinePhases(row) : []
   const showsSteps = ready && (ready.place !== null || over || neverRan)
   return (
