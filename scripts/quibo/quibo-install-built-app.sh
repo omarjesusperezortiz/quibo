@@ -19,6 +19,33 @@ app="${QUIBO_INSTALL_APP:-/Applications/Quibo.app}"
 backups="$HOME/quibo-app-backups"
 here="$(cd "$(dirname "$0")" && pwd)"
 answer_seconds="${QUIBO_INSTALL_ANSWER_SECONDS:-45}"
+# Signs the staged app, helpers included, with the stable "Quibo Local Signing" identity, so every
+# installed build has the same designated requirement and the Keychain access list keeps trusting it.
+# Without that identity on this Mac the build keeps the signature it was built with.
+sign_stable() {
+  local target="$1"
+  local name="${QUIBO_SIGN_IDENTITY:-Quibo Local Signing}"
+  local kc="${QUIBO_SIGN_KEYCHAIN:-$HOME/Library/Keychains/quibo-signing.keychain-db}"
+  local pass_file="${QUIBO_SIGN_KEYCHAIN_PASS_FILE:-$HOME/.quibo-signing-keychain-pass}"
+  local sha=""
+  [[ "$name" == - ]] && name="Quibo Local Signing"
+  if [[ -f "$kc" && -f "$pass_file" ]]; then
+    security unlock-keychain -p "$(cat "$pass_file")" "$kc" >/dev/null 2>&1 || true
+    sha="$(security find-identity -p codesigning "$kc" 2>/dev/null | awk -v n="\"$name\"" 'index($0, n) { print $2; exit }' || true)"
+  fi
+  if [[ -n "$sha" ]]; then
+    codesign --force --deep --sign "$sha" --keychain "$kc" "$target"
+  elif security find-identity -p codesigning 2>/dev/null | grep -Fq "\"$name\""; then
+    codesign --force --deep --sign "$name" "$target"
+  else
+    echo "No \"$name\" identity on this Mac; keeping the signature the build came with."
+    codesign --verify --deep "$target"
+    return 0
+  fi
+  codesign --verify --deep "$target"
+  echo "Signed the new build with \"$name\"."
+}
+
 version() { defaults read "$1/Contents/Info" CFBundleShortVersionString; }
 
 codesign --verify --deep "$new"
@@ -46,6 +73,8 @@ mkdir -p "$backups"
 rm -rf "$app.new"
 ditto "$new" "$app.new"
 xattr -cr "$app.new"
+sign_stable "$app.new"
+
 
 osascript -e 'tell application "Quibo" to quit'
 for _ in $(seq 30); do pgrep -f "$app/Contents/MacOS/Quibo" >/dev/null || break; sleep 1; done
