@@ -69,8 +69,11 @@ const COMMIT_RULE =
   'after you finish. Your last message becomes its description, so describe the change there and ' +
   'leave out pushing and the pull request.'
 
-export function promptFor({ ticket, project, step, sections = [] }: RunRequest): string {
-  const commit = project.repo ? `\n\n${COMMIT_RULE}` : ''
+export function promptFor(
+  { ticket, project, step, sections = [] }: RunRequest,
+  commitRule = COMMIT_RULE
+): string {
+  const commit = project.repo ? `\n\n${commitRule}` : ''
   const role = step.role ? `Role: ${step.role}\n\n` : ''
   const instructions = step.instructions ? `${step.instructions.trim()}\n\nTicket:\n\n` : ''
   const text = `Step: ${step.name}\n\n${role}${instructions}${ticket.title}\n\n${ticket.body}${commit}\n\n${SHELL_RULE}`

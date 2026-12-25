@@ -23,52 +23,26 @@ type LaunchTools = {
   options: ReturnType<typeof orcaRunnerOptions.parse>
 }
 
-/** Prepares the ticket's workspace and starts its agent there. */
-export async function launchTicket(
+/** The ticket's workspace with its earlier work in it, and no agent. */
+export async function prepareWorkspace(
+  id: string,
   request: RunRequest,
-  { context, exec, execFor, releaseEarlier, cli, options }: LaunchTools
-): Promise<SessionRecord> {
+  { exec, execFor, releaseEarlier, cli, options }: Omit<LaunchTools, 'context'>
+): Promise<{ workspace: RunWorkspace; guarded: Exec }> {
   const { ticket, project } = request
-  const base = {
-    id: sessionId('orca', request),
-    ticketId: ticket.id,
-    run: sessionRun(request)
-  }
   const location = project.repo ?? project.folder
   if (!location) {
     throw new EngineError('invalid', 'the project has no repository or folder')
   }
-  const kind = project.repo ? 'repo' : 'folder'
-  const guarded = await execFor(base.id, project, null)
+  const guarded = await execFor(id, project, null)
   const earlier = await releaseEarlier(ticket.id)
   await cli.addRepo(location, project.repo ? 'git' : 'folder')
 
-  async function launchIn(workspace: RunWorkspace): Promise<SessionRecord> {
-    const prompt = await preparedPrompt(guarded, request, workspace)
-    await writeLaunchFiles(exec, workspace.path, await context.definitions.enabled())
-    const clean = await cleanLaunch(context, base.id, project.repo, {
-      workspace,
-      agent: options.agent,
-      prompt
-    })
-    const launched =
-      clean?.launched ?? (await cli.launchAgent(workspace.selector, options.agent, prompt))
-    const { outcome, worktreeId } = launched
-    await requirePrompt(cli, launched.prompt?.outcome, outcome.handle)
+  if (!project.repo) {
     return {
-      ...base,
-      kind,
-      workspacePath: workspace.path,
-      worktreeId,
-      branch: workspace.branch,
-      terminalHandle: outcome.handle,
-      paneKey: outcome.paneKey ?? null,
-      ...(clean ? { broker: clean.broker } : {})
+      workspace: { selector: `path:${location}`, path: location, branch: null },
+      guarded
     }
-  }
-
-  if (kind === 'folder') {
-    return launchIn({ selector: `path:${location}`, path: location, branch: null })
   }
   const listed = await cli.worktrees(location)
   const branch = earlier?.branch ?? ticketBranch(ticket)
@@ -85,7 +59,10 @@ export async function launchTicket(
       throw new EngineError('invalid', 'the ticket worktree may still have a running agent')
     }
     await catchUpWithRemote(guarded, existing.path, options.remote, branch, request)
-    return launchIn({ selector: `id:${existing.id}`, path: existing.path, branch })
+    return {
+      workspace: { selector: `id:${existing.id}`, path: existing.path, branch },
+      guarded
+    }
   }
   if (listed.truncated) {
     throw new EngineError('invalid', 'too many worktrees to tell whether the ticket has one')
@@ -109,10 +86,49 @@ export async function launchTicket(
     throw new EngineError('invalid', 'the new worktree could not be read')
   }
   const madeBranch = await onTicketBranch(exec, made, branch, earlierWork)
-  return launchIn({
-    selector: `id:${made.id}`,
-    path: made.path,
-    branch: madeBranch,
-    setupMayRun: options.setup !== 'skip'
+  return {
+    workspace: {
+      selector: `id:${made.id}`,
+      path: made.path,
+      branch: madeBranch,
+      setupMayRun: options.setup !== 'skip'
+    },
+    guarded
+  }
+}
+
+/** Prepares the ticket's workspace and starts its agent there. */
+export async function launchTicket(
+  request: RunRequest,
+  tools: LaunchTools
+): Promise<SessionRecord> {
+  const { project } = request
+  const { context, exec, cli, options } = tools
+  const base = {
+    id: sessionId('orca', request),
+    ticketId: request.ticket.id,
+    run: sessionRun(request)
+  }
+  const { workspace, guarded } = await prepareWorkspace(base.id, request, tools)
+  const prompt = await preparedPrompt(guarded, request, workspace)
+  await writeLaunchFiles(exec, workspace.path, await context.definitions.enabled())
+  const clean = await cleanLaunch(context, base.id, project.repo, {
+    workspace,
+    agent: options.agent,
+    prompt
   })
+  const launched =
+    clean?.launched ?? (await cli.launchAgent(workspace.selector, options.agent, prompt))
+  const { outcome, worktreeId } = launched
+  await requirePrompt(cli, launched.prompt?.outcome, outcome.handle)
+  return {
+    ...base,
+    kind: project.repo ? 'repo' : 'folder',
+    workspacePath: workspace.path,
+    worktreeId,
+    branch: workspace.branch,
+    terminalHandle: outcome.handle,
+    paneKey: outcome.paneKey ?? null,
+    ...(clean ? { broker: clean.broker } : {})
+  }
 }

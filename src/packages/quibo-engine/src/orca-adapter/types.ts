@@ -23,7 +23,10 @@ export const ORCA_RPC_METHODS = {
   terminalList: 'terminal.list',
   terminalRead: 'terminal.read',
   terminalSend: 'terminal.send',
-  runBrokered: 'quibo.runBrokered'
+  runBrokered: 'quibo.runBrokered',
+  cloudSetup: 'quibo.getCloudStatusSetup',
+  launchCloudSession: 'quibo.launchCloudSession',
+  cloudRun: 'quibo.getCloudRun'
 } as const
 
 export type OrcaRpcMethod = (typeof ORCA_RPC_METHODS)[keyof typeof ORCA_RPC_METHODS]

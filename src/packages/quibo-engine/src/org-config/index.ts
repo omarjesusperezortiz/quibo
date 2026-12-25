@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { EngineError, STEP_KINDS } from '../contracts'
 import { nameSchema } from '../definitions'
 import type { WorkflowRegistry } from '../router'
-import { reviewerSchema, sharedPersonStep, stepProblem } from '../workflows'
+import { cloudModelSchema, reviewerSchema, sharedPersonStep, stepProblem } from '../workflows'
 import {
   readFolder,
   readRules,
@@ -30,7 +30,11 @@ const stepSchema = z
     /** Skipped when the ticket had nothing to merge. */
     requires: z.literal('merge').optional(),
     /** On a check: a bot that has to review the last commit. */
-    reviewer: reviewerSchema.optional()
+    reviewer: reviewerSchema.optional(),
+    /** Runs the agent as a Claude cloud session instead of on this computer. */
+    runsOn: z.literal('claude-cloud').optional(),
+    /** Which Claude runs the cloud session. */
+    model: cloudModelSchema.optional()
   })
   .superRefine((step, issues) => {
     const { kind, role } = step

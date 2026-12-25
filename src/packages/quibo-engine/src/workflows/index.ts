@@ -7,11 +7,10 @@ import {
   type Id,
   type Queryable,
   type RunnerRule,
-  type StepKind,
   type Workflow,
-  type WorkflowService,
-  type WorkflowStep
+  type WorkflowService
 } from '../contracts'
+import { sharedPersonStep, stepProblem } from './step-problem'
 import { decideEligibility, DEFAULT_RULE, type RunnerCandidate } from './rules'
 
 const runnerRuleSchema = z.discriminatedUnion('kind', [
@@ -21,6 +20,8 @@ const runnerRuleSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('machine'), machineId: z.string().min(1) })
 ])
 
+export { sharedPersonStep, stepProblem }
+
 const nameSchema = z.string().trim().min(1)
 
 export const reviewerSchema = z.strictObject({
@@ -28,6 +29,9 @@ export const reviewerSchema = z.strictObject({
   ask: z.string().trim().min(1).max(500),
   waitMinutes: z.number().int().positive().max(1440).optional()
 })
+
+/** An alias or a full model id; the app puts it in a command line. */
+export const cloudModelSchema = z.string().regex(/^[a-z][a-z0-9.-]{0,60}$/, 'The name of a model')
 
 const stepSchema = z
   .strictObject({
@@ -40,82 +44,14 @@ const stepSchema = z
     verdict: z.literal(true).optional(),
     passesOn: z.literal('merge').optional(),
     requires: z.literal('merge').optional(),
-    reviewer: reviewerSchema.optional()
+    reviewer: reviewerSchema.optional(),
+    runsOn: z.literal('claude-cloud').optional(),
+    model: cloudModelSchema.optional()
   })
   .refine((step) => step.kind !== 'person' || !step.role || step.role === 'owner', {
     message: 'A person step is decided by the owner'
   })
   .transform((step) => (step.kind === 'person' ? { ...step, needsApproval: true } : step))
-
-/** Approvals are found by step name, so a person step must be the only one with its name. */
-export const sharedPersonStep = (steps: { name: string; kind?: StepKind }[]): string | undefined =>
-  steps.find(
-    (step) =>
-      step.kind === 'person' && steps.some((other) => other !== step && other.name === step.name)
-  )?.name
-
-type StepRules = Pick<
-  WorkflowStep,
-  'name' | 'kind' | 'role' | 'returnsTo' | 'verdict' | 'passesOn' | 'requires' | 'reviewer'
-> & { needsApproval?: boolean }
-
-/** What is wrong with the steps that wait for GitHub, or undefined. */
-function githubProblem(steps: StepRules[]): string | undefined {
-  const merge = steps.findIndex(({ passesOn }) => passesOn)
-  for (const [index, step] of steps.entries()) {
-    const { name, kind, passesOn, requires } = step
-    if (kind === 'check' && (step.role || step.needsApproval)) {
-      return `Step ${name}: a check step has no role and no gate`
-    }
-    if (kind === 'check' && merge !== -1 && index > merge) {
-      return `Step ${name}: a check step comes before the step that passes on the merge`
-    }
-    if (step.reviewer && kind !== 'check') {
-      return `Step ${name}: only a check step can have a reviewer`
-    }
-    if (passesOn && kind !== 'person') {
-      return `Step ${name}: only a person step can pass on the merge`
-    }
-    if (passesOn && index !== merge) {
-      return `Step ${name}: only one step can pass on the merge`
-    }
-    if (requires && (merge === -1 || index <= merge)) {
-      return `Step ${name} requires a merge, but no earlier step passes on one`
-    }
-  }
-  return undefined
-}
-
-/** What is wrong with how the steps depend on each other, or undefined. */
-export function stepProblem(steps: StepRules[]): string | undefined {
-  const problem = githubProblem(steps)
-  if (problem) {
-    return problem
-  }
-  for (const [index, { name, kind, returnsTo, verdict }] of steps.entries()) {
-    if (verdict && kind !== 'agent') {
-      return `Step ${name}: only a step with kind agent can give a verdict`
-    }
-    if (!returnsTo) {
-      continue
-    }
-    if (kind !== 'person' && kind !== 'check' && !verdict) {
-      return `Step ${name}: only a person step, a check or one with a verdict can return`
-    }
-    const named = steps.flatMap((step, at) => (step.name === returnsTo ? [at] : []))
-    if (named.length !== 1) {
-      return `Step ${name} returns to ${returnsTo}, which ${named.length ? 'is the name of several steps' : 'is not a step'}`
-    }
-    if (named[0] >= index) {
-      return `Step ${name} returns to ${returnsTo}, which is not an earlier step`
-    }
-    const { kind: target } = steps[named[0]]
-    if (target === 'person' || target === 'check') {
-      return `Step ${name} returns to ${returnsTo}, which is a ${target} step`
-    }
-  }
-  return undefined
-}
 
 const workflowSchema = z.object({
   name: nameSchema,

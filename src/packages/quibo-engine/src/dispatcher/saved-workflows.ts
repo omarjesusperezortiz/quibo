@@ -24,7 +24,9 @@ function storedStep(
     verdict,
     passesOn,
     requires,
-    reviewer
+    reviewer,
+    runsOn,
+    model
   }: WorkflowDefinition['steps'][number],
   rolePacks: ConfigLayer['rolePacks']
 ): WorkflowStep {
@@ -43,6 +45,8 @@ function storedStep(
     ...(instructions ? { instructions } : {}),
     ...(verdict ? { verdict } : {}),
     ...(reviewer ? { reviewer } : {}),
+    ...(runsOn ? { runsOn } : {}),
+    ...(model ? { model } : {}),
     ...back
   }
 }

@@ -24,7 +24,7 @@ function refuseQuestions(output: string): void {
       'Claude cannot start from GitHub here: push the branch, and install the Claude GitHub App on the repository. Quibo did not upload the local copy.'
     )
   }
-  if (/Trustthisfolder\?|Doyoutrustthefiles/i.test(text)) {
+  if (/Trustthis(?:folder|repository)\?|Doyoutrustthefiles/i.test(text)) {
     throw new CloudSessionProblem(
       'Claude asks whether to trust this folder. Open Claude there once and answer it, then try again.'
     )

@@ -29,6 +29,8 @@ export type SessionRecord = {
   broker?: { tokenHash: string; repository: string | null }
   /** The agent is done, and its work waits for Quibo to be open. */
   finished?: { summary: string; commit: string | null }
+  /** Runs in Claude cloud. `base` is the commit it started from. */
+  cloud?: { base: string }
   result?: RunOutcome
   /** Set only after Orca confirmed the terminal closed. */
   closed?: boolean
