@@ -35,6 +35,7 @@ import { useQuiboComputerSessions } from './use-quibo-computer-sessions'
 import { useQuiboHomeSessions } from './use-quibo-home-sessions'
 import { useQuiboOpenApp } from './use-quibo-open-app'
 import { useQuiboOrgApps } from './use-quibo-org-apps'
+import { openQuiboNewSession } from './quibo-new-session'
 import { useQuiboNotices } from './use-quibo-notices'
 import { useQuiboOrgBadges } from './use-quibo-org-badges'
 import { useQuiboOrgNotion } from './use-quibo-org-notion'
@@ -125,8 +126,8 @@ export function QuiboShell({
 
   const handleNewSession = useCallback(() => {
     setSection('agents')
-    appStoreActions.openModal('add-repo')
-  }, [setSection])
+    openQuiboNewSession(orgApps)
+  }, [setSection, orgApps])
 
   const drawer = useQuiboTicketDrawer({
     computerId: state.activeComputer.id,
