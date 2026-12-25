@@ -26,7 +26,7 @@ import { useQuiboHiddenTickets } from './use-quibo-hidden-tickets'
 import type { useQuiboOrgNotion } from './use-quibo-org-notion'
 import { useQuiboTaskFilters } from './use-quibo-task-filters'
 import { useQuiboHeldTasks } from './use-quibo-held-tasks'
-import { taskRowButton, useQuiboTaskKeyboard } from './use-quibo-task-keyboard'
+import { taskRowButton, useFocusOnOpen, useQuiboTaskKeyboard } from './use-quibo-task-keyboard'
 import { useQuiboTaskLayout } from './use-quibo-task-layout'
 import { useQuiboTaskList } from './use-quibo-task-list'
 import type { QuiboShellState } from './use-quibo-shell-state'
@@ -96,6 +96,8 @@ export function QuiboTasksView({
   const [dialog, setDialog] = useState<'notion' | 'new-ticket' | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
+  const viewRef = useRef<HTMLDivElement>(null)
+  useFocusOnOpen(viewRef)
   const attention = useMemo(
     () =>
       collectTaskAttention(attentionItems, workItems, orgName, fromNotion ? cards.tasks : NO_CARDS),
@@ -182,6 +184,7 @@ export function QuiboTasksView({
 
   return (
     <div
+      ref={viewRef}
       data-testid="quibo-tasks-view"
       aria-busy={loading || undefined}
       tabIndex={-1}

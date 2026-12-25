@@ -1,4 +1,5 @@
 import type React from 'react'
+import { useEffect } from 'react'
 import { useActivityInboxKeyboard } from '../activity/inbox/use-activity-inbox-keyboard'
 import {
   getAutomationListArrowNavigationTarget,
@@ -26,6 +27,16 @@ export function taskRowButton(list: HTMLElement | null, id: string): HTMLElement
     (found) => found.getAttribute(TASK_ROW) === id
   )
   return row?.querySelector<HTMLElement>(ROW_BUTTON) ?? null
+}
+
+/** The sidebar button that opened the list keeps the focus, and the list's keys would not reach it. */
+export function useFocusOnOpen(viewRef: React.RefObject<HTMLElement | null>): void {
+  useEffect(() => {
+    const typing = 'input, textarea, [contenteditable="true"], [role="dialog"], [role="menu"]'
+    if (!document.activeElement?.closest(typing)) {
+      viewRef.current?.focus({ preventScroll: true })
+    }
+  }, [viewRef])
 }
 
 /** The row next to a group header, or to anything else in the list that is not a row. */
