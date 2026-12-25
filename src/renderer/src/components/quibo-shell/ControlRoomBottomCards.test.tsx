@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { cleanup, render, screen } from '@testing-library/react'
+import type { ComponentProps } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { ControlRoomBottomCards } from './ControlRoomBottomCards'
 
@@ -15,17 +16,14 @@ vi.mock('./MachineHealthCard', () => ({
 afterEach(cleanup)
 
 it('counts the agents of the one computer behind All Machines', () => {
-  render(
-    <ControlRoomBottomCards
-      {...({
-        sprintCounts: { total: 0, done: 0, inProgress: 0, review: 0, notStarted: 0, open: 0 },
-        automations: [],
-        agents: new Map([['local', { state: 'known', running: 0, waiting: 0 }]]),
-        activeComputer: { id: 'all', isAllMachines: true },
-        fleet: [{ computer: { id: 'local' } }],
-        onNavigate: () => {}
-      } as never)}
-    />
-  )
+  const props = {
+    sprintCounts: { total: 0, done: 0, inProgress: 0, review: 0, notStarted: 0, open: 0 },
+    automations: [],
+    agents: new Map([['local', { state: 'known', running: 0, waiting: 0 }]]),
+    activeComputer: { id: 'all', isAllMachines: true },
+    fleet: [{ computer: { id: 'local' } }],
+    onNavigate: () => {}
+  } as unknown as ComponentProps<typeof ControlRoomBottomCards>
+  render(<ControlRoomBottomCards {...props} />)
   expect(screen.getByText('known')).toBeTruthy()
 })
