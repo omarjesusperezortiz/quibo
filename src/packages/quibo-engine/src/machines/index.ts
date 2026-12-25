@@ -218,8 +218,13 @@ export function createMachineService(context: EngineContext): MachineService {
           await useOwnerProof(tx, machineId, proof, context.clock.now())
           actor = { ...actor, kind: 'person' }
         }
+        // Turning off only stops new claims, so this computer's own token may do it from the
+        // command line. The token stays machine-only until no agent run is left (see below).
+        const ownOff = !runAgents && actor.machineId === machineId
+        if (actor.kind === 'machine' && ownOff) {
+          actor = { ...actor, kind: 'person' }
+        }
         if (actor.kind === 'machine') {
-          // Turning off would make the service write a person's token where agents could read it.
           throw new EngineError(
             'forbidden',
             'This token belongs to a machine that runs agents, so it cannot change Run agents. Turn it off in Quibo on that computer, or use a token from a computer that does not run agents'

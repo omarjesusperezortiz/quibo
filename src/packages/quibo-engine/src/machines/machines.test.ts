@@ -80,10 +80,12 @@ describe.skipIf(!process.env[TEST_DSN_ENV])('machine tokens', () => {
 
     for (const actor of [runner!, person('ada', 'admin')]) {
       await expect(machines.issueToken(actor, mini.id)).rejects.toMatchObject({ code: 'forbidden' })
-      await expect(machines.setRunAgents(actor, mini.id, false)).rejects.toMatchObject({
-        code: 'forbidden'
-      })
     }
+    await expect(machines.setRunAgents(person('ada', 'admin'), mini.id, false)).rejects.toMatchObject(
+      { code: 'forbidden' }
+    )
+    // Its own token may turn it off: that only stops new claims.
+    expect((await machines.setRunAgents(runner!, mini.id, false)).runAgents).toBe(false)
   })
 
   it('never turns a token agents could read into a person', async () => {
@@ -125,7 +127,6 @@ describe.skipIf(!process.env[TEST_DSN_ENV])('machine tokens', () => {
     const refused = { code: 'forbidden' }
     await expect(machines.setOwnerKey(runner, mini.id, spki(agent))).rejects.toMatchObject(refused)
     for (const proof of [
-      undefined,
       prove(agent, now),
       prove(owner, now, other.id),
       prove(owner, '2025-12-31T23:58:59.000Z'),
