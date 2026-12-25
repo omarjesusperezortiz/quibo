@@ -20,7 +20,9 @@ import { drawerWidthStyle, QuiboTicketDrawerResizeHandle } from './QuiboTicketDr
 import type { QuiboStandingAgents } from './QuiboTicketAgents'
 import { QuiboAnswerAgent } from './QuiboAnswerAgent'
 import { QuiboMissingTicket } from './QuiboMissingTicket'
+import type { QuiboCloudSessionHandlers } from './QuiboCloudSessionActions'
 import { QuiboTicketMessages } from './QuiboTicketMessages'
+import { QuiboTicketCloudSessions } from './QuiboTicketCloudSessions'
 import { QuiboTicketMore } from './QuiboTicketMore'
 import { QuiboTicketCosts, QuiboTicketEvaluationSection } from './QuiboTicketReports'
 import { QuiboTicketSection } from './QuiboTicketSection'
@@ -40,7 +42,8 @@ const WIDTHS = { compact: 460, expanded: 720 }
 const NOTION_HOST = /(^|\.)notion\.(so|com|site)$/
 
 type TicketDataProps = Omit<QuiboPipelineData, 'state' | 'activeOrg'> &
-  Pick<QuiboPipelineRowActions, 'onOpenWorkspace' | 'onOpenCloudSession'> & {
+  Pick<QuiboPipelineRowActions, 'onOpenWorkspace' | 'onOpenCloudSession'> &
+  QuiboCloudSessionHandlers & {
     state: QuiboShellState
     notionOrganisationId: string | undefined
     agents: QuiboStandingAgents
@@ -131,6 +134,15 @@ function OpenTicket({
     onOpenCloudSession: data.onOpenCloudSession
   }
 
+  const cloudSessionsSection = (
+    <QuiboTicketCloudSessions
+      detail={detail}
+      orgName={activeOrg.name}
+      repos={data.repos}
+      onTeleport={data.onTeleport}
+      onCloudSessionsChanged={data.onCloudSessionsChanged}
+    />
+  )
   const openTicket = ({ key, id }: QuiboSourcedTicket): void =>
     drawer.change({ ticket: { kind: 'engine', key, id }, full: false })
 
@@ -218,6 +230,7 @@ function OpenTicket({
                   detail={detail}
                   steps={steps}
                   messages={messagesSection(true)}
+                  cloudSessions={cloudSessionsSection}
                   card={card}
                   agents={agents}
                   onOpenTicket={openTicket}
@@ -321,6 +334,7 @@ function OpenTicket({
               detail={detail}
               steps={steps}
               messages={messagesSection(expanded)}
+              cloudSessions={cloudSessionsSection}
               card={card}
               agents={agents}
               onOpenTicket={openTicket}

@@ -27,7 +27,10 @@ import {
 import { engineStatusCategory } from './quibo-task-items'
 import { holderOf, stateOfCategory, type TicketKind } from './quibo-ticket-visibility'
 import type { QuiboMachineOverview } from './quibo-shell-types'
-import type { QuiboCloudSessionsByComputer } from './use-quibo-cloud-sessions'
+import type {
+  QuiboCloudSessionsByComputer,
+  QuiboTicketCloudSession
+} from './use-quibo-cloud-sessions'
 import type { QuiboSourcedTicket } from './quibo-work-items'
 
 export type QuiboPipelineWorkspace = Pick<
@@ -67,7 +70,9 @@ export type QuiboPipelineRow = PipelineEntry & {
   specUrl: string | null
   previewUrl: string | null
   workspaceId: string | null
+  /** Its newest cloud session. */
   cloudSession: QuiboCloudSession | null
+  cloudSessions: readonly QuiboTicketCloudSession[]
   createdAt: string | null
   /** The agent that holds the ticket now. */
   run: QuiboPipelineRun | null
@@ -97,27 +102,27 @@ export function workspacesByTicketSlug<T extends QuiboPipelineWorkspace>(
 }
 
 /**
- * The newest cloud session of each ticket id. An engine card id (T-5) repeats across organisations,
- * so it counts only from a computer whose one organisation is this one.
+ * The cloud sessions of each ticket id, newest first. An engine card id (T-5) repeats across organisations,
+ * so one that does not say its own counts only from a computer whose one organisation is this one.
  */
 export function cloudSessionsByTicketId(
   sessions: QuiboCloudSessionsByComputer,
   fleet: readonly QuiboMachineOverview[],
   orgName: string
-): Map<string, QuiboCloudSession> {
-  const byTicket = new Map<string, QuiboCloudSession>()
+): Map<string, QuiboTicketCloudSession[]> {
+  const byTicket = new Map<string, QuiboTicketCloudSession[]>()
   for (const { computer, orgs } of fleet) {
     const onlyThisOrg = orgs.length === 1 && orgs[0].name === orgName
     for (const session of sessions[computer.id] ?? []) {
       const id = session.ticket?.trim().toUpperCase()
-      if (!id || (/^T-\d+$/.test(id) && !onlyThisOrg)) {
-        continue
-      }
-      const current = byTicket.get(id)
-      if (!current || session.recordedAt > current.recordedAt) {
-        byTicket.set(id, session)
+      const ours = session.org ? session.org === orgName : onlyThisOrg || !/^T-\d+$/.test(id ?? '')
+      if (id && ours) {
+        byTicket.set(id, [...(byTicket.get(id) ?? []), { computer, session }])
       }
     }
+  }
+  for (const own of byTicket.values()) {
+    own.sort((a, b) => b.session.recordedAt.localeCompare(a.session.recordedAt))
   }
   return byTicket
 }
@@ -158,7 +163,7 @@ export type QuiboPipelineSources = {
   snapshotOf: (ticket: QuiboSourcedTicket) => QuiboOrgSnapshot | null
   workspaces: ReadonlyMap<string, QuiboPipelineWorkspace>
   reviews: ReadonlyMap<string, QuiboPipelineReview>
-  cloudSessions: ReadonlyMap<string, QuiboCloudSession>
+  cloudSessions: ReadonlyMap<string, readonly QuiboTicketCloudSession[]>
 }
 
 function buildRow(
@@ -170,10 +175,10 @@ function buildRow(
   const workspace = workspaces.get(engineTicketSlug(ticket)) ?? null
   const review = (workspace && reviews.get(workspace.id)) ?? null
   const cardId = sourceCardId(ticket.title)
-  const cloudSession =
-    (cardId ? cloudSessions.get(cardId) : null) ??
-    cloudSessions.get(ticket.cardId.toUpperCase()) ??
-    null
+  const ownCloud = [...new Set([cardId, ticket.cardId.toUpperCase()])]
+    .flatMap((id) => (id && cloudSessions.get(id)) || [])
+    .sort((a, b) => b.session.recordedAt.localeCompare(a.session.recordedAt))
+  const cloudSession = ownCloud[0]?.session ?? null
 
   // The workspace's own review is the freshest; the engine's facts outlive the workspace.
   const facts = ticket.facts ?? null
@@ -295,6 +300,7 @@ function buildRow(
         : null,
     workspaceId: workspace?.id ?? null,
     cloudSession,
+    cloudSessions: ownCloud,
     createdAt: ticket.createdAt ?? null,
     run
   }

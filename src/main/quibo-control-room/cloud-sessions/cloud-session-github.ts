@@ -115,7 +115,8 @@ const BranchReplySchema = lazyZodSchema(() =>
   })
 )
 
-async function queryGitHub<T>(
+/** Reads through this computer's GitHub CLI login. */
+export async function queryGitHub<T>(
   schema: z.ZodType<T>,
   query: string,
   variables: Record<string, string>

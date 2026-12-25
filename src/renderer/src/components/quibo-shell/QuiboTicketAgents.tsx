@@ -32,8 +32,7 @@ function WorkspaceAgentIcon({ workspaceId }: { workspaceId: string }): React.JSX
 export function QuiboTicketAgents({
   detail,
   agents: { standing, openStanding },
-  onOpenWorkspace,
-  onOpenCloudSession
+  onOpenWorkspace
 }: {
   detail: QuiboDrawerTicket
   agents: QuiboStandingAgents
@@ -44,15 +43,15 @@ export function QuiboTicketAgents({
     computer?.snapshot?.machines.find((machine) => machine.id === id)
   const placeOf = (id: string | undefined) => (machineOf(id)?.kind === 'cloud' ? 'cloud' : 'local')
   const workspaceId = row?.workspaceId ?? null
-  const cloudSession = row?.cloudSession ?? null
   const lastRun = ticket?.lastRun ?? null
   const open = t('quibo.shell.drawer.open', 'Open')
   const assignee = ticket?.assignedTo
   // Its own run is already named by the claim.
   const assigned = assignee && claim?.role?.toLowerCase() !== assignee ? assignee : null
   const session = standing.find(({ role }) => role === assigned)
-  const working = (claim || workspaceId ? 1 : 0) + (cloudSession ? 1 : 0)
-  const nobody = working === 0
+  const working = claim || workspaceId ? 1 : 0
+  // Its cloud sessions have their own list below.
+  const nobody = working === 0 && !row?.cloudSession
   return (
     <QuiboTicketSection
       id="agents"
@@ -116,18 +115,6 @@ export function QuiboTicketAgents({
               {open}
             </Button>
           ) : null}
-        </QuiboTicketCard>
-      ) : null}
-      {cloudSession ? (
-        <QuiboTicketCard>
-          <AgentIcon agent="claude" monochrome />
-          <span className="min-w-0 flex-1 truncate font-medium">
-            {t('quibo.shell.factory.openCloudSession', 'Cloud session')}
-          </span>
-          <QuiboAgentPlaceBadge place="cloud" />
-          <Button variant="outline" size="xs" onClick={() => onOpenCloudSession(cloudSession)}>
-            {open}
-          </Button>
         </QuiboTicketCard>
       ) : null}
       {!claimsRead && !claim ? (

@@ -31,7 +31,6 @@ import {
   listQuiboOrgs,
   launchQuiboTicket
 } from '../../../../quibo-control-room/control-room-service'
-import { listQuiboCloudSessions } from '../../../../quibo-control-room/cloud-sessions/cloud-session-service'
 import { getQuiboAutoStart, setQuiboAutoStart } from '../../../../quibo-control-room/org-auto-start'
 import { createQuiboTicket } from '../../../../quibo-control-room/org-create-ticket'
 import { getQuiboOrgDirectory } from '../../../../quibo-control-room/org-directory'
@@ -62,6 +61,7 @@ import {
   type RpcContext
 } from '../../core'
 import { bindStructuredAgentSessionStream } from '../structured-sessions/subscriptions/structured-agent-session-status-stream'
+import { QUIBO_CLOUD_SESSION_METHODS } from './cloud-sessions'
 import { QUIBO_GITHUB_METHODS } from './github'
 import { QUIBO_SECRET_METHODS } from './secrets'
 
@@ -270,13 +270,7 @@ export const QUIBO_CONTROL_ROOM_METHODS = [
     params: QuiboPostTicketDiagramsParams,
     handler: async (params) => postQuiboTicketDiagrams(params)
   }),
-  defineMethod({
-    name: 'quibo.listCloudSessions',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: null,
-    handler: async () => listQuiboCloudSessions()
-  }),
+  ...QUIBO_CLOUD_SESSION_METHODS,
   ...QUIBO_GITHUB_METHODS,
   defineMethod({
     name: 'quibo.getMachineHealth',

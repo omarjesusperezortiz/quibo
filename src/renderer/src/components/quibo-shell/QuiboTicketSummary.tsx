@@ -87,6 +87,7 @@ export function QuiboTicketSummary({
   detail,
   steps,
   messages,
+  cloudSessions,
   card,
   agents,
   onOpenTicket,
@@ -95,6 +96,7 @@ export function QuiboTicketSummary({
   detail: QuiboDrawerTicket
   steps: QuiboTicketSteps | null
   messages: React.ReactNode
+  cloudSessions: React.ReactNode
   card: QuiboNotionCard | null
   agents: QuiboStandingAgents
   onOpenTicket: (ticket: QuiboSourcedTicket) => void
@@ -110,6 +112,7 @@ export function QuiboTicketSummary({
         <>
           {messages}
           <QuiboTicketAgents detail={detail} agents={agents} {...actions} />
+          {cloudSessions}
           <PullRequests detail={detail} onOpenUrl={actions.onOpenUrl} />
           <QuiboLinkedTickets
             linked={detail.linked}

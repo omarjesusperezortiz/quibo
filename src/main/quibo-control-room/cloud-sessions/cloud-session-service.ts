@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from 'node:util'
 import type { QuiboCloudSession } from '../../../shared/quibo/cloud-session'
 import { readCloudSessionWork, type CloudSessionWork } from './cloud-session-github'
+import { readCloudSessionStatuses } from './cloud-session-status'
 import {
   listCloudSessionRecords,
   saveCloudSessionRecord,
@@ -72,10 +73,41 @@ async function refreshRepoRecords(
   )
 }
 
+async function withLiveStatus(
+  repo: string | null,
+  records: readonly CloudSessionRecord[]
+): Promise<QuiboCloudSession[]> {
+  const [refreshed, statuses] = await Promise.all([
+    refreshRepoRecords(repo, records),
+    repo ? readCloudSessionStatuses(repo, records) : null
+  ])
+  return refreshed.map(({ runId: _runId, ...record }) => {
+    const status = statuses?.get(record.id)
+    // Its hooks name the branch before GitHub shows a commit of it.
+    return {
+      ...record,
+      branch: record.branch ?? status?.branch ?? null,
+      live: status?.live ?? null
+    }
+  })
+}
+
 export async function listQuiboCloudSessions(): Promise<QuiboCloudSession[]> {
   const byRepo = Map.groupBy(await listCloudSessionRecords(), (record) => record.repo)
-  const refreshed = await Promise.all(
-    [...byRepo].map(([repo, records]) => refreshRepoRecords(repo, records))
+  const sessions = await Promise.all(
+    [...byRepo].map(([repo, records]) => withLiveStatus(repo, records))
   )
-  return refreshed.flat().sort((a, b) => b.recordedAt.localeCompare(a.recordedAt))
+  return sessions.flat().sort((a, b) => b.recordedAt.localeCompare(a.recordedAt))
+}
+
+/** The newest session of an engine's run, or null when this computer has none. */
+export async function getQuiboCloudRun(runId: string): Promise<QuiboCloudSession | null> {
+  const records = await listCloudSessionRecords()
+  const record = records.find((known) => known.runId === runId)
+  if (!record) {
+    return null
+  }
+  const ofRepo = records.filter(({ repo }) => repo === record.repo)
+  const sessions = await withLiveStatus(record.repo, ofRepo)
+  return sessions.find(({ id }) => id === record.id) ?? null
 }

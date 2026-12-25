@@ -11,9 +11,11 @@ import {
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 
 const CloudSessionRecordSchema = lazyZodSchema(() =>
-  QuiboCloudSessionSchema.extend({
+  QuiboCloudSessionSchema.omit({ live: true }).extend({
     /** Required here: a record with an unreadable repo is not one we wrote. */
-    repo: z.string().regex(GITHUB_REPO).nullable()
+    repo: z.string().regex(GITHUB_REPO).nullable(),
+    /** The engine's run that waits for it; a relaunch takes the run over. */
+    runId: z.string().optional()
   })
 )
 
@@ -44,6 +46,29 @@ export async function listCloudSessionRecords(
     .sort((a, b) => b.recordedAt.localeCompare(a.recordedAt))
 }
 
+export function readCloudSessionRecord(
+  id: string,
+  dir = cloudSessionsDir()
+): Promise<CloudSessionRecord | null> {
+  return isCloudSessionId(id) ? readRecord(join(dir, `${id}.json`)) : Promise.resolve(null)
+}
+
+/** Beside the record rather than in it: records go to every window, and this can be long. */
+export async function saveCloudSessionPrompt(
+  id: string,
+  prompt: string,
+  dir = cloudSessionsDir()
+): Promise<void> {
+  await writeFile(join(dir, `${id}.prompt.txt`), prompt, { mode: 0o600 })
+}
+
+export function readCloudSessionPrompt(
+  id: string,
+  dir = cloudSessionsDir()
+): Promise<string | null> {
+  return readFile(join(dir, `${id}.prompt.txt`), 'utf8').catch(() => null)
+}
+
 export async function saveCloudSessionRecord(
   record: CloudSessionRecord,
   dir = cloudSessionsDir()
@@ -62,7 +87,8 @@ export async function saveCloudSessionRecord(
 
 /** Adds a session, or updates where it was launched from while keeping its known branch and PR. */
 export async function registerCloudSession(
-  session: Pick<CloudSessionRecord, 'id' | 'ticket' | 'projectPath' | 'repo'>,
+  session: Pick<CloudSessionRecord, 'id' | 'ticket' | 'projectPath' | 'repo'> &
+    Partial<Pick<CloudSessionRecord, 'title' | 'org' | 'model' | 'reports' | 'runId'>>,
   dir = cloudSessionsDir()
 ): Promise<CloudSessionRecord> {
   if (!isCloudSessionId(session.id)) {
