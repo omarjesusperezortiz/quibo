@@ -4,6 +4,8 @@ import { Badge } from '@/components/ui/badge'
 import { PageBackButton } from '@/components/ui/page-back-button'
 import CommentMarkdown from '@/components/comment-markdown/CommentMarkdown'
 import { useTranslate } from '@/i18n/use-translate'
+import { QuiboStatePill } from '../quibo-shell/QuiboStatePill'
+import type { QuiboStateTone } from '../quibo-shell/quibo-state-tone'
 import type {
   InsightsSpan,
   InsightsTrace
@@ -15,6 +17,7 @@ export type TicketPageData = {
   id: string
   title: string
   status: string
+  statusTone?: QuiboStateTone
   description: string
   /** A tab whose data is not known is left out. */
   sessionIds?: string[]
@@ -158,7 +161,11 @@ export function TicketPage({
         <h2 className="truncate text-base font-semibold" title={ticket.title}>
           {ticket.title}
         </h2>
-        <Badge variant="secondary">{ticket.status}</Badge>
+        {ticket.statusTone ? (
+          <QuiboStatePill tone={ticket.statusTone}>{ticket.status}</QuiboStatePill>
+        ) : (
+          <Badge variant="secondary">{ticket.status}</Badge>
+        )}
       </header>
       <div role="tablist" className="flex shrink-0 gap-1 border-b border-border/50 px-3 pt-2">
         {TABS.filter(({ id }) => known[id]).map(({ id, label }) => (

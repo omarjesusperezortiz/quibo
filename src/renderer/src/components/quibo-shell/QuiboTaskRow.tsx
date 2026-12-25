@@ -13,7 +13,7 @@ import type { QuiboTaskFacts } from './quibo-task-facts'
 import { QuiboInternalMark, QuiboTaskAgentsCell, QuiboTaskStageCell } from './QuiboTaskFactsCells'
 
 export const TASK_COLUMNS =
-  'grid grid-cols-[minmax(0,1fr)_56px] items-center gap-3 px-4 @lg:grid-cols-[minmax(0,1fr)_88px_132px_56px] @4xl:grid-cols-[minmax(0,1fr)_124px_140px_88px_132px_56px]'
+  'grid grid-cols-[minmax(0,1fr)_56px] items-center gap-3 px-4 @lg:grid-cols-[minmax(0,1fr)_88px_132px_56px] @4xl:grid-cols-[minmax(0,1fr)_136px_140px_88px_132px_56px]'
 /** The columns a narrow list has no room for. */
 export const WIDE_COLUMN = 'hidden @lg:block'
 /** Stage and Agents, the first to go. */
@@ -45,7 +45,7 @@ function AttentionMark({ attention }: { attention: QuiboTaskAttention }): React.
   )
 }
 
-function Priority({ value }: { value: string }): React.JSX.Element {
+export function QuiboPriorityPill({ value }: { value: string }): React.JSX.Element {
   return (
     <span
       className={cn(
@@ -101,7 +101,12 @@ export const QuiboTaskRow = memo(function QuiboTaskRow({
         )}
       >
         <span className={cn('flex min-w-0 items-center gap-2', launch && 'pr-26 @lg:pr-30')}>
-          <span className={cn('size-1.5 shrink-0 rounded-full', statusDotClass(item.category))} />
+          <span
+            className={cn(
+              'size-1.5 shrink-0 rounded-full',
+              statusDotClass(item.category, item.status)
+            )}
+          />
           <span
             className={cn(
               'flex min-w-0 gap-2',
@@ -150,7 +155,7 @@ export const QuiboTaskRow = memo(function QuiboTaskRow({
         </span>
         <span className={cn(WIDE_COLUMN, 'min-w-0')}>
           {item.priority ? (
-            <Priority value={item.priority} />
+            <QuiboPriorityPill value={item.priority} />
           ) : (
             <span className="text-2xs text-muted-foreground">—</span>
           )}
@@ -164,7 +169,7 @@ export const QuiboTaskRow = memo(function QuiboTaskRow({
       </button>
       {/* Over the end of the title column: a button cannot hold another. */}
       {launch ? (
-        <div className="absolute inset-y-0 right-21 flex items-center @lg:right-82 @4xl:right-154 @max-lg:[&_button]:w-24">
+        <div className="absolute inset-y-0 right-21 flex items-center @lg:right-82 @4xl:right-157 @max-lg:[&_button]:w-24">
           {launch}
         </div>
       ) : null}
@@ -214,7 +219,7 @@ export const QuiboTaskCard = memo(function QuiboTaskCard({
           {facts?.internal ? <QuiboInternalMark assignedTo={facts.assignedTo} /> : null}
           {facts?.external ? <QuiboExternalMark work={facts.external} withPhase /> : null}
           {launch ? <QuiboHeldTicketMark /> : null}
-          {item.priority ? <Priority value={item.priority} /> : null}
+          {item.priority ? <QuiboPriorityPill value={item.priority} /> : null}
           <span className="truncate">{item.assignees[0]}</span>
           <span className="ml-auto shrink-0 tabular-nums">
             {formatCompactRelativeTime(item.editedAt)}

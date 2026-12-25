@@ -93,7 +93,7 @@ export function MachineHealthCard({
             </h2>
           )}
         </div>
-        <span className="shrink-0 font-mono text-[11px] text-[#6e6e77]">
+        <span className="shrink-0 font-mono text-[11px] text-(--quibo-faint)">
           {computer.connection === 'connected'
             ? addressLabel
             : [computerConnectionLabel(computer.connection, t), addressLabel]
@@ -152,7 +152,7 @@ export function MachineHealthCard({
           health.uptimeSeconds !== undefined) ? (
           <div className="grid grid-cols-3 gap-2 pt-0.5 font-mono text-[11px]">
             <div className="rounded-md border border-[#1c1c20] bg-[#0f0f12] px-2.5 py-1.5">
-              <div className="text-[10px] tracking-[0.04em] text-[#6e6e77] uppercase">
+              <div className="text-[10px] tracking-[0.04em] text-(--quibo-faint) uppercase">
                 {t('quibo.shell.health.disk', 'Disk')}
               </div>
               <div className="mt-0.5 text-[#ececef]">
@@ -164,7 +164,7 @@ export function MachineHealthCard({
               </div>
             </div>
             <div className="rounded-md border border-[#1c1c20] bg-[#0f0f12] px-2.5 py-1.5">
-              <div className="text-[10px] tracking-[0.04em] text-[#6e6e77] uppercase">
+              <div className="text-[10px] tracking-[0.04em] text-(--quibo-faint) uppercase">
                 {t('quibo.shell.health.swap', 'Swap')}
               </div>
               <div className="mt-0.5 text-[#ececef]">
@@ -177,7 +177,7 @@ export function MachineHealthCard({
               </div>
             </div>
             <div className="rounded-md border border-[#1c1c20] bg-[#0f0f12] px-2.5 py-1.5">
-              <div className="text-[10px] tracking-[0.04em] text-[#6e6e77] uppercase">
+              <div className="text-[10px] tracking-[0.04em] text-(--quibo-faint) uppercase">
                 {t('quibo.shell.health.uptime', 'Uptime')}
               </div>
               <div className="mt-0.5 text-[#ececef]">
@@ -188,7 +188,7 @@ export function MachineHealthCard({
         ) : null}
         {health?.topProcesses && health.topProcesses.length > 0 ? (
           <div className="border-t border-[#1c1c20] pt-2.5 font-mono text-[11px]">
-            <div className="mb-1 text-[10px] tracking-[0.05em] text-[#6e6e77] uppercase">
+            <div className="mb-1 text-[10px] tracking-[0.05em] text-(--quibo-faint) uppercase">
               {t('quibo.shell.health.topCpu', 'Top CPU')}
             </div>
             <div className="flex flex-col gap-1">
@@ -211,7 +211,7 @@ export function MachineHealthCard({
           <QuiboComputerAgentsText agents={agents} orgName={orgName} />
         </div>
       ) : null}
-      <div className="mt-auto flex items-center justify-between gap-3 border-t border-[#1c1c20] pt-3 font-mono text-[11px] text-[#6e6e77]">
+      <div className="mt-auto flex items-center justify-between gap-3 border-t border-[#1c1c20] pt-3 font-mono text-[11px] text-(--quibo-faint)">
         <span data-testid="machine-health-workers">
           {health ? (
             t(

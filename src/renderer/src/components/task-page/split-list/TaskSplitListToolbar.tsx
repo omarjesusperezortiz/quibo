@@ -165,7 +165,12 @@ export function TaskSplitListToolbar({
                 )}
               >
                 {chip.category !== 'all' ? (
-                  <span className={cn('size-1.5 rounded-full', statusDotClass(chip.category))} />
+                  <span
+                    className={cn(
+                      'size-1.5 rounded-full',
+                      statusDotClass(chip.category, chip.label)
+                    )}
+                  />
                 ) : null}
                 <span>{chip.label}</span>
                 <span className="tabular-nums opacity-75">{chip.count}</span>

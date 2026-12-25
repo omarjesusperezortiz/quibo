@@ -212,7 +212,7 @@ export function QuiboSidebar({
         {children}
       </div>
 
-      <div className="flex items-center justify-between gap-2 border-t border-[#1c1c20] px-3.5 py-2.5 font-mono text-[11px] text-[#6e6e77]">
+      <div className="flex items-center justify-between gap-2 border-t border-[#1c1c20] px-3.5 py-2.5 font-mono text-[11px] text-(--quibo-faint)">
         <span data-testid="quibo-sidebar-workers">
           {health ? (
             t('quibo.shell.sidebar.agentsRunning', 'Agents running: {{active}}', {

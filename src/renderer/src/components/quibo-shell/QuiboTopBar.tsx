@@ -49,7 +49,7 @@ export function QuiboTopBar({
           onClick={onToggleSidebar}
           title={sidebarShortcut ? `${sidebarLabel} (${sidebarShortcut})` : sidebarLabel}
           aria-label={sidebarLabel}
-          className="inline-flex h-[26px] w-[26px] items-center justify-center rounded-md text-[#6e6e77] transition-colors hover:bg-[#1c1c20] hover:text-[#ececef]"
+          className="inline-flex h-[26px] w-[26px] items-center justify-center rounded-md text-(--quibo-faint) transition-colors hover:bg-[#1c1c20] hover:text-[#ececef]"
         >
           {sidebarCollapsed ? (
             <PanelLeftOpen className="size-3.5" />
@@ -71,14 +71,14 @@ export function QuiboTopBar({
           type="button"
           data-testid="quibo-topbar-search"
           onClick={onOpenSearch}
-          className="flex w-44 items-center gap-2 rounded-md border border-[#232327] bg-[#141417] px-2.5 py-1 text-[12px] text-[#6e6e77] transition-colors hover:border-[#2f2f36] hover:text-[#a1a1aa]"
+          className="flex w-44 items-center gap-2 rounded-md border border-[#232327] bg-[#141417] px-2.5 py-1 text-[12px] text-(--quibo-faint) transition-colors hover:border-[#2f2f36] hover:text-[#a1a1aa]"
         >
           <Search className="size-3 shrink-0" />
           <span className="min-w-0 flex-1 truncate text-left">
             {t('quibo.shell.topBar.jumpTo', 'Jump to…')}
           </span>
           {searchShortcut ? (
-            <span className="shrink-0 rounded border border-[#232327] bg-[#1c1c20] px-1 py-0.5 font-mono text-[10px] text-[#6e6e77]">
+            <span className="shrink-0 rounded border border-[#232327] bg-[#1c1c20] px-1 py-0.5 font-mono text-[10px] text-(--quibo-faint)">
               {searchShortcut}
             </span>
           ) : null}

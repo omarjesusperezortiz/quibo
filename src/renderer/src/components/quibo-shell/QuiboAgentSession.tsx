@@ -103,7 +103,7 @@ export function QuiboAgentSession({
                 className={`inline-flex max-w-[240px] shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1 text-[12px] transition-colors ${
                   tab.active
                     ? 'border-[#2f2f36] bg-[#1c1c20] font-medium text-[#ececef]'
-                    : 'border-transparent bg-transparent text-[#6e6e77] hover:bg-[#1c1c20]/60 hover:text-[#a1a1aa]'
+                    : 'border-transparent bg-transparent text-(--quibo-faint) hover:bg-[#1c1c20]/60 hover:text-[#a1a1aa]'
                 }`}
               >
                 <span className="text-[#d97757]">✳</span>
@@ -119,7 +119,7 @@ export function QuiboAgentSession({
             <button
               type="button"
               onClick={onNewSession}
-              className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[12px] text-[#6e6e77] transition-colors hover:bg-[#1c1c20] hover:text-[#ececef]"
+              className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[12px] text-(--quibo-faint) transition-colors hover:bg-[#1c1c20] hover:text-[#ececef]"
             >
               <Plus className="size-3.5" />
               {t('quibo.shell.agents.newSession', 'New session')}
@@ -145,7 +145,7 @@ export function QuiboAgentSession({
           <div className="flex items-center gap-2 text-[12.5px] font-semibold text-[#ececef]">
             <span>{t('quibo.shell.agents.ticketContext', 'Ticket context')}</span>
             {matchedTicket ? (
-              <span className="font-mono text-[11.5px] font-normal text-[#6e6e77]">
+              <span className="font-mono text-[11.5px] font-normal text-(--quibo-faint)">
                 {matchedTicket.cardId}
               </span>
             ) : null}
@@ -167,7 +167,7 @@ export function QuiboAgentSession({
               </div>
 
               <div>
-                <div className="mb-2 text-[10.5px] font-semibold tracking-[0.06em] text-[#6e6e77] uppercase">
+                <div className="mb-2 text-[10.5px] font-semibold tracking-[0.06em] text-(--quibo-faint) uppercase">
                   {t('quibo.shell.agents.pipelineStage', 'Pipeline stage')}
                 </div>
                 <div className="flex items-center gap-1 text-[11px]">
@@ -192,21 +192,23 @@ export function QuiboAgentSession({
               </div>
 
               <div className="grid grid-cols-[84px_1fr] gap-y-2 border-t border-[#1c1c20] pt-3 text-[12px]">
-                <span className="text-[#6e6e77]">{t('quibo.shell.agents.status', 'Status')}</span>
+                <span className="text-(--quibo-faint)">
+                  {t('quibo.shell.agents.status', 'Status')}
+                </span>
                 <span className="font-medium text-[#ececef]">
                   {activeTab?.waiting
                     ? t('quibo.shell.agents.waiting', 'Waiting')
                     : matchedTicket.status}
                 </span>
-                <span className="text-[#6e6e77]">
+                <span className="text-(--quibo-faint)">
                   {t('quibo.shell.agents.organisation', 'Organisation')}
                 </span>
                 <span className="text-[#ececef]">{activeOrg?.name ?? '—'}</span>
-                <span className="text-[#6e6e77]">{t('quibo.shell.agents.host', 'Host')}</span>
+                <span className="text-(--quibo-faint)">{t('quibo.shell.agents.host', 'Host')}</span>
                 <span className="text-[#ececef]">{activeTab?.computerName ?? '—'}</span>
                 {matchedTicket.workflowName ? (
                   <>
-                    <span className="text-[#6e6e77]">
+                    <span className="text-(--quibo-faint)">
                       {t('quibo.shell.agents.workflow', 'Workflow')}
                     </span>
                     <span className="font-mono text-[11.5px] text-[#a1a1aa]">
@@ -217,7 +219,7 @@ export function QuiboAgentSession({
               </div>
             </>
           ) : (
-            <div className="rounded-lg border border-[#1c1c20] bg-[#131316] p-3.5 text-[12px] text-[#6e6e77]">
+            <div className="rounded-lg border border-[#1c1c20] bg-[#131316] p-3.5 text-[12px] text-(--quibo-faint)">
               {agentName
                 ? t(
                     'quibo.shell.agents.botHasNoTicket',
@@ -239,7 +241,7 @@ export function QuiboAgentSession({
 
           {sessionTabs.length > 1 ? (
             <div className="border-t border-[#1c1c20] pt-3">
-              <div className="mb-2 text-[10.5px] font-semibold tracking-[0.06em] text-[#6e6e77] uppercase">
+              <div className="mb-2 text-[10.5px] font-semibold tracking-[0.06em] text-(--quibo-faint) uppercase">
                 {t('quibo.shell.agents.otherSessions', 'Other sessions')}
               </div>
               <div className="flex flex-col gap-1.5">
@@ -257,7 +259,9 @@ export function QuiboAgentSession({
                         <div className="truncate text-[12px] font-medium text-[#ececef]">
                           {tab.label}
                         </div>
-                        <div className="truncate text-[11px] text-[#6e6e77]">{tab.subtitle}</div>
+                        <div className="truncate text-[11px] text-(--quibo-faint)">
+                          {tab.subtitle}
+                        </div>
                       </div>
                       <QuiboAgentPlaceBadge place="local" />
                       {tab.waiting ? (

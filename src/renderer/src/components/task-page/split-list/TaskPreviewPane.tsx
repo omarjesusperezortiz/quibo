@@ -4,6 +4,7 @@ import type { NormalizedStatusCategory, NormalizedTaskItem, TaskPreviewData } fr
 import {
   extractRelatedLinks,
   formatCompactRelativeTime,
+  isBlockedStatus,
   priorityRank
 } from './task-split-list-model'
 import CommentMarkdown from '@/components/comment-markdown/CommentMarkdown'
@@ -11,7 +12,13 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 
-export function statusDotClass(category: NormalizedStatusCategory | 'all'): string {
+export function statusDotClass(
+  category: NormalizedStatusCategory | 'all',
+  status?: string | null
+): string {
+  if (isBlockedStatus(status)) {
+    return 'bg-red-400'
+  }
   switch (category) {
     case 'todo':
       return 'bg-muted-foreground/70'
@@ -136,7 +143,9 @@ export function TaskPreviewPane({
         <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
           {task.status ? (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-muted/40 px-2 py-0.5 text-2xs text-foreground">
-              <span className={cn('size-1.5 rounded-full', statusDotClass(task.category))} />
+              <span
+                className={cn('size-1.5 rounded-full', statusDotClass(task.category, task.status))}
+              />
               {task.status}
             </span>
           ) : null}

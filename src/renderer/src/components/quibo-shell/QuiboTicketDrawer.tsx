@@ -12,6 +12,7 @@ import { TicketPage } from '../quibo-tickets/TicketPage'
 import { useNotionCard } from './use-notion-card'
 import { checkedHttpsUrl } from './quibo-https-url'
 import type { QuiboPipelineRowActions } from './QuiboPipelineRow'
+import { pipelineRowTone } from './quibo-state-tone'
 import { QuiboTicketActions } from './QuiboTicketActions'
 import { QuiboTicketMenu } from './QuiboTicketMenu'
 import { QuiboTicketChanges } from './QuiboTicketChanges'
@@ -203,6 +204,7 @@ function OpenTicket({
             status: !ticket
               ? ((card?.result?.ok ? card.result.task.status : card?.task.status) ?? '')
               : ticketStatusLabel(row, ticket.status, t),
+            statusTone: row ? pipelineRowTone(row) : undefined,
             description: ''
           }}
           overview={

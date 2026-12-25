@@ -95,6 +95,7 @@ export type QuiboMachineOverview = {
 }
 
 export const QUIBO_SHELL_THEME_VARS: Record<string, string> = {
+  '--quibo-faint': '#8a8a90',
   '--background': '#0b0b0c',
   '--foreground': '#ececef',
   '--card': '#131316',
@@ -111,10 +112,10 @@ export const QUIBO_SHELL_THEME_VARS: Record<string, string> = {
   '--tab-active': '#1c1c20',
   '--tab-inactive': 'transparent',
   '--tab-active-foreground': '#ececef',
-  '--tab-inactive-foreground': '#6e6e77',
+  '--tab-inactive-foreground': 'var(--quibo-faint)',
   '--color-tab-bar': '#101012',
   '--color-tab-active-foreground': '#ececef',
-  '--color-tab-inactive-foreground': '#6e6e77',
+  '--color-tab-inactive-foreground': 'var(--quibo-faint)',
   '--color-pill-bg': 'transparent',
   '--color-pill-hover-bg': '#18181b',
   '--color-pill-active-bg': '#1c1c20',

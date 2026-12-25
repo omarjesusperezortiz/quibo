@@ -52,6 +52,10 @@ export function normalizeStatusCategory(
   return 'other'
 }
 
+/** A status that names a problem, whatever group the card's database puts it in. */
+export const isBlockedStatus = (status: string | null | undefined): boolean =>
+  /(^|\s)blocked(\s|$)/i.test(status ?? '')
+
 export function priorityRank(priority: string | null | undefined): number {
   const p = (priority ?? '').trim().toLowerCase()
   if (!p) {

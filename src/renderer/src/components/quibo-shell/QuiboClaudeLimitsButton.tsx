@@ -50,7 +50,7 @@ export function QuiboClaudeLimitsButton({
       className={className}
     >
       <span
-        className={`size-1.5 shrink-0 rounded-full ${limits.old || known.length === 0 ? 'bg-[#6e6e77]' : 'bg-[#34d399]'}`}
+        className={`size-1.5 shrink-0 rounded-full ${limits.old || known.length === 0 ? 'bg-(--quibo-faint)' : 'bg-[#34d399]'}`}
       />
       <span className="truncate">
         <Trans

@@ -85,7 +85,7 @@ export function QuiboNeedsYouView({
           <h1 className="text-[18px] font-semibold tracking-[-0.02em]">
             {t('quibo.shell.nav.needsYou', 'Needs you')}
           </h1>
-          <p className="mt-0.5 text-[12.5px] text-[#6e6e77]">
+          <p className="mt-0.5 text-[12.5px] text-(--quibo-faint)">
             {activeOrg
               ? t(
                   'quibo.shell.needsYou.subtitle',
@@ -127,7 +127,7 @@ export function QuiboNeedsYouView({
             <div className="text-[14px] font-medium text-[#ececef]">
               {t('quibo.shell.needsYou.empty', 'Nothing needs you right now')}
             </div>
-            <div className="max-w-md text-[12.5px] text-[#6e6e77]">
+            <div className="max-w-md text-[12.5px] text-(--quibo-faint)">
               {t(
                 'quibo.shell.needsYou.emptyHint',
                 'When an agent asks a question, opens a spec for approval, or waits for a merge gate, it will appear here.'
@@ -145,7 +145,9 @@ export function QuiboNeedsYouView({
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 text-[13.5px] font-semibold text-[#ececef]">
                       <span className="size-2 shrink-0 rounded-full bg-[#f59e0b]" />
-                      <span className="font-mono text-[12px] text-[#6e6e77]">{item.cardId}</span>
+                      <span className="font-mono text-[12px] text-(--quibo-faint)">
+                        {item.cardId}
+                      </span>
                       <span className="truncate">{item.ticketTitle}</span>
                       {showComputer && item.source ? (
                         <span className="shrink-0 rounded border border-[#232327] bg-[#18181c] px-1.5 py-0.5 font-mono text-[10px] text-[#a1a1aa]">
@@ -215,7 +217,9 @@ export function QuiboNeedsYouView({
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 text-[13.5px] font-semibold text-[#ececef]">
                       <span className="size-2 shrink-0 rounded-full bg-[#f59e0b]" />
-                      <span className="font-mono text-[12px] text-[#6e6e77]">{ticket.cardId}</span>
+                      <span className="font-mono text-[12px] text-(--quibo-faint)">
+                        {ticket.cardId}
+                      </span>
                       <span className="truncate">{ticket.title}</span>
                       {showComputer && ticket.source ? (
                         <span className="shrink-0 rounded border border-[#232327] bg-[#18181c] px-1.5 py-0.5 font-mono text-[10px] text-[#a1a1aa]">

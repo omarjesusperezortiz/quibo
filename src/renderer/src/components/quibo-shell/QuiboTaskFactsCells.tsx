@@ -1,12 +1,13 @@
 import type React from 'react'
 import { Badge } from '@/components/ui/badge'
 import { useTranslate } from '@/i18n/use-translate'
-import { cn } from '@/lib/class-names'
 import type { QuiboTaskFacts, QuiboTaskStage } from './quibo-task-facts'
 import { externalPhaseLabel, QuiboExternalMark } from './QuiboExternalTicket'
 import { QuiboHeldTicketMark } from './QuiboHeldTicketMark'
 import { PipelineGap } from './QuiboPipelineCells'
 import { pipelinePhaseLabel } from './QuiboPipelineRow'
+import { QuiboStatePill } from './QuiboStatePill'
+import { externalPhaseTone, phaseTone, type QuiboStateTone } from './quibo-state-tone'
 import { NotKnown } from './QuiboUsageTable'
 import { standingRoleName } from './use-quibo-standing-sessions'
 
@@ -33,9 +34,15 @@ function Stage({ stage }: { stage: QuiboTaskStage }): React.JSX.Element {
     return <QuiboHeldTicketMark />
   }
   if (stage.kind === 'cancelled') {
-    return <Badge variant="compactOutline">{t('quibo.shell.factory.cancelled', 'Cancelled')}</Badge>
+    return (
+      <QuiboStatePill tone="neutral">
+        {t('quibo.shell.factory.cancelled', 'Cancelled')}
+      </QuiboStatePill>
+    )
   }
-  return <Badge variant="compactOutline">{pipelinePhaseLabel(stage.id, t)}</Badge>
+  return (
+    <QuiboStatePill tone={phaseTone(stage.id)}>{pipelinePhaseLabel(stage.id, t)}</QuiboStatePill>
+  )
 }
 
 export function QuiboTaskStageCell({ facts }: CellProps): React.JSX.Element {
@@ -45,7 +52,9 @@ export function QuiboTaskStageCell({ facts }: CellProps): React.JSX.Element {
     return phase === 'unknown' ? (
       <NotKnown />
     ) : (
-      <Badge variant="compactOutline">{externalPhaseLabel(phase, t)}</Badge>
+      <QuiboStatePill tone={externalPhaseTone(phase)}>
+        {externalPhaseLabel(phase, t)}
+      </QuiboStatePill>
     )
   }
   return facts ? <Stage stage={facts.stage} /> : facts === null ? <NoTicket /> : <NotKnown />
@@ -61,19 +70,20 @@ export function QuiboTaskAgentsCell({ facts }: CellProps): React.JSX.Element {
   if (external) {
     return <QuiboExternalMark work={external} />
   }
-  const pills: { label: string; className?: string; title?: string }[] = []
+  const pills: { label: string; tone: QuiboStateTone; title?: string }[] = []
   if (assignedTo) {
-    pills.push({ label: standingRoleName(t, assignedTo) })
+    pills.push({ label: standingRoleName(t, assignedTo), tone: 'neutral' })
   }
   if (agents?.kind === 'running' || agents?.kind === 'waiting') {
     pills.push({
       label: agents.role ?? agents.machine,
       title: [agents.role, agents.machine].filter(Boolean).join(' · '),
-      className: agents.kind === 'waiting' ? 'text-status-warning-text' : 'text-status-success'
+      tone: agents.kind === 'waiting' ? 'waiting' : 'active'
     })
   } else if (agents?.kind === 'ran') {
     pills.push({
-      label: t('quibo.shell.tasks.ranOn', 'Ran on {{computer}}', { computer: agents.machine })
+      label: t('quibo.shell.tasks.ranOn', 'Ran on {{computer}}', { computer: agents.machine }),
+      tone: 'neutral'
     })
   }
   if (pills.length === 0) {
@@ -81,10 +91,10 @@ export function QuiboTaskAgentsCell({ facts }: CellProps): React.JSX.Element {
   }
   return (
     <span className="flex min-w-0 gap-1">
-      {pills.map(({ label, className, title = label }) => (
-        <Badge key={title} variant="compactOutline" title={title} className="min-w-0 shrink">
-          <span className={cn('truncate', className ?? 'text-muted-foreground')}>{label}</span>
-        </Badge>
+      {pills.map(({ label, tone, title = label }) => (
+        <QuiboStatePill key={title} tone={tone} title={title} className="shrink">
+          {label}
+        </QuiboStatePill>
       ))}
     </span>
   )

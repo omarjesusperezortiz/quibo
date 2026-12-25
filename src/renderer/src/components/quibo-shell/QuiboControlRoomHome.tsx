@@ -112,11 +112,11 @@ export function QuiboControlRoomHome({
           <h1 className="text-[18px] font-semibold tracking-[-0.02em] text-[#ececef]">
             {t('quibo.shell.home.title', 'Control room')}
           </h1>
-          <span className="text-[12.5px] text-[#6e6e77]">
+          <span className="text-[12.5px] text-(--quibo-faint)">
             {activeOrg?.name ?? t('quibo.shell.home.selectOrganisation', 'Select an organisation')}
           </span>
         </div>
-        <div className="flex items-center gap-3 text-[11.5px] text-[#6e6e77]">
+        <div className="flex items-center gap-3 text-[11.5px] text-(--quibo-faint)">
           <span className="inline-flex items-center gap-1.5">
             <span
               className={
@@ -168,7 +168,7 @@ export function QuiboControlRoomHome({
             <button
               type="button"
               onClick={() => onNavigate('needs-you')}
-              className="text-[11.5px] text-[#6e6e77] transition-colors hover:text-[#ececef]"
+              className="text-[11.5px] text-(--quibo-faint) transition-colors hover:text-[#ececef]"
             >
               {t('quibo.shell.home.openQueue', 'Open queue →')}
             </button>
@@ -176,7 +176,7 @@ export function QuiboControlRoomHome({
 
           <div className="flex flex-1 flex-col gap-2">
             {approvals.length === 0 && needsHumanTickets.length === 0 ? (
-              <div className="flex flex-1 items-center justify-center rounded-lg border border-[#1c1c20] bg-[#101012] p-6 text-center text-[12.5px] text-[#6e6e77]">
+              <div className="flex flex-1 items-center justify-center rounded-lg border border-[#1c1c20] bg-[#101012] p-6 text-center text-[12.5px] text-(--quibo-faint)">
                 {itemsRead
                   ? t(
                       'quibo.shell.home.allClear',
@@ -198,7 +198,7 @@ export function QuiboControlRoomHome({
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 truncate text-[12.5px] font-medium text-[#ececef]">
-                        <span className="font-mono text-[11.5px] text-[#6e6e77]">
+                        <span className="font-mono text-[11.5px] text-(--quibo-faint)">
                           {item.cardId}
                         </span>
                         <span className="truncate">{item.ticketTitle}</span>
@@ -208,7 +208,7 @@ export function QuiboControlRoomHome({
                           </span>
                         ) : null}
                       </div>
-                      <div className="mt-0.5 truncate text-[11.5px] text-[#6e6e77]">
+                      <div className="mt-0.5 truncate text-[11.5px] text-(--quibo-faint)">
                         {item.summary} · {relativeAge(t, item.createdAt)}
                       </div>
                     </div>
@@ -242,7 +242,7 @@ export function QuiboControlRoomHome({
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 truncate text-[12.5px] font-medium text-[#ececef]">
-                        <span className="font-mono text-[11.5px] text-[#6e6e77]">
+                        <span className="font-mono text-[11.5px] text-(--quibo-faint)">
                           {ticket.cardId}
                         </span>
                         <span className="truncate">{ticket.title}</span>
@@ -252,7 +252,7 @@ export function QuiboControlRoomHome({
                           </span>
                         ) : null}
                       </div>
-                      <div className="mt-0.5 truncate text-[11.5px] text-[#6e6e77]">
+                      <div className="mt-0.5 truncate text-[11.5px] text-(--quibo-faint)">
                         {ticket.reason || ticket.status} · {relativeAge(t, ticket.updatedAt)}
                       </div>
                     </div>
@@ -291,7 +291,7 @@ export function QuiboControlRoomHome({
             <button
               type="button"
               onClick={() => onNavigate('agents')}
-              className="text-[11.5px] text-[#6e6e77] transition-colors hover:text-[#ececef]"
+              className="text-[11.5px] text-(--quibo-faint) transition-colors hover:text-[#ececef]"
             >
               {t('quibo.shell.home.allSessions', 'All sessions →')}
             </button>
@@ -299,7 +299,7 @@ export function QuiboControlRoomHome({
 
           <div className="flex flex-1 flex-col gap-2.5">
             {shownSessions.length === 0 ? (
-              <div className="flex flex-1 items-center justify-center rounded-lg border border-[#1c1c20] bg-[#101012] p-6 text-center text-[12.5px] text-[#6e6e77]">
+              <div className="flex flex-1 items-center justify-center rounded-lg border border-[#1c1c20] bg-[#101012] p-6 text-center text-[12.5px] text-(--quibo-faint)">
                 {agentsKnown
                   ? t(
                       'quibo.shell.home.noAgents',
@@ -329,7 +329,7 @@ export function QuiboControlRoomHome({
                       {t('quibo.shell.home.openTerminal', 'Open terminal')}
                     </button>
                   </div>
-                  <div className="text-[11.5px] text-[#6e6e77]">{session.subtitle}</div>
+                  <div className="text-[11.5px] text-(--quibo-faint)">{session.subtitle}</div>
                   <div className="truncate rounded border border-[#1c1c20] bg-[#141416] px-2.5 py-1.5 font-mono text-[11px] text-[#a1a1aa]">
                     {`> ${session.detail}`}
                   </div>

@@ -5,13 +5,15 @@ import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { agentTypeToIconAgent } from '../../../../shared/agent-status/presentation/agent-type-icon-agent'
 import { useWorktreeAgentRows } from '../sidebar/workspace-card/activity/useWorktreeAgentRows'
-import { getOrcaStatusBadgeVariant, getOrcaStatusLabel } from './orca-status-labels'
+import { getOrcaStatusLabel } from './orca-status-labels'
 import { QuiboAgentPlaceBadge } from './QuiboAgentPlaceBadge'
 import { QuiboAgentWaitingBadge } from './QuiboAgentWaitingBadge'
 import { TimeAgo } from './QuiboHealthTables'
 import { QuiboPipelineActivity } from './QuiboPipelineActivity'
 import { PipelineGap } from './QuiboPipelineCells'
 import type { QuiboPipelineRowActions } from './QuiboPipelineRow'
+import { QuiboStatePill } from './QuiboStatePill'
+import { agentStatusTone } from './quibo-state-tone'
 import { QuiboTicketCard, QuiboTicketNote, QuiboTicketSection } from './QuiboTicketSection'
 import { formatComputerName } from './QuiboTopBar'
 import { standingRoleName, type useQuiboStandingSessions } from './use-quibo-standing-sessions'
@@ -105,9 +107,9 @@ export function QuiboTicketAgents({
           {row?.waiting ? (
             <QuiboAgentWaitingBadge />
           ) : claim ? (
-            <Badge variant={getOrcaStatusBadgeVariant(claim.status)}>
+            <QuiboStatePill tone={agentStatusTone(claim.status)}>
               {getOrcaStatusLabel(claim.status, t)}
-            </Badge>
+            </QuiboStatePill>
           ) : null}
           {workspaceId ? (
             <Button variant="outline" size="xs" onClick={() => onOpenWorkspace(workspaceId)}>

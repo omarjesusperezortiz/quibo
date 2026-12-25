@@ -4,6 +4,8 @@ import { Bot, GitPullRequest, Maximize, Minus, Plus, User } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
+import { STATE_TEXT } from './quibo-state-tone'
 import {
   NODE_HEIGHT,
   NODE_WIDTH,
@@ -26,15 +28,17 @@ function stepKind(step: QuiboWorkflowStep, t: Translate): { icon: typeof Bot; la
   return { icon: Bot, label: t('quibo.shell.workflows.agent', 'Agent') }
 }
 
+/** A merge gate passes on GitHub, so nobody approves it here. */
+const waitsForApproval = ({ needsApproval, passesOn }: QuiboWorkflowStep): boolean =>
+  needsApproval === true && passesOn !== 'merge'
+
 function stepNotes(step: QuiboWorkflowStep, t: Translate): string[] {
   const passes =
     step.passesOn === 'merge'
       ? t('quibo.shell.workflows.passesOnMerge', 'Passes when merged')
-      : step.needsApproval
-        ? t('quibo.shell.workflows.needsApproval', 'Waits for approval')
-        : step.verdict
-          ? t('quibo.shell.workflows.verdict', 'Ends with pass or fail')
-          : null
+      : step.verdict && !waitsForApproval(step)
+        ? t('quibo.shell.workflows.verdict', 'Ends with pass or fail')
+        : null
   const back = !step.returnsTo
     ? null
     : step.kind === 'person'
@@ -89,14 +93,25 @@ function WorkflowLane({ workflow }: { workflow: QuiboWorkflow }): React.JSX.Elem
         <ol>
           {graph.nodes.map(({ step, key, x }) => {
             const { icon: Icon, label } = stepKind(step, t)
+            const gate = waitsForApproval(step)
             return (
               <li
                 key={key}
-                className="absolute top-0 flex flex-col gap-1 overflow-hidden rounded-lg border border-border bg-card p-3 text-card-foreground"
+                data-gate={gate || undefined}
+                className={cn(
+                  'absolute top-0 flex flex-col gap-1 overflow-hidden rounded-lg border bg-card p-3 text-card-foreground',
+                  gate ? 'border-[#fbbf24]/50' : 'border-border'
+                )}
                 style={{ left: x, width: NODE_WIDTH, height: NODE_HEIGHT }}
               >
                 <span className="flex items-center gap-2 text-sm font-medium">
-                  <Icon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+                  <Icon
+                    aria-hidden
+                    className={cn(
+                      'size-3.5 shrink-0',
+                      step.kind === 'person' ? STATE_TEXT.waiting : 'text-muted-foreground'
+                    )}
+                  />
                   <span className="truncate" title={step.name}>
                     {step.name}
                   </span>
@@ -104,6 +119,14 @@ function WorkflowLane({ workflow }: { workflow: QuiboWorkflow }): React.JSX.Elem
                 <span className="truncate text-xs text-muted-foreground">
                   {step.role ? `${label} · ${step.role}` : label}
                 </span>
+                {gate ? (
+                  <span
+                    className={cn('flex items-center gap-1.5 truncate text-xs', STATE_TEXT.waiting)}
+                  >
+                    <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" />
+                    {t('quibo.shell.workflows.needsApproval', 'Waits for approval')}
+                  </span>
+                ) : null}
                 {stepNotes(step, t).map((note) => (
                   <span key={note} className="truncate text-xs" title={note}>
                     {note}

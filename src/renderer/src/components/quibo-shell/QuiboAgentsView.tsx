@@ -4,8 +4,7 @@ import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBots, useBotsEnabled } from '@/lib/bot-catalog'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { useAppStore } from '@/store'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { selectActiveTabForWorktree } from '@/store/slices/tabs/active-tab-selection'
 import { findOpenStandingSession } from './quibo-standing-sessions'
 import { botOfHomeWorkspace } from '../../../../shared/bots/bot-homes'
@@ -122,8 +121,9 @@ export function QuiboAgentsView({
   const activeWorktreeId = useAppStoreKey('activeWorktreeId')
   const bot = botOfHomeWorkspace(useBots(useBotsEnabled()), activeWorktreeId)
   const activeTabId = useAppStoreKey('activeTabId')
-  const frontTabId = useAppStore((s) =>
-    activeWorktreeId ? (selectActiveTabForWorktree(s, activeWorktreeId)?.id ?? null) : null
+  const frontTabId = useAppStoreFields(
+    ['activeGroupIdByWorktree', 'groupsByWorktree', 'unifiedTabsByWorktree'],
+    (s) => (activeWorktreeId ? (selectActiveTabForWorktree(s, activeWorktreeId)?.id ?? null) : null)
   )
   const openStanding = findOpenStandingSession(standing, activeTabId, frontTabId)
   // Mounted from the first visit on, so an open dialog survives the switch to a session.
