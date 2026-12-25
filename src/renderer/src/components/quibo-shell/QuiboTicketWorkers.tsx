@@ -79,7 +79,9 @@ function WorkerRow({
     session && role ? role : null,
     session?.subtitle ?? cloud?.session.projectPath.split(/[\\/]/).findLast(Boolean) ?? null,
     worker.computerName,
-    worker.ownerUnknown ? t('quibo.shell.agents.ownerUnknown', 'Organisation not known') : null,
+    worker.ownerUnknown
+      ? t('quibo.shell.agents.ownerUnknown', 'Not matched to an organisation')
+      : null,
     worker.ownerUnknown ? cloud?.session.ticket : null,
     cloud && !cloud.session.branch ? t('quibo.shell.cloud.noBranch', 'No branch found') : null
   ].filter(Boolean)
