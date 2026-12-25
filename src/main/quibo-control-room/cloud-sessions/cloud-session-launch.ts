@@ -1,6 +1,7 @@
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import type { QuiboLaunchCloudSessionArgs } from '../../../shared/rpc-contract/quibo/cloud-session-params'
 import { getOwnerRepoForRemote } from '../../github/repositories/github-repository-identity'
+import { listConfiguredOrgs } from '../org-registry'
 import {
   readCloudSessionPrompt,
   readCloudSessionRecord,
@@ -44,6 +45,14 @@ export async function cloudRepositoryAt(path: string): Promise<string> {
   return `${origin.owner}/${origin.repo}`
 }
 
+async function orgServedOn(port: number): Promise<string | undefined> {
+  const orgs = await listConfiguredOrgs().catch(() => [])
+  const served = orgs.filter(
+    ({ engineUrl }) => URL.canParse(engineUrl) && new URL(engineUrl).port === String(port)
+  )
+  return served.length === 1 ? served[0].name : undefined
+}
+
 /** Starts a session from the branch the project has on GitHub, and records it. */
 export async function launchQuiboCloudSession(
   args: QuiboLaunchCloudSessionArgs,
@@ -64,7 +73,8 @@ export async function launchQuiboCloudSession(
     },
     readCloudLaunch
   )
-  const { ticket, org, title, model, runId } = args
+  const { ticket, title, model, runId, enginePort } = args
+  const org = args.org ?? (enginePort ? await orgServedOn(enginePort) : undefined)
   const record = await registerCloudSession({
     id,
     ticket: ticket ?? null,

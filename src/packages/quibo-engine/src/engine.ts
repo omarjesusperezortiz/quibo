@@ -34,6 +34,7 @@ import { createLessons } from './lessons'
 import { createFakeRunner } from './runner/fake'
 import { createHerdrRunner } from './runner/herdr'
 import { createOrcaRunner } from './runner/orca'
+import { createCloudRunner, withCloudSteps } from './runner/cloud'
 import { createEventStore, createMemberService, createTicketService } from './tickets'
 import { createWorkflowService } from './workflows'
 import { createDefinitionService } from './definitions'
@@ -80,7 +81,11 @@ export function createEngine(
   context.autoStart = central
     ? createCentralAutoStartService(context, central)
     : createAutoStartService(context)
-  const runners = { fake: createFakeRunner, orca: createOrcaRunner, herdr: createHerdrRunner }
+  const runners = {
+    fake: createFakeRunner,
+    orca: (own: EngineContext) => withCloudSteps(createOrcaRunner(own), createCloudRunner(own)),
+    herdr: createHerdrRunner
+  }
   if (typeof config.options.vaultKey === 'string') {
     context.environments = createEnvironmentService(
       context.db,

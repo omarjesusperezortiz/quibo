@@ -197,6 +197,10 @@ export type WorkflowStep = {
   requires?: 'merge'
   /** On a check step. */
   reviewer?: Reviewer
+  /** An agent step that runs as a Claude cloud session instead of on this computer. */
+  runsOn?: 'claude-cloud'
+  /** Which Claude runs a cloud step. */
+  model?: string
 }
 
 export type Workflow = {

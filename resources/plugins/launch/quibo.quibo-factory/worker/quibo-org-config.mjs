@@ -27147,36 +27147,7 @@ var inputSchema = external_exports.strictObject({
   version: external_exports.number().int().positive().optional()
 });
 
-// src/packages/quibo-engine/src/workflows/rules.ts
-var MACHINE_OFFLINE_AFTER_MS = 3 * CLAIM_HEARTBEAT_MS;
-
-// src/packages/quibo-engine/src/workflows/index.ts
-var runnerRuleSchema = external_exports.discriminatedUnion("kind", [
-  external_exports.strictObject({ kind: external_exports.literal("local-only") }),
-  external_exports.strictObject({ kind: external_exports.literal("cloud-only") }),
-  external_exports.strictObject({ kind: external_exports.literal("any") }),
-  external_exports.strictObject({ kind: external_exports.literal("machine"), machineId: external_exports.string().min(1) })
-]);
-var nameSchema2 = external_exports.string().trim().min(1);
-var reviewerSchema = external_exports.strictObject({
-  login: external_exports.string().regex(/^[A-Za-z0-9][A-Za-z0-9-]*(?:\[bot\])?$/, "The name of a GitHub bot"),
-  ask: external_exports.string().trim().min(1).max(500),
-  waitMinutes: external_exports.number().int().positive().max(1440).optional()
-});
-var stepSchema = external_exports.strictObject({
-  name: nameSchema2,
-  needsApproval: external_exports.boolean(),
-  kind: external_exports.enum(STEP_KINDS).optional(),
-  role: nameSchema2.optional(),
-  instructions: external_exports.string().optional(),
-  returnsTo: nameSchema2.optional(),
-  verdict: external_exports.literal(true).optional(),
-  passesOn: external_exports.literal("merge").optional(),
-  requires: external_exports.literal("merge").optional(),
-  reviewer: reviewerSchema.optional()
-}).refine((step) => step.kind !== "person" || !step.role || step.role === "owner", {
-  message: "A person step is decided by the owner"
-}).transform((step) => step.kind === "person" ? { ...step, needsApproval: true } : step);
+// src/packages/quibo-engine/src/workflows/step-problem.ts
 var sharedPersonStep = (steps) => steps.find(
   (step) => step.kind === "person" && steps.some((other) => other !== step && other.name === step.name)
 )?.name;
@@ -27205,8 +27176,22 @@ function githubProblem(steps) {
   }
   return void 0;
 }
+function cloudProblem(steps) {
+  for (const { name, kind, verdict, runsOn, model } of steps) {
+    if (runsOn && kind && kind !== "agent") {
+      return `Step ${name}: only an agent step can run on Claude cloud`;
+    }
+    if (runsOn && verdict) {
+      return `Step ${name}: a Claude cloud session cannot give a verdict`;
+    }
+    if (model && !runsOn) {
+      return `Step ${name}: only a step that runs on Claude cloud can name its model`;
+    }
+  }
+  return void 0;
+}
 function stepProblem(steps) {
-  const problem = githubProblem(steps);
+  const problem = githubProblem(steps) ?? cloudProblem(steps);
   if (problem) {
     return problem;
   }
@@ -27234,6 +27219,40 @@ function stepProblem(steps) {
   }
   return void 0;
 }
+
+// src/packages/quibo-engine/src/workflows/rules.ts
+var MACHINE_OFFLINE_AFTER_MS = 3 * CLAIM_HEARTBEAT_MS;
+
+// src/packages/quibo-engine/src/workflows/index.ts
+var runnerRuleSchema = external_exports.discriminatedUnion("kind", [
+  external_exports.strictObject({ kind: external_exports.literal("local-only") }),
+  external_exports.strictObject({ kind: external_exports.literal("cloud-only") }),
+  external_exports.strictObject({ kind: external_exports.literal("any") }),
+  external_exports.strictObject({ kind: external_exports.literal("machine"), machineId: external_exports.string().min(1) })
+]);
+var nameSchema2 = external_exports.string().trim().min(1);
+var reviewerSchema = external_exports.strictObject({
+  login: external_exports.string().regex(/^[A-Za-z0-9][A-Za-z0-9-]*(?:\[bot\])?$/, "The name of a GitHub bot"),
+  ask: external_exports.string().trim().min(1).max(500),
+  waitMinutes: external_exports.number().int().positive().max(1440).optional()
+});
+var cloudModelSchema = external_exports.string().regex(/^[a-z][a-z0-9.-]{0,60}$/, "The name of a model");
+var stepSchema = external_exports.strictObject({
+  name: nameSchema2,
+  needsApproval: external_exports.boolean(),
+  kind: external_exports.enum(STEP_KINDS).optional(),
+  role: nameSchema2.optional(),
+  instructions: external_exports.string().optional(),
+  returnsTo: nameSchema2.optional(),
+  verdict: external_exports.literal(true).optional(),
+  passesOn: external_exports.literal("merge").optional(),
+  requires: external_exports.literal("merge").optional(),
+  reviewer: reviewerSchema.optional(),
+  runsOn: external_exports.literal("claude-cloud").optional(),
+  model: cloudModelSchema.optional()
+}).refine((step) => step.kind !== "person" || !step.role || step.role === "owner", {
+  message: "A person step is decided by the owner"
+}).transform((step) => step.kind === "person" ? { ...step, needsApproval: true } : step);
 var workflowSchema = external_exports.object({
   name: nameSchema2,
   steps: external_exports.array(stepSchema).refine((steps) => !sharedPersonStep(steps), {
@@ -27336,7 +27355,11 @@ var stepSchema2 = external_exports.strictObject({
   /** Skipped when the ticket had nothing to merge. */
   requires: external_exports.literal("merge").optional(),
   /** On a check: a bot that has to review the last commit. */
-  reviewer: reviewerSchema.optional()
+  reviewer: reviewerSchema.optional(),
+  /** Runs the agent as a Claude cloud session instead of on this computer. */
+  runsOn: external_exports.literal("claude-cloud").optional(),
+  /** Which Claude runs the cloud session. */
+  model: cloudModelSchema.optional()
 }).superRefine((step, issues) => {
   const { kind, role } = step;
   if (kind === "person" ? role && role !== "owner" : kind !== "check" && !role) {
