@@ -106,7 +106,7 @@ export const QuiboTaskRow = memo(function QuiboTaskRow({
             className={cn(
               'flex min-w-0 gap-2',
               launch || facts?.internal || facts?.external
-                ? 'flex-col items-start gap-1 @2xl:flex-row @2xl:items-center'
+                ? 'flex-col items-start gap-1 @4xl:flex-row @4xl:items-center'
                 : 'items-center'
             )}
           >
@@ -131,12 +131,12 @@ export const QuiboTaskRow = memo(function QuiboTaskRow({
               </span>
             ) : null}
             {facts?.internal ? (
-              <span className="flex @2xl:order-first">
+              <span className="flex @4xl:order-first">
                 <QuiboInternalMark assignedTo={facts.assignedTo} whoClassName="@4xl:hidden" />
               </span>
             ) : null}
             {launch ? (
-              <span className={cn('@4xl:hidden', facts?.internal && '@max-2xl:hidden')}>
+              <span className={cn('@4xl:hidden', facts?.internal && '@max-4xl:hidden')}>
                 <QuiboHeldTicketMark />
               </span>
             ) : null}

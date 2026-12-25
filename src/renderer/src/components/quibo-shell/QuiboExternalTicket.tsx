@@ -50,7 +50,10 @@ export function QuiboExternalMark({
   withPhase?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
-  const label = [holderLabel(holder, t), ...(withPhase ? [externalPhaseLabel(phase, t)] : [])]
+  const label = [
+    holderLabel(holder, t),
+    ...(withPhase && phase !== 'unknown' ? [externalPhaseLabel(phase, t)] : [])
+  ]
   return (
     <Badge
       variant="compactOutline"

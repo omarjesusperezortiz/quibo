@@ -4478,7 +4478,7 @@
         "ticketCount_other": "{{count}} tickets",
         "sessionCount_one": "{{count}} session",
         "sessionCount_other": "{{count}} sessions",
-        "ownerUnknown": "Organisation not known",
+        "ownerUnknown": "Not matched to an organisation",
         "agentCount_one": "{{count}} agent",
         "agentCount_other": "{{count}} agents",
         "agentNotReported": "The engine is running this ticket but does not say which agent has it.",
