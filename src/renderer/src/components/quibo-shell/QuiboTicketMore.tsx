@@ -4,6 +4,7 @@ import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { extractRelatedLinks } from '../task-page/split-list/task-split-list-model'
 import type { QuiboTicketSteps } from '../../../../shared/quibo/ticket-steps'
 import type { Worktree } from '../../../../shared/worktree/types'
+import { cloudSessionMoments } from './quibo-cloud-session-status'
 import { QuiboAgentPlaceBadge } from './QuiboAgentPlaceBadge'
 import type { QuiboPipelineRowActions } from './QuiboPipelineRow'
 import { QuiboTicketNote, QuiboTicketSection, QuiboTicketTime } from './QuiboTicketSection'
@@ -83,7 +84,6 @@ function events(
   steps: QuiboTicketSteps | null,
   t: Translate
 ) {
-  const cloud = row?.cloudSession
   const known: [string, string | null | undefined][] = [
     [t('quibo.shell.drawer.created', 'Ticket created'), ticket?.createdAt],
     [
@@ -93,7 +93,7 @@ function events(
       }),
       claim?.claimedAt
     ],
-    [t('quibo.shell.drawer.cloudStarted', 'Cloud session recorded'), cloud?.recordedAt],
+    ...(row?.cloudSessions ?? []).flatMap(({ session }) => cloudSessionMoments(session, t)),
     ...approvals.map((approval): [string, string] => [
       t('quibo.shell.drawer.asked', 'Asked for approval: {{summary}}', {
         summary: approval.summary
@@ -152,7 +152,6 @@ function Runs({
         .flat()
         .find(({ id }) => id === workspaceId)
     : undefined
-  const cloud = detail.row?.cloudSession
   const runs = [
     ...(workspace
       ? [
@@ -165,17 +164,13 @@ function Runs({
           }
         ]
       : []),
-    ...(cloud
-      ? [
-          {
-            id: cloud.id,
-            name: cloud.id,
-            hint: [cloud.repo, cloud.branch].filter(Boolean).join(' · '),
-            place: 'cloud' as const,
-            onOpen: () => onOpenCloudSession(cloud)
-          }
-        ]
-      : [])
+    ...(detail.row?.cloudSessions ?? []).map(({ session }) => ({
+      id: session.id,
+      name: session.id,
+      hint: [session.repo, session.branch].filter(Boolean).join(' · '),
+      place: 'cloud' as const,
+      onOpen: () => onOpenCloudSession(session)
+    }))
   ]
   return (
     <QuiboTicketSection id="runs" title={t('quibo.shell.drawer.runs', 'Runs')} count={runs.length}>

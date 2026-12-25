@@ -953,6 +953,13 @@ import {
   RepoUpdate
 } from './projects/repo-params'
 import {
+  QuiboCloudProjectParams,
+  QuiboCloudRunParams,
+  QuiboCloudSessionIdParams,
+  QuiboLaunchCloudSessionParams,
+  QuiboMessageCloudSessionParams
+} from './quibo/cloud-session-params'
+import {
   QuiboAnswerTicketParams,
   QuiboCancelTicketParams,
   QuiboCreateTicketParams,
@@ -2482,6 +2489,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'quibo.editTicket': QuiboEditTicketParams,
   'quibo.getAgentSecretSwitch': QuiboGetAgentSecretSwitchParams,
   'quibo.getAutoStart': QuiboGetAutoStartParams,
+  'quibo.getCloudRun': QuiboCloudRunParams,
+  'quibo.getCloudStatusSetup': QuiboCloudProjectParams,
   'quibo.getEvals': QuiboGetUsageParams,
   'quibo.getGithubRepositoryFacts': QuiboGetGithubRepositoryFactsParams,
   'quibo.getMachineHealth': null,
@@ -2495,6 +2504,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'quibo.getTicketSteps': QuiboGetTicketStepsParams,
   'quibo.getUsage': QuiboGetUsageParams,
   'quibo.inviteMember': QuiboInviteMemberParams,
+  'quibo.launchCloudSession': QuiboLaunchCloudSessionParams,
   'quibo.launchTicket': QuiboLaunchTicketParams,
   'quibo.listCloudSessions': null,
   'quibo.listGithubRepositories': null,
@@ -2502,7 +2512,10 @@ export const RPC_PARAMS_BY_METHOD = {
   'quibo.listOwnPullRequests': QuiboListOwnPullRequestsParams,
   'quibo.listSecrets': QuiboListSecretsParams,
   'quibo.makeTicketDiagrams': QuiboMakeTicketDiagramsParams,
+  'quibo.messageCloudSession': QuiboMessageCloudSessionParams,
   'quibo.postTicketDiagrams': QuiboPostTicketDiagramsParams,
+  'quibo.proposeCloudStatusSetup': QuiboCloudProjectParams,
+  'quibo.relaunchCloudSession': QuiboCloudSessionIdParams,
   'quibo.runBrokered': QuiboRunBrokeredParams,
   'quibo.setAgentSecretSwitch': QuiboSetAgentSecretSwitchParams,
   'quibo.setAutoStart': QuiboSetAutoStartParams,

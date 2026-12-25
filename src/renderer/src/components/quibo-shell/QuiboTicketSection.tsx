@@ -9,12 +9,15 @@ export function QuiboTicketSection({
   id,
   title,
   count = 0,
+  action,
   children
 }: {
   id: string
   title: string
   /** Shown after the title once there is something to count. */
   count?: number
+  /** At the end of the title's line. */
+  action?: React.ReactNode
   children: React.ReactNode
 }): React.JSX.Element {
   return (
@@ -23,9 +26,12 @@ export function QuiboTicketSection({
       data-ticket-section={id}
       className="flex flex-col gap-2 border-t border-border px-4 py-3 text-xs"
     >
-      <h3 className="text-2xs font-semibold tracking-wider text-muted-foreground uppercase">
-        {count > 0 ? `${title} (${count})` : title}
-      </h3>
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        <h3 className="text-2xs font-semibold tracking-wider text-muted-foreground uppercase">
+          {count > 0 ? `${title} (${count})` : title}
+        </h3>
+        {action}
+      </div>
       {children}
     </section>
   )

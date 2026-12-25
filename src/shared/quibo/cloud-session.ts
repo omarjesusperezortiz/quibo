@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import { CloudSessionLiveSchema } from './cloud-status/cloud-session-live'
 
 export const GITHUB_REPO = /^[\w.-]+\/[\w.-]+$/
 const SESSION_ID = /^session_[A-Za-z0-9]{8,64}$/
@@ -73,7 +74,16 @@ export const QuiboCloudSessionSchema = lazyZodSchema(() =>
     branch: z.string().nullable(),
     prNumber: z.number().int().positive().nullable(),
     /** Read once the pull request is known. Older hosts do not send it. */
-    pullRequest: CloudPullRequestSchema.optional().catch(undefined)
+    pullRequest: CloudPullRequestSchema.optional().catch(undefined),
+    /** What it was launched for: a workflow step, or what a person asked. */
+    title: z.string().optional().catch(undefined),
+    /** The ticket's organisation; ids like `T-1` repeat between them. */
+    org: z.string().optional().catch(undefined),
+    model: z.string().optional().catch(undefined),
+    /** Its repository had Quibo's status hooks when it was launched. */
+    reports: z.boolean().optional().catch(undefined),
+    /** Null when it does not report what it is doing. Older hosts do not send it. */
+    live: CloudSessionLiveSchema.nullish().catch(undefined)
   })
 )
 

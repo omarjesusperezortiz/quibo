@@ -1,0 +1,28 @@
+{"session": "work", "event": "SessionStart", "at": 1798190929672}
+{"session": "work", "event": "UserPromptSubmit", "at": 1798190932663}
+{"session": "work", "event": "PreToolUse", "at": 1798190937156, "tool": "Bash", "command": "git status -sb && ls -la && (git checkout claude/hello-txt-c"}
+{"session": "work", "event": "Stop", "at": 1798190943874, "background": false}
+{"session": "work", "event": "SubagentStop", "at": 1798190946608}
+{"session": "work", "event": "UserPromptSubmit", "at": 1798191186185}
+{"session": "work", "event": "PreToolUse", "at": 1798191190974, "tool": "Bash", "command": "sleep 150"}
+{"session": "work", "event": "PreToolUse", "at": 1798191192959, "tool": "Bash", "command": "find /home/user/example -name .git -prune -o"}
+{"session": "work", "event": "SubagentStop", "at": 1798191197681}
+{"session": "work", "event": "PreToolUse", "at": 1798191200516, "tool": "Bash", "command": "grep . /tmp/hook-report.log | cut -c1-2000 > debug.jsonl; ca"}
+{"session": "work", "event": "PreToolUse", "at": 1798191207458, "tool": "Bash", "command": "git add debug.jsonl && git commit -q -m \"Add debug.jsonl\" -m"}
+{"session": "work", "event": "Stop", "at": 1798191215665, "background": true}
+{"session": "work", "event": "SubagentStop", "at": 1798191219550}
+{"session": "work", "event": "UserPromptSubmit", "at": 1798191343241}
+{"session": "work", "event": "Stop", "at": 1798191348390, "background": false}
+{"session": "work", "event": "SubagentStop", "at": 1798191351433}
+{"session": "work", "event": "UserPromptSubmit", "at": 1798191470909}
+{"session": "work", "event": "PreToolUse", "at": 1798191475389, "tool": "Bash", "command": "git fetch origin main && git checkout origin/main -- .claude"}
+{"session": "work", "event": "PreToolUse", "at": 1798191479744, "tool": "Bash", "command": "touch ask-me.txt"}
+{"session": "work", "event": "Stop", "at": 1798191485148, "background": false}
+{"session": "work", "event": "PreToolUse", "at": 1798191490790, "tool": "Bash", "command": "git status --short && git branch --show-current && git diff "}
+{"session": "work", "event": "Stop", "at": 1798191500203, "background": false}
+{"session": "work", "event": "SubagentStop", "at": 1798191503508}
+{"session": "asks", "event": "SessionStart", "at": 1798191991184}
+{"session": "asks", "event": "UserPromptSubmit", "at": 1798191994366}
+{"session": "asks", "event": "PreToolUse", "at": 1798191997916, "tool": "Bash", "command": "touch ask-me.txt"}
+{"session": "asks", "event": "PermissionRequest", "at": 1798192000685, "tool": "Bash", "command": "touch ask-me.txt"}
+{"session": "asks", "event": "Notification", "at": 1798192006686}

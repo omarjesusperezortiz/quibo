@@ -134,7 +134,7 @@ export function QuiboShell({
     orgName: state.activeOrg?.name ?? null,
     section: state.section
   })
-  const cloudSessions = useQuiboCloudSessions(
+  const { cloudSessions, refreshCloudSessions } = useQuiboCloudSessions(
     state.computers,
     agentsVisible || state.section === 'factory' || drawer.opened !== null
   )
@@ -279,6 +279,8 @@ export function QuiboShell({
             cloudSessions={cloudSessions}
             onOpenWorkspace={handleSelectSession}
             onOpenCloudSession={openCloudSession}
+            onTeleport={handleTeleport}
+            onCloudSessionsChanged={refreshCloudSessions}
           >
             <QuiboShellContent
               key={visit}

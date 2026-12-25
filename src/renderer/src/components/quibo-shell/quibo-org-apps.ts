@@ -57,7 +57,7 @@ const sameName = (left: string, right: string): boolean =>
   left.trim().toLowerCase() === right.trim().toLowerCase()
 
 /** Whether the repository is the project: for certain, only by its name, or not at all. */
-function matchRepo(project: QuiboProjectSummary, repo: Repo): 'certain' | 'name' | null {
+export function matchRepo(project: QuiboProjectSummary, repo: Repo): 'certain' | 'name' | null {
   const identity = repo.gitRemoteIdentity
   const projectRemote = project.repo?.remote
   const repoRemote = remoteKey(identity?.remoteUrl ?? '')
