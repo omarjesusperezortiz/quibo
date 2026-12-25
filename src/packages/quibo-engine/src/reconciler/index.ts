@@ -18,12 +18,14 @@ import { SETTLED, createPullRequestCheck, type ObservedSession } from './check-p
 import { freeWorktrees } from './free-worktrees'
 import { configuredPullRequests } from './github'
 import { createFactsRefresh, type Seen } from './refresh-facts'
+import { createPullRequestWatch } from './watch-pull-requests'
 import { ticketBranch } from '../runner/orca/session-view'
 
 const reconcilerSchema = z.strictObject({
   intervalMs: z.number().int().positive().default(300_000),
   stuckMinutes: z.number().positive().default(30),
-  offlineMinutes: z.number().positive().default(10)
+  offlineMinutes: z.number().positive().default(10),
+  pullRequestWatchMs: z.number().int().positive().default(20_000)
 })
 
 export type ReconcilerHooks = {
@@ -260,13 +262,29 @@ export function createReconciler(
     return findings
   }
 
+  const watchPullRequests = createPullRequestWatch({
+    context,
+    pullRequests,
+    engineActor,
+    observeSessions,
+    checkPullRequest,
+    refreshFacts
+  })
+
   // One pass at a time: two would act twice on the same finding.
   let queue: Promise<unknown> = Promise.resolve()
   let timer: NodeJS.Timeout | undefined
+  let watchTimer: NodeJS.Timeout | undefined
   let stopped = false
 
   function enqueue(): Promise<Finding[]> {
     const next = queue.then(() => (stopped ? [] : pass()))
+    queue = next.catch(() => {})
+    return next
+  }
+
+  function enqueueWatch(): Promise<Finding[]> {
+    const next = queue.then(() => (stopped ? [] : watchPullRequests()))
     queue = next.catch(() => {})
     return next
   }
@@ -285,10 +303,19 @@ export function createReconciler(
         options.intervalMs
       )
       timer.unref()
+      watchTimer = setInterval(
+        () =>
+          void enqueueWatch().catch((error) =>
+            console.error('Reconciler pull request watch failed', error)
+          ),
+        options.pullRequestWatchMs
+      )
+      watchTimer.unref()
     },
     async stop() {
       stopped = true
       clearInterval(timer)
+      clearInterval(watchTimer)
       await queue
     }
   }
