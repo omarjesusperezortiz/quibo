@@ -1,0 +1,122 @@
+#!/bin/bash
+# Installs the app already built in ~/quibo-release (or $QUIBO_BUILD_CHECKOUT) into /Applications, restarts Quibo and runs
+# the real-app smoke. Run it from Terminal.app: sessions inside Quibo may end with the restart.
+# Usage: quibo-install-built-app.sh [--force]   (--force: go on although engine runs are in flight)
+#
+# After a local rebuild the new build has a new code signature, so macOS asks about the "Quibo Safe Storage"
+# Keychain item. That prompt blocks the main thread at startup: the debugging port 9229 accepts connections but
+# never answers, and terminal calls time out. So the new build is allowed in the Keychain before it is launched
+# (when the login keychain password is available), and if the app still does not answer, it is force-quit and
+# launched again.
+set -euo pipefail
+# A bare SSH shell has no node or pnpm on its PATH.
+export PATH="$HOME/.local/share/fnm/aliases/default/bin:$PATH"
+command -v pnpm >/dev/null || { echo "pnpm not found, nothing changed."; exit 1; }
+repo="${QUIBO_BUILD_CHECKOUT:-$HOME/quibo-release}"
+new="$repo/dist/mac-arm64/Quibo.app"
+app=/Applications/Quibo.app
+backups="$HOME/quibo-app-backups"
+here="$(cd "$(dirname "$0")" && pwd)"
+answer_seconds="${QUIBO_INSTALL_ANSWER_SECONDS:-45}"
+version() { defaults read "$1/Contents/Info" CFBundleShortVersionString; }
+
+codesign --verify --deep "$new"
+running="$("$HOME/.local/bin/quibo-engine" list | awk '$2 == "running"')"
+if [[ -n "$running" && "${1:-}" != --force ]]; then
+  echo "Engine runs in flight, nothing changed:"; echo "$running"; exit 1
+fi
+# A ticket can say needs-owner while its agent still works; the restart would end that agent.
+busy=""
+for n in $("$HOME/.local/bin/quibo-engine" list | awk '$2 == "needs-owner" {sub("#", "", $1); print $1}'); do
+  if [[ -n "$(find -L "$HOME/Library/Application Support/Quibo/claude-profiles"/*/home/projects -maxdepth 2 -path "*ticket-$n-*" -name '*.jsonl' -mmin -3 2>/dev/null)" ]]; then busy="$busy #$n"; fi
+done
+if [[ -n "$busy" && "${1:-}" != --force ]]; then
+  echo "Agents still at work on:$busy (their tickets say needs-owner). Nothing changed."; exit 1
+fi
+if pgrep -f 'scripts/build-local-mac.sh' >/dev/null; then
+  echo "A build is being written to $repo/dist. Nothing changed."; exit 1
+fi
+if [[ "${TERM_PROGRAM:-}" == *[Oo]rca* || "${TERM_PROGRAM:-}" == *[Qq]uibo* ]]; then
+  echo "This is a terminal inside Quibo; run it from Terminal.app."; exit 1
+fi
+backup="$backups/Quibo-$(version "$app").app"
+echo "Installing $(version "$new") over $(version "$app")"
+mkdir -p "$backups"
+rm -rf "$app.new"
+ditto "$new" "$app.new"
+xattr -cr "$app.new"
+
+osascript -e 'tell application "Quibo" to quit'
+for _ in $(seq 30); do pgrep -f "$app/Contents/MacOS/Quibo" >/dev/null || break; sleep 1; done
+if pgrep -f "$app/Contents/MacOS/Quibo" >/dev/null; then
+  echo "Quibo did not quit within 30 s; nothing was replaced."; rm -rf "$app.new"; exit 1
+fi
+# Settings and encrypted tokens, saved while the app is closed; private to this user.
+data="$backups/data-$(date +%Y%m%d-%H%M%S)"
+mkdir -m 700 "$data"
+for dir in Quibo orca; do
+  [[ -d "$HOME/Library/Application Support/$dir" ]] || continue
+  if ! rsync -a --no-specials --no-devices "$HOME/Library/Application Support/$dir" "$data/"; then
+    echo "Could not back up the app data; nothing was replaced."; rm -rf "$app.new"; open -g "$app"; exit 1
+  fi
+done
+echo "App data saved in $data"
+[[ -e "$backup" ]] && backup="$backup.$(date +%s)"
+mv "$app" "$backup"
+mv "$app.new" "$app" || { mv "$backup" "$app"; echo "Install failed; old app restored."; exit 1; }
+echo "Old app kept at $backup"
+
+# Allows the new build to read its Keychain item without a prompt. Needs the login keychain password in
+# QUIBO_LOGIN_KEYCHAIN_PASS; without it, the hang check below still recovers a blocked start.
+allow_keychain() {
+  local script="$here/quibo-keychain-allow.sh"
+  [[ -x "$script" ]] || script="$HOME/projects/personal/quibo-ops/bin/quibo-keychain-allow.sh"
+  if [[ -z "${QUIBO_LOGIN_KEYCHAIN_PASS:-}" ]]; then
+    echo "QUIBO_LOGIN_KEYCHAIN_PASS is not set; not changing the Keychain access of the new build."
+    return 0
+  fi
+  if [[ -x "$script" ]] && "$script" "$app"; then
+    echo "New build allowed to read its Keychain item."
+  else
+    echo "Could not allow the new build in the Keychain; a prompt may block the start."
+  fi
+}
+
+answers() {
+  for _ in $(seq "$1"); do
+    curl -s -m 2 http://127.0.0.1:9229/json/version | grep -q Browser && return 0
+    sleep 1
+  done
+  return 1
+}
+
+launch() {
+  open -g "$app" --args --remote-debugging-port=9229 --remote-debugging-address=127.0.0.1
+}
+
+force_quit() {
+  osascript -e 'tell application "Quibo" to quit' >/dev/null 2>&1 || true
+  for _ in $(seq 10); do pgrep -x Quibo >/dev/null || return 0; sleep 1; done
+  # A main thread blocked on the Keychain prompt does not answer a normal quit.
+  pkill -9 -x Quibo || true
+  sleep 2
+  # The prompt of the killed app would otherwise stay on screen.
+  pkill -x SecurityAgent || true
+}
+
+allow_keychain
+launch
+if ! answers "$answer_seconds"; then
+  echo "Quibo does not answer on port 9229 after $answer_seconds s; force-quitting and launching it again."
+  force_quit
+  allow_keychain
+  launch
+  if ! answers 60; then
+    echo "Installed, but the app still does not answer after a relaunch. Look for a Keychain prompt on this Mac"
+    echo "(quibo-keychain-allow.sh), then run: cd $repo && pnpm smoke:real-app --app $app"
+    exit 1
+  fi
+  echo "Quibo answers after the relaunch."
+fi
+cd "$repo"
+pnpm smoke:real-app --app "$app" 2>&1 | tee "$HOME/Library/Logs/quibo-real-app-smoke.log"
