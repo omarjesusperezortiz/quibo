@@ -3,7 +3,7 @@ import type {
   QuiboMachineHealth,
   QuiboOrgSnapshot
 } from '../../../../shared/quibo/control-room-types'
-import { liveReadings } from './quibo-computer-readings'
+import { liveReadings, healthForOrg } from './quibo-computer-readings'
 
 const HEALTH: QuiboMachineHealth = {
   hostname: 'mini',
@@ -106,4 +106,12 @@ describe('liveReadings', () => {
       expect(live.orgs.map((org) => org.online)).toEqual([false])
     }
   })
+})
+
+it('does not call the engine online while the organisation on screen cannot reach its own', () => {
+  const health = { engineOnline: true }
+
+  expect(healthForOrg(health, { online: false })?.engineOnline).toBe(false)
+  expect(healthForOrg(health, { online: true })).toBe(health)
+  expect(healthForOrg(health, null)).toBe(health)
 })

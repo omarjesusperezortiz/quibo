@@ -4,7 +4,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import type { QuiboOrgSummary } from '../../../../shared/quibo/control-room-types'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
-import { dropOrgItems, dropSnapshotItems } from './quibo-computer-readings'
+import { dropOrgItems, dropSnapshotItems, healthForOrg } from './quibo-computer-readings'
 import { UNKNOWN_CLAUDE_LIMITS } from './quibo-claude-limits'
 import { LOCAL_ID, pickDefaultOrg, readFleetView, startComputerId } from './quibo-fleet-view'
 import { hasConfirmedNoOrganisation } from './quibo-no-organisation'
@@ -270,7 +270,7 @@ export function useQuiboShellState() {
     setSection,
     snapshot,
     workItems,
-    health: live.health,
+    health: healthForOrg(live.health, activeOrg),
     healthChecking: connection === 'connected' ? healthChecking : connection === 'connecting',
     fleet,
     claudeLimits: targetEntry?.claudeLimits ?? UNKNOWN_CLAUDE_LIMITS,
