@@ -37,6 +37,23 @@ export function showWorkspace(
   }
 }
 
+type TabsState = Pick<ReturnType<typeof useAppStore.getState>, 'unifiedTabsByWorktree'>
+
+function tabCount(state: TabsState, worktreeId: string): number {
+  return state.unifiedTabsByWorktree?.[worktreeId]?.length ?? 0
+}
+
+/** The open workspace when it just lost its last tab: a CLI close leaves it selected and blank. */
+function lostLastTab(
+  previous: TabsState & { activeWorktreeId: string | null },
+  next: TabsState & { activeWorktreeId: string | null }
+): string | null {
+  const id = next.activeWorktreeId
+  return id && id === previous.activeWorktreeId && tabCount(previous, id) && !tabCount(next, id)
+    ? id
+    : null
+}
+
 function runMarked(marker: { current: boolean }, change: () => void): void {
   marker.current = true
   try {
@@ -116,28 +133,39 @@ export function useQuiboWorkspaceView(
 
   useEffect(() => {
     let previous = useAppStore.getState()
-    return subscribeAppStoreKeys(['activeView', 'activeWorktreeId', 'persistedUIReady'], () => {
-      const next = useAppStore.getState()
-      const revealed =
-        next.activeView === 'terminal' &&
-        next.activeWorktreeId !== null &&
-        // Restoring the last session at start is no reveal.
-        previous.persistedUIReady &&
-        next.workspaceSessionReady &&
-        (previous.activeView !== 'terminal' ||
-          (inAgentsRef.current && previous.activeWorktreeId !== next.activeWorktreeId))
-      // Closing the last tab leaves Orca with no workspace, and the session with nothing to show.
-      const closed = previous.activeWorktreeId !== null && next.activeWorktreeId === null
-      previous = next
-      if (writingRef.current) {
-        return
+    return subscribeAppStoreKeys(
+      ['activeView', 'activeWorktreeId', 'persistedUIReady', 'unifiedTabsByWorktree'],
+      () => {
+        const next = useAppStore.getState()
+        const revealed =
+          next.activeView === 'terminal' &&
+          next.activeWorktreeId !== null &&
+          // Restoring the last session at start is no reveal.
+          previous.persistedUIReady &&
+          next.workspaceSessionReady &&
+          (previous.activeView !== 'terminal' ||
+            (inAgentsRef.current && previous.activeWorktreeId !== next.activeWorktreeId))
+        // Closing the last tab leaves Orca with no workspace, and the session with nothing to show.
+        const closed = previous.activeWorktreeId !== null && next.activeWorktreeId === null
+        const emptied = lostLastTab(previous, next)
+        previous = next
+        if (writingRef.current) {
+          return
+        }
+        if (revealed) {
+          reveal()
+        } else if (closed) {
+          setSessionOpen(false)
+        } else if (emptied) {
+          // A tab that is being replaced is back by the next turn.
+          setTimeout(() => {
+            if (tabCount(useAppStore.getState(), emptied) === 0) {
+              setSessionOpen(false)
+            }
+          })
+        }
       }
-      if (revealed) {
-        reveal()
-      } else if (closed) {
-        setSessionOpen(false)
-      }
-    })
+    )
   }, [reveal])
 
   // Terminal shortcuts act on Orca's terminal view, so it is on only while a terminal shows.
