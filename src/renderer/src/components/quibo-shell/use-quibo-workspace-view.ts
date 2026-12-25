@@ -133,37 +133,39 @@ export function useQuiboWorkspaceView(
 
   useEffect(() => {
     let previous = useAppStore.getState()
-    const keys = ['activeView', 'activeWorktreeId', 'persistedUIReady', 'unifiedTabsByWorktree']
-    return subscribeAppStoreKeys(keys as Parameters<typeof subscribeAppStoreKeys>[0], () => {
-      const next = useAppStore.getState()
-      const revealed =
-        next.activeView === 'terminal' &&
-        next.activeWorktreeId !== null &&
-        // Restoring the last session at start is no reveal.
-        previous.persistedUIReady &&
-        next.workspaceSessionReady &&
-        (previous.activeView !== 'terminal' ||
-          (inAgentsRef.current && previous.activeWorktreeId !== next.activeWorktreeId))
-      // Closing the last tab leaves Orca with no workspace, and the session with nothing to show.
-      const closed = previous.activeWorktreeId !== null && next.activeWorktreeId === null
-      const emptied = lostLastTab(previous, next)
-      previous = next
-      if (writingRef.current) {
-        return
+    return subscribeAppStoreKeys(
+      ['activeView', 'activeWorktreeId', 'persistedUIReady', 'unifiedTabsByWorktree'],
+      () => {
+        const next = useAppStore.getState()
+        const revealed =
+          next.activeView === 'terminal' &&
+          next.activeWorktreeId !== null &&
+          // Restoring the last session at start is no reveal.
+          previous.persistedUIReady &&
+          next.workspaceSessionReady &&
+          (previous.activeView !== 'terminal' ||
+            (inAgentsRef.current && previous.activeWorktreeId !== next.activeWorktreeId))
+        // Closing the last tab leaves Orca with no workspace, and the session with nothing to show.
+        const closed = previous.activeWorktreeId !== null && next.activeWorktreeId === null
+        const emptied = lostLastTab(previous, next)
+        previous = next
+        if (writingRef.current) {
+          return
+        }
+        if (revealed) {
+          reveal()
+        } else if (closed) {
+          setSessionOpen(false)
+        } else if (emptied) {
+          // A tab that is being replaced is back by the next turn.
+          setTimeout(() => {
+            if (tabCount(useAppStore.getState(), emptied) === 0) {
+              setSessionOpen(false)
+            }
+          })
+        }
       }
-      if (revealed) {
-        reveal()
-      } else if (closed) {
-        setSessionOpen(false)
-      } else if (emptied) {
-        // A tab that is being replaced is back by the next turn.
-        setTimeout(() => {
-          if (tabCount(useAppStore.getState(), emptied) === 0) {
-            setSessionOpen(false)
-          }
-        })
-      }
-    })
+    )
   }, [reveal])
 
   // Terminal shortcuts act on Orca's terminal view, so it is on only while a terminal shows.
