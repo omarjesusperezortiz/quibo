@@ -69,7 +69,7 @@ export function openCloudSession(session: QuiboCloudSession): void {
 export function teleportCloudSession(
   session: QuiboCloudSession,
   computer: QuiboComputerOption,
-  selectSession: (worktreeId: string) => void,
+  selectSession: (worktreeId: string, options?: { seed: boolean }) => void,
   t: Translate
 ): void {
   const command = teleportCommand(session.id)
@@ -86,7 +86,8 @@ export function teleportCloudSession(
     )
     return
   }
-  selectSession(checkoutId)
+  // The teleport terminal is the only one this workspace needs.
+  selectSession(checkoutId, { seed: false })
   createNewTerminalTab(checkoutId, undefined, {
     command,
     onSettled: (started) => {

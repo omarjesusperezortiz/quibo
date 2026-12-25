@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { activateAndRevealWorkspaceWithOutcome } from '@/lib/workspace/activation/worktree-activation'
 import { useAppStore } from '@/store'
 import { appStoreActions } from '@/store/actions'
 import { findKnownWorktreeById } from '@/store/slices/worktrees/listing/detected-worktree-meta'
@@ -8,6 +9,9 @@ import { computerIdOfHost, type QuiboComputerSession } from './quibo-computer-se
 import { keepAutomationsOnClose, sectionToTopLevelView } from './quibo-section-view'
 import type { QuiboShellState } from './use-quibo-shell-state'
 
+/** `seed: false` is for a caller that opens its own terminal there. */
+export type QuiboOpenSessionOptions = { seed?: boolean }
+
 function activeWorkspaceComputerId(worktreeId: string): string {
   const store = useAppStore.getState()
   const hostId =
@@ -16,9 +20,21 @@ function activeWorkspaceComputerId(worktreeId: string): string {
 }
 
 /** Names the computer only for a remote one: Orca keeps no host for this computer's workspaces. */
-function showWorkspace(id: string, session: QuiboComputerSession | undefined): void {
+export function showWorkspace(
+  id: string,
+  session: QuiboComputerSession | undefined,
+  { seed = true }: QuiboOpenSessionOptions = {}
+): void {
   const hostId = session?.hostId === LOCAL_EXECUTION_HOST_ID ? undefined : session?.hostId
   appStoreActions.setActiveWorktree(id, hostId)
+  // A workspace with no tabs shows nothing at all, so it gets a terminal as from Orca's sidebar.
+  if (seed && useAppStore.getState().reconcileWorktreeTabModel(id).renderableTabCount === 0) {
+    activateAndRevealWorkspaceWithOutcome(id, {
+      executionHostId: hostId,
+      revealInSidebar: false,
+      clearSidebarFilters: false
+    })
+  }
 }
 
 function runMarked(marker: { current: boolean }, change: () => void): void {
@@ -33,7 +49,7 @@ function runMarked(marker: { current: boolean }, change: () => void): void {
 export type QuiboWorkspaceView = {
   /** Agents shows one terminal or chat instead of its lists. */
   sessionOpen: boolean
-  openSession: (worktreeId: string) => void
+  openSession: (worktreeId: string, options?: QuiboOpenSessionOptions) => void
   /** Shows the workspace Orca has open. */
   showSession: () => void
   showList: () => void
@@ -162,9 +178,9 @@ export function useQuiboWorkspaceView(
   ])
 
   const openSession = useCallback(
-    (worktreeId: string) => {
+    (worktreeId: string, options?: QuiboOpenSessionOptions) => {
       const session = sessions.find(({ id }) => id === worktreeId)
-      write(() => showWorkspace(worktreeId, session))
+      write(() => showWorkspace(worktreeId, session, options))
       reveal()
     },
     [sessions, reveal, write]
