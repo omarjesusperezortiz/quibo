@@ -126,9 +126,16 @@ export function useQuiboWorkspaceView(
         next.workspaceSessionReady &&
         (previous.activeView !== 'terminal' ||
           (inAgentsRef.current && previous.activeWorktreeId !== next.activeWorktreeId))
+      // Closing the last tab leaves Orca with no workspace, and the session with nothing to show.
+      const closed = previous.activeWorktreeId !== null && next.activeWorktreeId === null
       previous = next
-      if (revealed && !writingRef.current) {
+      if (writingRef.current) {
+        return
+      }
+      if (revealed) {
         reveal()
+      } else if (closed) {
+        setSessionOpen(false)
       }
     })
   }, [reveal])
