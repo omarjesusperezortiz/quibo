@@ -1,4 +1,4 @@
-import { appStoreActions } from '@/store'
+import { appStoreActions } from '@/store/actions'
 import type { QuiboApp } from './quibo-org-apps'
 
 /** Orca's new workspace dialog on one of the organisation's apps, or the way to add the first. */

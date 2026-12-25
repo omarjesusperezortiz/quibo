@@ -3,7 +3,7 @@ import type { QuiboApp } from './quibo-org-apps'
 import { openQuiboNewSession } from './quibo-new-session'
 
 const openModal = vi.hoisted(() => vi.fn())
-vi.mock('@/store', () => ({ appStoreActions: { openModal } }))
+vi.mock('@/store/actions', () => ({ appStoreActions: { openModal } }))
 beforeEach(() => openModal.mockClear())
 
 const app = (repoId: string | null): QuiboApp => ({ repoId }) as QuiboApp

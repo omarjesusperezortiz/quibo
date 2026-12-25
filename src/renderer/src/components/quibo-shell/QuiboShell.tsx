@@ -126,8 +126,8 @@ export function QuiboShell({
 
   const handleNewSession = useCallback(() => {
     setSection('agents')
-    openQuiboNewSession(orgApps)
-  }, [setSection, orgApps])
+    openQuiboNewSession(orgApps.apps)
+  }, [setSection, orgApps.apps])
 
   const drawer = useQuiboTicketDrawer({
     computerId: state.activeComputer.id,
