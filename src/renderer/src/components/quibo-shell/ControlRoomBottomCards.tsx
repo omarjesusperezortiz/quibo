@@ -154,7 +154,10 @@ export function ControlRoomBottomCards({
             health={health}
             healthChecking={healthChecking}
             orgName={orgName}
-            agents={agents.get(activeComputer.id)}
+            // All Machines with one computer shows that computer's card.
+            agents={agents.get(
+              activeComputer.isAllMachines ? (fleet?.[0]?.computer.id ?? '') : activeComputer.id
+            )}
             claudeLimits={claudeLimits}
           />
         ) : null}
