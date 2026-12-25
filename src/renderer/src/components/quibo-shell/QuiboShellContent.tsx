@@ -25,6 +25,7 @@ type QuiboShellContentProps = {
   standingAgents: QuiboStandingAgentsReading
   onOpenIntegrations: () => void
   sprintCounts: HomeProps['sprintCounts']
+  notionCards: React.ComponentProps<typeof QuiboTasksView>['notionCards']
   runningSessions: HomeProps['runningSessions']
   liveAgentCount: HomeProps['liveAgentCount']
   waitingAgentCount: HomeProps['waitingAgentCount']
@@ -55,6 +56,7 @@ export function QuiboShellContent({
   standingAgents,
   onOpenIntegrations,
   sprintCounts,
+  notionCards,
   runningSessions,
   liveAgentCount,
   waitingAgentCount,
@@ -130,6 +132,7 @@ export function QuiboShellContent({
     <QuiboTasksView
       key={`${state.activeComputer.id}:${state.activeOrg?.name}`}
       notion={notion}
+      notionCards={notionCards}
       target={state.target}
       targetName={severalComputers ? state.targetComputerName : undefined}
       activeOrg={state.activeOrg}

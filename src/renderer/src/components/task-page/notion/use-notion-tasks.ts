@@ -72,6 +72,10 @@ export function useNotionTaskList(
   useEffect(() => subscribeNotionConnectionChanged(() => setReloadCount((count) => count + 1)), [])
   // Drops answers that arrive after a newer search, reload or organisation.
   const generation = useRef(0)
+  const shownCount = useRef(0)
+  useEffect(() => {
+    shownCount.current = state.tasks.length
+  }, [state.tasks.length])
 
   useEffect(() => {
     const timer = setTimeout(() => setSearch(query), SEARCH_DEBOUNCE_MS)
@@ -94,12 +98,19 @@ export function useNotionTaskList(
           ? { ...previous, loadingMore: true, error: null }
           : { ...previous, loading: true, loadingMore: false, error: null }
       )
-      const result: NotionListTasksResult = await notionListTasks(target, {
-        repoId,
-        organisationId,
-        ...(search ? { query: search } : {}),
-        ...(cursor ? { cursor } : {})
-      }).catch(failed)
+      const read = (from: string | null): Promise<NotionListTasksResult> =>
+        notionListTasks(target, {
+          repoId,
+          organisationId,
+          ...(search ? { query: search } : {}),
+          ...(from ? { cursor: from } : {})
+        }).catch(failed)
+      // A reload reads every page on screen before swapping, so the list does not shrink meanwhile.
+      const result: NotionListTasksResult = cursor
+        ? await read(cursor)
+        : ((shownCount.current > 0
+            ? await refreshNotionTaskPages(read, shownCount.current)
+            : null) ?? (await read(null)))
       if (current !== generation.current) {
         return
       }

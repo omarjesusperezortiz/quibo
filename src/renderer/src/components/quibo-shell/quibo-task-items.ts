@@ -88,14 +88,24 @@ function engineTicketToNormalized(ticket: QuiboEngineTicket): NormalizedTaskItem
   }
 }
 
+/** The card's row carries the id Pipeline and the drawer show for its ticket. */
+function withTicketName(
+  item: NormalizedTaskItem,
+  tickets: readonly QuiboEngineTicket[] | undefined
+): NormalizedTaskItem {
+  const name = tickets?.length === 1 ? ticketName(tickets[0]) : null
+  return name && !item.title.includes(name) ? { ...item, title: `${name} · ${item.title}` } : item
+}
+
 /** Notion's cards, then the engine tickets that belong to none of them. */
 export function buildTaskItems(
   cards: readonly NotionTask[],
   tickets: readonly QuiboEngineTicket[]
 ): NormalizedTaskItem[] {
-  const matched = new Set([...matchCards(cards, tickets).values()].flat())
+  const byCard = matchCards(cards, tickets)
+  const matched = new Set([...byCard.values()].flat())
   return [
-    ...cards.map(notionTaskToNormalized),
+    ...cards.map((card) => withTicketName(notionTaskToNormalized(card), byCard.get(card.id))),
     ...tickets.filter((ticket) => !matched.has(ticket)).map(engineTicketToNormalized)
   ]
 }

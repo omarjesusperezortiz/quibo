@@ -7,7 +7,7 @@ import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host
 import { useNotionTaskList } from '../task-page/notion/use-notion-tasks'
 import { navCount, type QuiboNavCount } from './quibo-nav-counts'
 import type { QuiboSprintCounts } from './quibo-shell-types'
-import { NOTION_REFRESH_MS } from './quibo-org-notion'
+import { NOTION_MAX_CARDS, NOTION_REFRESH_MS } from './quibo-org-notion'
 import { countSprintTasks } from './quibo-sprint-counts'
 import { buildTaskItems } from './quibo-task-items'
 import { stateOfCategory } from './quibo-ticket-visibility'
@@ -21,9 +21,11 @@ export function useNotionSprintCounts(
   /** What the Tasks screen lists; `tickets` may be of several computers. */
   snapshot: QuiboOrgSnapshot | null
 ): {
-  counts: QuiboSprintCounts
+  sprintCounts: QuiboSprintCounts
   cardTitles: readonly string[]
   tasksCount: QuiboNavCount | undefined
+  /** The one reading of the organisation's cards, which the Tasks screen lists too. */
+  notionCards: ReturnType<typeof useNotionTaskList>
   /** The last read of the cards worked; a connection alone says nothing about them. */
   notionSynced: boolean
 } {
@@ -47,7 +49,7 @@ export function useNotionSprintCounts(
       !homeNotion.unmapped &&
       !homeNotion.error &&
       homeNotion.tasks.length > 0 &&
-      homeNotion.tasks.length < 100 &&
+      homeNotion.tasks.length < NOTION_MAX_CARDS &&
       Boolean(homeNotion.nextCursor) &&
       !homeNotion.loading &&
       !homeNotion.loadingMore
@@ -87,5 +89,11 @@ export function useNotionSprintCounts(
           snapshot.error !== null ||
           Boolean(snapshot.unread?.includes('tickets'))))
   })
-  return { counts, cardTitles, tasksCount, notionSynced: homeNotion.syncedAt !== null }
+  return {
+    sprintCounts: counts,
+    cardTitles,
+    tasksCount,
+    notionCards: homeNotion,
+    notionSynced: homeNotion.syncedAt !== null
+  }
 }
