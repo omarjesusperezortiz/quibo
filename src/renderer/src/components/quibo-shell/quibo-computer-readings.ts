@@ -50,3 +50,13 @@ export function liveReadings<T extends ComputerReadings>(
     ...(readings.otherOrgSnapshots ? { otherOrgSnapshots: [] } : {})
   }
 }
+
+/**
+ * The computer's health counts any organisation's engine; the window shows one organisation, so
+ * with that engine down it must not read as online.
+ */
+export const healthForOrg = <Health extends { engineOnline: boolean }>(
+  health: Health | null,
+  org: { online: boolean } | null
+): Health | null =>
+  health?.engineOnline && org && !org.online ? { ...health, engineOnline: false } : health
