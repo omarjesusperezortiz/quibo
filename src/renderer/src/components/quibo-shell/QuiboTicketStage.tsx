@@ -39,7 +39,10 @@ export function ticketStatusLabel(
   if (row?.held) {
     return t('quibo.shell.heldTicket', 'Waiting for Launch')
   }
-  return row && !row.cancelled ? pipelinePhaseLabel(COLUMNS[row.phase].id, t) : status
+  if (row?.cancelled) {
+    return t('quibo.shell.factory.cancelled', 'Cancelled')
+  }
+  return row ? pipelinePhaseLabel(COLUMNS[row.phase].id, t) : status
 }
 
 /** The ticket's status in the Pipeline's own words. */
