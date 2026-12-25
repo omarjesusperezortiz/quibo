@@ -53,7 +53,12 @@ export function QuiboSecretForm({
           disabled={Boolean(fixedName) || saving}
           aria-invalid={repeated || undefined}
           onChange={({ target }) =>
-            setTypedName(target.value.toUpperCase().replace(/[^A-Z0-9_]/g, ''))
+            setTypedName(
+              target.value
+                .toUpperCase()
+                .replace(/[\s-]/g, '_')
+                .replace(/[^A-Z0-9_]/g, '')
+            )
           }
         />
       </div>
@@ -86,6 +91,14 @@ export function QuiboSecretForm({
             : t('quibo.shell.secrets.save', 'Save')}
         </Button>
       </div>
+      {fixedName ? null : (
+        <p className="w-full text-xs text-muted-foreground">
+          {t(
+            'quibo.shell.secrets.nameRule',
+            'A name takes letters, numbers and _. Spaces and hyphens become _.'
+          )}
+        </p>
+      )}
       {repeated ? (
         <p role="alert" className="w-full text-xs text-destructive">
           {t('quibo.shell.secrets.taken', 'There is already a secret with this name.')}
