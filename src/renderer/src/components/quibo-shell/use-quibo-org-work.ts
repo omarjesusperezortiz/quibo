@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { agentsByComputer } from './quibo-computer-agents'
+import { nameByMachine } from './quibo-computer-name-address'
 import { useQuiboAgentScope } from './use-quibo-agent-scope'
 import { useQuiboAutomationsReading, useQuiboOrgAutomations } from './use-quibo-org-automations'
 import type { QuiboShellState } from './use-quibo-shell-state'
@@ -16,20 +17,18 @@ export function useQuiboOrgWork(
   cardTitles: Scope[3]
 ) {
   const reading = useQuiboAutomationsReading(state)
-  const { ownerOf, ...sessions } = useQuiboAgentScope(
-    state,
-    unplacedTabs,
-    cloudSessions,
-    cardTitles,
-    reading.key
-  )
+  const {
+    ownerOf,
+    sessionTabs: placedTabs,
+    ...sessions
+  } = useQuiboAgentScope(state, unplacedTabs, cloudSessions, cardTitles, reading.key)
   const automations = useQuiboOrgAutomations(reading, repos, ownerOf)
-  const { sessionTabs } = sessions
-  const ownTabs = useMemo(() => sessionTabs.filter(({ owner }) => owner === 'org'), [sessionTabs])
   const { fleet, activeOrg } = state
+  const sessionTabs = useMemo(() => nameByMachine(placedTabs, fleet), [placedTabs, fleet])
+  const ownTabs = useMemo(() => sessionTabs.filter(({ owner }) => owner === 'org'), [sessionTabs])
   const computerAgents = useMemo(
     () => agentsByComputer(fleet, activeOrg, ownTabs),
     [fleet, activeOrg, ownTabs]
   )
-  return { ...sessions, ownTabs, automations, computerAgents }
+  return { ...sessions, sessionTabs, ownTabs, automations, computerAgents }
 }
