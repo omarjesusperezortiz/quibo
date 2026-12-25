@@ -8,7 +8,8 @@ const store = vi.hoisted(() => ({
     activeView: 'terminal',
     activeWorktreeId: 'repo::/main' as string | null,
     persistedUIReady: true,
-    workspaceSessionReady: true
+    workspaceSessionReady: true,
+    unifiedTabsByWorktree: {} as Record<string, { id: string }[]>
   },
   listeners: new Set<() => void>()
 }))
@@ -52,4 +53,37 @@ it('returns to the Agents lists when the last tab of the open session closes', (
   })
 
   expect(result.current.sessionOpen).toBe(false)
+})
+
+it('returns to the Agents lists when the open session is left without tabs', () => {
+  vi.useFakeTimers()
+  store.state = {
+    ...store.state,
+    activeWorktreeId: 'repo::/main',
+    unifiedTabsByWorktree: { 'repo::/main': [{ id: 'tab' }] }
+  }
+  const { result } = renderHook(() =>
+    useQuiboWorkspaceView(
+      {
+        section: 'agents',
+        setSection: () => {},
+        activeComputer: computer,
+        computers: [computer],
+        selectComputer: () => {}
+      },
+      [],
+      { agentsVisible: true, settingsOpen: false, botChatOpen: false }
+    )
+  )
+  act(() => result.current.showSession())
+
+  // `quibo terminal close` removes the tab and leaves the workspace selected.
+  act(() => {
+    store.state = { ...store.state, unifiedTabsByWorktree: {} }
+    store.listeners.forEach((listener) => listener())
+    vi.runAllTimers()
+  })
+
+  expect(result.current.sessionOpen).toBe(false)
+  vi.useRealTimers()
 })
