@@ -5474,7 +5474,8 @@
         "taken": "There is already a secret with this name.",
         "unreadable": "The saved secrets on {{computer}} could not be read or written. Nothing was changed.",
         "value": "Value",
-        "heldBack": "not given to agents"
+        "heldBack": "not given to agents",
+        "nameRule": "A name takes letters, numbers and _. Spaces and hyphens become _."
       },
       "invite": {
         "needsUpdate": "The computer that runs this organisation cannot invite people yet. Update Quibo there.",
