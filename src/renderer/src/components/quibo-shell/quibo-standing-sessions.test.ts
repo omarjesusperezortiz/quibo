@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { QuiboSessionTab } from './QuiboAgentsView'
-import { findStandingSessions, type QuiboNamedTab } from './quibo-standing-sessions'
+import {
+  findOpenStandingSession,
+  findStandingSessions,
+  type QuiboNamedTab
+} from './quibo-standing-sessions'
 
 const session = (overrides: Partial<QuiboSessionTab> = {}): QuiboSessionTab => ({
   id: 'robots',
@@ -75,4 +79,17 @@ describe('findStandingSessions', () => {
   it('still needs the tab itself to be there', () => {
     expect(found([session({ live: false })], [tab({ live: false })])).toEqual([])
   })
+})
+
+it('knows a standing agent continued in chat by the front tab, not the terminal id', () => {
+  const lead = {
+    key: 'lead:w1',
+    role: 'lead',
+    tabId: 'chat-1',
+    chat: true,
+    session: { id: 'w1', active: true }
+  } as unknown as Parameters<typeof findOpenStandingSession>[0][number]
+
+  expect(findOpenStandingSession([lead], 'old-terminal', 'chat-1')).toBe(lead)
+  expect(findOpenStandingSession([lead], 'old-terminal', 'other-tab')).toBeUndefined()
 })

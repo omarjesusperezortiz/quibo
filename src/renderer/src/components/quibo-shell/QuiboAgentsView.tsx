@@ -5,6 +5,9 @@ import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBots, useBotsEnabled } from '@/lib/bot-catalog'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { useAppStore } from '@/store'
+import { selectActiveTabForWorktree } from '@/store/slices/tabs/active-tab-selection'
+import { findOpenStandingSession } from './quibo-standing-sessions'
 import { botOfHomeWorkspace } from '../../../../shared/bots/bot-homes'
 import type { QuiboCloudSession } from '../../../../shared/quibo/cloud-session'
 import type { QuiboOrgSnapshot, QuiboOrgSummary } from '../../../../shared/quibo/control-room-types'
@@ -119,9 +122,10 @@ export function QuiboAgentsView({
   const activeWorktreeId = useAppStoreKey('activeWorktreeId')
   const bot = botOfHomeWorkspace(useBots(useBotsEnabled()), activeWorktreeId)
   const activeTabId = useAppStoreKey('activeTabId')
-  const openStanding = standing.find(
-    ({ session, tabId }) => session.active && tabId === activeTabId
+  const frontTabId = useAppStore((s) =>
+    activeWorktreeId ? (selectActiveTabForWorktree(s, activeWorktreeId)?.id ?? null) : null
   )
+  const openStanding = findOpenStandingSession(standing, activeTabId, frontTabId)
   // Mounted from the first visit on, so an open dialog survives the switch to a session.
   const [visited, setVisited] = useState(false)
   if (visible && !visited) {
