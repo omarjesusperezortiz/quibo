@@ -161,7 +161,8 @@ export function createCloudRunnerWith(
         projectPath: path,
         prompt: promptFor(request, CLOUD_RULE),
         model: step.model ?? DEFAULT_MODEL,
-        ticket: ticket.id,
+        ticket: `T-${ticket.number}`,
+        enginePort: context.config.port,
         title: step.name,
         runId: id
       })

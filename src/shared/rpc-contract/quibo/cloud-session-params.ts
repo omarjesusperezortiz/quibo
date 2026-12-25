@@ -12,6 +12,8 @@ export const QuiboLaunchCloudSessionParams = lazyZodSchema(() =>
     model: z.string().regex(/^[a-z][a-z0-9.-]{0,60}$/),
     ticket: z.string().max(200).nullish(),
     org: z.string().max(200).optional(),
+    /** An engine on this computer knows its port, not what the organisation is called here. */
+    enginePort: z.number().int().positive().optional(),
     title: z.string().max(200).optional(),
     /** The engine's run that waits for it. */
     runId: z.string().max(200).optional()

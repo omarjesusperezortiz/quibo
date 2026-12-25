@@ -112,7 +112,7 @@ describe('a Claude cloud step', () => {
   it('starts from the pushed ticket branch and brings the session work back to it', async () => {
     const host = runner()
     const session = await host.start(request)
-    expect(launched).toHaveLength(1)
+    expect(launched).toMatchObject([{ ticket: 'T-1' }])
     // The cloud clones GitHub, so the earlier step has to be there already.
     git(root, 'clone', '-b', 'work', join(root, 'remote.git'), cloud)
     expect(git(cloud, 'log', '-1', '--format=%s')).toBe('earlier step')

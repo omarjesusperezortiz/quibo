@@ -31,6 +31,8 @@ export type CloudApp = {
     prompt: string
     model: string
     ticket: string
+    /** The app knows by it which organisation this is. */
+    enginePort: number
     title: string
     runId: string
   }) => Promise<void>
