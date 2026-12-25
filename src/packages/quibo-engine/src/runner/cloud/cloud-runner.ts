@@ -39,6 +39,7 @@ function needOf(run: CloudRun): string | null {
       return `The cloud session stopped with an error. Message it or relaunch it: ${urlOf(run)}`
     case 'never-started':
       return `The cloud session never started. Relaunch it: ${urlOf(run)}`
+    case undefined:
     default:
       return null
   }

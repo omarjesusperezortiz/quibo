@@ -153,7 +153,7 @@ describe('a Claude cloud step', () => {
     })
     expect(await host.answer!(session)).toBe('waiting')
     // It was messaged and finished between two looks.
-    is('idle', Date.now() + 60_000)
+    is('idle', Number.MAX_SAFE_INTEGER)
     expect(await host.answer!(session)).toBe('moved-on')
   })
 
