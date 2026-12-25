@@ -81,3 +81,17 @@ export function findStandingSessions(
     })
   )
 }
+
+/**
+ * The standing agent whose own tab is in front. A chat is no terminal, so the active terminal id
+ * does not name it: it is matched against the workspace's front tab.
+ */
+export const findOpenStandingSession = (
+  standing: readonly QuiboStandingSession[],
+  activeTerminalTabId: string | null,
+  frontTabId: string | null
+): QuiboStandingSession | undefined =>
+  standing.find(
+    ({ session, tabId, chat }) =>
+      session.active && tabId === (chat ? frontTabId : activeTerminalTabId)
+  )
