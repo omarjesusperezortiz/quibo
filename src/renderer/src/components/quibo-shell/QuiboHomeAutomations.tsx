@@ -51,7 +51,7 @@ export function QuiboHomeAutomations({
         </button>
       </div>
       {items.length === 0 && (loading || unread.length === 0) ? (
-        <div className="flex flex-1 items-center justify-center rounded-md border border-[#1c1c20] bg-[#101012] p-5 text-center text-[12px] text-[#6e6e77]">
+        <div className="flex flex-1 items-center justify-center rounded-md border border-[#1c1c20] bg-[#101012] p-5 text-center text-[12px] text-(--quibo-faint)">
           {loading
             ? t('quibo.shell.home.automationsLoading', 'Reading automations…')
             : orgName
@@ -75,7 +75,7 @@ export function QuiboHomeAutomations({
                 />
                 <span className="truncate text-[#ececef]">{auto.name}</span>
               </div>
-              <span className="ml-2 shrink-0 font-mono text-[11px] text-[#6e6e77]">
+              <span className="ml-2 shrink-0 font-mono text-[11px] text-(--quibo-faint)">
                 {auto.subtitle}
               </span>
             </div>

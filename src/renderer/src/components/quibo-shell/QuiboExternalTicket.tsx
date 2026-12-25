@@ -1,5 +1,4 @@
 import type React from 'react'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
@@ -11,6 +10,7 @@ import type {
 import { externalWork, type QuiboExternalWork } from './quibo-external-ticket'
 import { checkedHttpsUrl } from './quibo-https-url'
 import { ciCell, mergedCell, reviewCell } from './QuiboPipelineRow'
+import { QuiboStatePill } from './QuiboStatePill'
 import { QuiboTicketNote } from './QuiboTicketSection'
 
 export function externalPhaseLabel(phase: QuiboExternalPhase, t: Translate): string {
@@ -55,13 +55,12 @@ export function QuiboExternalMark({
     ...(withPhase && phase !== 'unknown' ? [externalPhaseLabel(phase, t)] : [])
   ]
   return (
-    <Badge
-      variant="compactOutline"
-      className="shrink-0"
+    <QuiboStatePill
+      tone="elsewhere"
       title={t('quibo.shell.external.readOnly', 'Quibo only shows this ticket')}
     >
       {label.join(' · ')}
-    </Badge>
+    </QuiboStatePill>
   )
 }
 

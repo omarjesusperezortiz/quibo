@@ -15,6 +15,7 @@ import { PipelineGap, WorkflowType } from './QuiboPipelineCells'
 import type { QuiboPipelineListKind } from './QuiboPipelineNotices'
 import { externalPhaseLabel, QuiboExternalMark } from './QuiboExternalTicket'
 import { QuiboHeldTicketMark } from './QuiboHeldTicketMark'
+import { pipelineRowTone, STATE_TEXT } from './quibo-state-tone'
 import { formatComputerName } from './QuiboTopBar'
 import { NotKnown } from './QuiboUsageTable'
 
@@ -156,19 +157,16 @@ export function Phases({
 }: {
   row: Pick<
     QuiboPipelineRow,
-    'phase' | 'workflowName' | 'prState' | 'cancelled' | 'held' | 'waiting' | 'external'
+    'phase' | 'group' | 'workflowName' | 'prState' | 'cancelled' | 'held' | 'waiting' | 'external'
   >
 }): React.JSX.Element {
   const t = useTranslate()
-  const { phase, cancelled, held, waiting, external } = row
-  if (cancelled) {
-    return (
-      <span className="text-muted-foreground">
-        {t('quibo.shell.factory.cancelled', 'Cancelled')}
-      </span>
-    )
+  const { phase, external } = row
+  const text = STATE_TEXT[pipelineRowTone(row)]
+  if (row.cancelled) {
+    return <span className={text}>{t('quibo.shell.factory.cancelled', 'Cancelled')}</span>
   }
-  if (held) {
+  if (row.held) {
     return <QuiboHeldTicketMark />
   }
   if (external?.phase === 'unknown') {
@@ -184,7 +182,7 @@ export function Phases({
             className={cn(
               'size-1.5 rounded-full',
               index < phase && 'bg-muted-foreground',
-              index === phase && (waiting ? 'bg-status-warning-text' : 'bg-status-success'),
+              index === phase && ['bg-current', text],
               index > phase && 'border border-muted-foreground/60'
             )}
           >
@@ -194,7 +192,7 @@ export function Phases({
           </li>
         ))}
       </ol>
-      <span aria-hidden={!external || undefined}>
+      <span aria-hidden={!external || undefined} className={text}>
         {external
           ? externalPhaseLabel(external.phase, t)
           : pipelinePhaseLabel(COLUMNS[phase].id, t)}

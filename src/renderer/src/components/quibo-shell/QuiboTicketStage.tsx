@@ -1,31 +1,34 @@
 import type React from 'react'
 import { ChevronRight } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
 import { DelayedLoadingStatus } from '@/components/ui/DelayedLoadingStatus'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import {
+  isBlockedStatus,
+  normalizeStatusCategory
+} from '../task-page/split-list/task-split-list-model'
 import type { NotionTask } from '../../../../shared/notion/notion-tasks'
 import type { QuiboTicketSteps } from '../../../../shared/quibo/ticket-steps'
 import { pipelineGroupLabel } from './QuiboPipelineCells'
-import { Phases, phaseStepLabel, pipelinePhaseLabel, StatusText } from './QuiboPipelineRow'
+import { Phases, phaseStepLabel, pipelinePhaseLabel } from './QuiboPipelineRow'
 import {
   externalPhaseLabel,
   QuiboExternalMark,
   QuiboExternalTicketDetails
 } from './QuiboExternalTicket'
 import { QuiboHeldTicketMark } from './QuiboHeldTicketMark'
-import { QuiboTicketNote, QuiboTicketPill, QuiboTicketSection } from './QuiboTicketSection'
+import { QuiboStatePill } from './QuiboStatePill'
+import { QuiboPriorityPill } from './QuiboTaskRow'
+import {
+  cardStatusTone,
+  pipelineRowTone,
+  STATE_TEXT,
+  type QuiboStateTone
+} from './quibo-state-tone'
+import { QuiboTicketNote, QuiboTicketSection } from './QuiboTicketSection'
 import { formatComputerName } from './QuiboTopBar'
 import { COLUMNS, pipelinePhases } from './quibo-pipeline-plugin'
-import type { PipelineGroup } from './quibo-pipeline-status'
 import type { QuiboDrawerTicket } from './use-quibo-drawer-ticket'
-
-const GROUP_TONES: Record<PipelineGroup, string> = {
-  running: 'text-status-success',
-  'needs-review': 'text-status-warning-text',
-  stuck: 'text-destructive',
-  merged: 'text-status-success'
-}
 
 /** The same status as text, for the full view. */
 export function ticketStatusLabel(
@@ -61,23 +64,16 @@ export function QuiboTicketStatus({
   if (row.held && !row.cancelled) {
     return <QuiboHeldTicketMark />
   }
-  const cell =
-    row.group && !row.cancelled
-      ? { label: pipelineGroupLabel(row.group, t), className: GROUP_TONES[row.group] }
-      : {
-          label: row.cancelled
-            ? t('quibo.shell.factory.cancelled', 'Cancelled')
-            : pipelinePhaseLabel(COLUMNS[row.phase].id, t),
-          className: 'text-muted-foreground'
-        }
   return (
-    <QuiboTicketPill>
-      <StatusText cell={cell} />
-    </QuiboTicketPill>
+    <QuiboStatePill tone={pipelineRowTone(row)}>
+      {row.cancelled
+        ? t('quibo.shell.factory.cancelled', 'Cancelled')
+        : row.group
+          ? pipelineGroupLabel(row.group, t)
+          : pipelinePhaseLabel(COLUMNS[row.phase].id, t)}
+    </QuiboStatePill>
   )
 }
-
-type Tone = 'normal' | 'waiting' | 'stuck'
 
 function StageSteps({
   names,
@@ -90,7 +86,7 @@ function StageSteps({
   place: number | null
   /** The ticket goes no further, so nothing is current or ahead. */
   over: boolean
-  tone: Tone
+  tone: QuiboStateTone
 }): React.JSX.Element {
   const t = useTranslate()
   // Two steps may share a name.
@@ -100,7 +96,7 @@ function StageSteps({
       {items.map(({ id, name, index }) => {
         const passed = place !== null && index < place
         const current = !over && index === place
-        const stuck = current && tone === 'stuck'
+        const stuck = current && tone === 'problem'
         return (
           <li
             key={id}
@@ -114,11 +110,9 @@ function StageSteps({
             <span
               className={cn(
                 'inline-flex min-w-0 items-center gap-1.5 rounded-md border px-1.5 py-0.5',
-                stuck
-                  ? 'border-destructive/40 bg-destructive/10 font-medium text-destructive'
-                  : current
-                    ? 'border-ring bg-accent font-semibold text-accent-foreground'
-                    : 'border-border/60 text-muted-foreground'
+                current
+                  ? ['border-current/40 font-semibold', STATE_TEXT[tone]]
+                  : 'border-border/60 text-muted-foreground'
               )}
             >
               {place === null && over ? null : (
@@ -126,15 +120,11 @@ function StageSteps({
                   aria-hidden
                   className={cn(
                     'size-1.5 shrink-0 rounded-full',
-                    stuck
-                      ? 'bg-destructive'
-                      : current
-                        ? tone === 'waiting'
-                          ? 'bg-status-warning-text'
-                          : 'bg-foreground'
-                        : passed
-                          ? 'bg-status-success'
-                          : 'border border-muted-foreground/60'
+                    current
+                      ? 'bg-current'
+                      : passed
+                        ? 'bg-status-success'
+                        : 'border border-muted-foreground/60'
                   )}
                 />
               )}
@@ -200,7 +190,7 @@ function TicketStage({
   const { status, reason } = ticket
   const over = status === 'done' || status === 'cancelled'
   const stuck = status === 'needs-owner'
-  const tone: Tone = stuck ? 'stuck' : row?.waiting ? 'waiting' : 'normal'
+  const tone = stuck ? 'problem' : row ? pipelineRowTone(row) : 'active'
   const ready = steps?.status === 'ready' ? steps : null
   // A ticket that never ran, or is over, needs no current step.
   // 'waiting' is the engine's queued: a launched ticket no computer has taken yet.
@@ -264,8 +254,17 @@ export function QuiboTicketStage({
       <TicketStage detail={detail} steps={steps} />
       {notionTask ? (
         <div className="flex flex-wrap items-center gap-2 text-muted-foreground">
-          {notionTask.status ? <Badge variant="compactOutline">{notionTask.status}</Badge> : null}
-          {notionTask.priority ? <Badge variant="compactMuted">{notionTask.priority}</Badge> : null}
+          {notionTask.status ? (
+            <QuiboStatePill
+              tone={cardStatusTone(
+                normalizeStatusCategory(notionTask.bucket, notionTask.status),
+                isBlockedStatus(notionTask.status)
+              )}
+            >
+              {notionTask.status}
+            </QuiboStatePill>
+          ) : null}
+          {notionTask.priority ? <QuiboPriorityPill value={notionTask.priority} /> : null}
           {notionTask.assignees.length > 0 ? <span>{notionTask.assignees.join(', ')}</span> : null}
         </div>
       ) : null}

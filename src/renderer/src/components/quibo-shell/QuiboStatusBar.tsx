@@ -44,7 +44,7 @@ export function QuiboStatusBar({
   return (
     <footer
       data-quibo-status-bar=""
-      className="flex h-[26px] shrink-0 items-center justify-between border-t border-[#232327] bg-[#101012] px-2 font-mono text-[11px] text-[#6e6e77] select-none"
+      className="flex h-[26px] shrink-0 items-center justify-between border-t border-[#232327] bg-[#101012] px-2 font-mono text-[11px] text-(--quibo-faint) select-none"
     >
       <div className="flex min-w-0 items-center gap-1.5">
         <QuiboResourceIndicator activeComputer={switcher.activeComputer} fleet={switcher.fleet} />
@@ -67,7 +67,7 @@ export function QuiboStatusBar({
           className={btnCls}
         >
           <span
-            className={`size-1.5 rounded-full ${health?.engineOnline ? 'bg-[#34d399]' : 'bg-[#6e6e77]'}`}
+            className={`size-1.5 rounded-full ${health?.engineOnline ? 'bg-[#34d399]' : 'bg-(--quibo-faint)'}`}
           />
           {health?.engineOnline
             ? t('quibo.shell.engine.label', 'Engine')

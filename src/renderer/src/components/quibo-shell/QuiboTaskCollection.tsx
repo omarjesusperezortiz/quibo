@@ -99,7 +99,9 @@ function buttonProps(item: NormalizedTaskItem, props: CollectionProps) {
 function StatusTitle({ group }: { group: TaskStatusGroup }): React.JSX.Element {
   return (
     <>
-      <span className={cn('size-2 shrink-0 rounded-full', statusDotClass(group.category))} />
+      <span
+        className={cn('size-2 shrink-0 rounded-full', statusDotClass(group.category, group.status))}
+      />
       <span className="truncate">{group.status}</span>
       <GroupCount items={group.items} />
     </>

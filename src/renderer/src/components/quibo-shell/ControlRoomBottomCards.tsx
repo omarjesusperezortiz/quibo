@@ -112,7 +112,7 @@ export function ControlRoomBottomCards({
             </div>
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-2 text-[#a1a1aa]">
-                <span className="size-1.5 rounded-full bg-[#6e6e77]" />
+                <span className="size-1.5 rounded-full bg-(--quibo-faint)" />
                 {t('quibo.shell.home.notStarted', 'Not started')}
               </span>
               <span className="font-mono text-[12px] text-[#ececef]">{count(notStartedCount)}</span>
@@ -126,7 +126,7 @@ export function ControlRoomBottomCards({
             </div>
           </div>
 
-          <div className="mt-auto flex items-center justify-between border-t border-[#1c1c20] pt-3 font-mono text-[11px] text-[#6e6e77]">
+          <div className="mt-auto flex items-center justify-between border-t border-[#1c1c20] pt-3 font-mono text-[11px] text-(--quibo-faint)">
             <span>
               {sprintCounts.fromNotion
                 ? sprintCounts.fromEngine

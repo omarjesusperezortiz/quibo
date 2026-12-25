@@ -220,7 +220,12 @@ export function TaskSplitList({
         )}
       >
         <div className="flex min-w-0 items-center gap-2">
-          <span className={cn('size-1.5 shrink-0 rounded-full', statusDotClass(item.category))} />
+          <span
+            className={cn(
+              'size-1.5 shrink-0 rounded-full',
+              statusDotClass(item.category, item.status)
+            )}
+          />
           <span className="truncate font-medium text-foreground">{item.title}</span>
         </div>
         <div className="truncate">
@@ -350,7 +355,10 @@ export function TaskSplitList({
                           <ChevronDown className="size-3.5 text-muted-foreground" />
                         )}
                         <span
-                          className={cn('size-2 rounded-full', statusDotClass(group.category))}
+                          className={cn(
+                            'size-2 rounded-full',
+                            statusDotClass(group.category, group.status)
+                          )}
                         />
                         <span>{group.status}</span>
                         <span className="text-2xs tabular-nums text-muted-foreground">

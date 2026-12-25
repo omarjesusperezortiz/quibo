@@ -29,7 +29,7 @@ export function QuiboAddOrganisationMenu({
               ref={buttonRef}
               type="button"
               aria-label={t('quibo.shell.orgRail.add', 'Add organisation')}
-              className="mt-1 flex size-9 items-center justify-center rounded-lg border border-dashed border-[#2f2f36] bg-transparent text-[#6e6e77] transition-colors hover:border-[#a1a1aa] hover:text-[#ececef]"
+              className="mt-1 flex size-9 items-center justify-center rounded-lg border border-dashed border-[#2f2f36] bg-transparent text-(--quibo-faint) transition-colors hover:border-[#a1a1aa] hover:text-[#ececef]"
             >
               <Plus className="size-4" />
             </button>

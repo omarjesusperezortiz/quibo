@@ -1,13 +1,13 @@
 import type React from 'react'
-import { Badge } from '@/components/ui/badge'
 import { useTranslate } from '@/i18n/use-translate'
+import { QuiboStatePill } from './QuiboStatePill'
 
 /** A ticket nobody has launched yet. */
 export function QuiboHeldTicketMark(): React.JSX.Element {
   const t = useTranslate()
   return (
-    <Badge variant="compactOutline" className="shrink-0">
+    <QuiboStatePill tone="waiting">
       {t('quibo.shell.heldTicket', 'Waiting for Launch')}
-    </Badge>
+    </QuiboStatePill>
   )
 }

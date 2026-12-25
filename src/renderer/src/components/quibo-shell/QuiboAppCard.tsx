@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { QuiboAppSessionCounts } from './QuiboAppDetail'
+import { QuiboStatePill } from './QuiboStatePill'
 import type { QuiboApp } from './quibo-org-apps'
 import type { QuiboAppGithubFacts } from './use-quibo-app-github-facts'
 
@@ -70,9 +71,9 @@ export function QuiboAppCard({
             </Badge>
           ) : null}
           {reviews ? (
-            <Badge variant="compactOutline">
+            <QuiboStatePill tone="waiting">
               {t('quibo.shell.apps.github.review', '{{value}} in review', { value: reviews })}
-            </Badge>
+            </QuiboStatePill>
           ) : null}
         </span>
         <span
