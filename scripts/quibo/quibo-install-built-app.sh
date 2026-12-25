@@ -104,19 +104,33 @@ force_quit() {
   pkill -x SecurityAgent || true
 }
 
-allow_keychain
-launch
-if ! answers "$answer_seconds"; then
-  echo "Quibo does not answer on port 9229 after $answer_seconds s; force-quitting and launching it again."
+# Waits for CDP, and when it stays silent, force-quits, allows the build in the Keychain and launches again.
+# Returns non-zero when the app still does not answer after the relaunch.
+ensure_answering() {
+  launch
+  if answers "$answer_seconds" && sleep 5 && answers 5; then
+    return 0
+  fi
+  echo "Quibo does not answer on port 9229; force-quitting and launching it again."
   force_quit
   allow_keychain
   launch
-  if ! answers 60; then
-    echo "Installed, but the app still does not answer after a relaunch. Look for a Keychain prompt on this Mac"
-    echo "(quibo-keychain-allow.sh), then run: cd $repo && pnpm smoke:real-app --app $app"
-    exit 1
+  if answers 60 && sleep 5 && answers 5; then
+    echo "Quibo answers after the relaunch."
+    return 0
   fi
-  echo "Quibo answers after the relaunch."
+  return 1
+}
+
+allow_keychain
+if ! ensure_answering; then
+  echo "Installed, but the app still does not answer after a relaunch."
+  if [[ -z "${QUIBO_LOGIN_KEYCHAIN_PASS:-}" ]]; then
+    echo "The start is blocked by the Keychain prompt for the new build. Allow it with quibo-keychain-allow.sh"
+    echo "(QUIBO_LOGIN_KEYCHAIN_PASS), then relaunch Quibo with CDP."
+  fi
+  echo "Then run: cd $repo && pnpm smoke:real-app --app $app"
+  exit 1
 fi
 cd "$repo"
 pnpm smoke:real-app --app "$app" 2>&1 | tee "$HOME/Library/Logs/quibo-real-app-smoke.log"
