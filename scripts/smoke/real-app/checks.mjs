@@ -237,7 +237,11 @@ function readTasksList({ view, titles }) {
   const rows = [...root.querySelectorAll('button[aria-selected] span.truncate.font-medium')].map(
     (node) => node.textContent.trim()
   )
-  const missing = titles.filter((title) => !rows.includes(title.trim())).length
+  // Since #596 a card row reads "<ticket id> · <title>", so a row also matches by that ending.
+  const missing = titles.filter((title) => {
+    const wanted = title.trim()
+    return !rows.some((row) => row === wanted || row.endsWith(' · ' + wanted))
+  }).length
   return missing ? `${missing} of ${titles.length} Notion tasks are not in the list` : null
 }
 
