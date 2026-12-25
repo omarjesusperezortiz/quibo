@@ -146,13 +146,7 @@ export function QuiboShell({
   const notionConnected = orgNotion.organisationId
     ? Boolean(orgNotion.status?.connected)
     : Boolean(state.snapshot?.notionConnected)
-  const {
-    counts: sprintCounts,
-    cardTitles,
-    tasksCount,
-    notionCards,
-    notionSynced
-  } = useNotionSprintCounts(
+  const { cardTitles, tasksCount, notionSynced, ...taskData } = useNotionSprintCounts(
     state.target,
     orgNotion,
     state.lastSyncedAt,
@@ -295,8 +289,7 @@ export function QuiboShell({
               drawer={drawer.list}
               standingAgents={{ standing: standingAgents.standing, readings: sessionsReadings }}
               onOpenIntegrations={() => openOrgPage('integrations')}
-              sprintCounts={sprintCounts}
-              notionCards={notionCards}
+              {...taskData}
               runningSessions={runningSessionsForHome}
               liveAgentCount={runningAgentsCount}
               waitingAgentCount={waitingAgentsCount}

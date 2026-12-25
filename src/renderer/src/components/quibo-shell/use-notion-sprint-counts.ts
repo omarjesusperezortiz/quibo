@@ -21,7 +21,7 @@ export function useNotionSprintCounts(
   /** What the Tasks screen lists; `tickets` may be of several computers. */
   snapshot: QuiboOrgSnapshot | null
 ): {
-  counts: QuiboSprintCounts
+  sprintCounts: QuiboSprintCounts
   cardTitles: readonly string[]
   tasksCount: QuiboNavCount | undefined
   /** The one reading of the organisation's cards, which the Tasks screen lists too. */
@@ -90,7 +90,7 @@ export function useNotionSprintCounts(
           Boolean(snapshot.unread?.includes('tickets'))))
   })
   return {
-    counts,
+    sprintCounts: counts,
     cardTitles,
     tasksCount,
     notionCards: homeNotion,

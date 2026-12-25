@@ -41,11 +41,11 @@ const notion = {
 
 it('reads every card, not only the first hundred, and keeps them on a reload', async () => {
   const { result } = renderHook(() => useNotionSprintCounts(target, notion, null, [], null))
-  await waitFor(() => expect(result.current.counts.inProgress).toBe(200))
+  await waitFor(() => expect(result.current.sprintCounts.inProgress).toBe(200))
   const seen: number[] = []
   result.current.notionCards.reload()
   await waitFor(() => {
-    seen.push(result.current.counts.inProgress)
+    seen.push(result.current.sprintCounts.inProgress)
     expect(pages.read).toBe(8)
   })
   expect(seen.every((count) => count === 200)).toBe(true)
