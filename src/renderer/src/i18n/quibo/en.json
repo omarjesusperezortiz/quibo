@@ -4742,6 +4742,7 @@
         "launch": "Launch",
         "engineUnread": "Could not read the tickets of this organisation.",
         "empty": "This organisation has no tickets yet.",
+        "onlyFinished": "Nothing open. Finished tickets are one press away above.",
         "keyboardHint": "↑/↓ move · / search · Enter open · Esc close",
         "sourceSyncing": "Syncing…",
         "sourceSynced": "Synced {{age}}",

@@ -32,7 +32,9 @@ export function useQuiboTaskFilters(
   items: readonly NormalizedTaskItem[],
   query: string,
   layout: QuiboTaskLayout,
-  isInternal: (id: string) => boolean
+  isInternal: (id: string) => boolean,
+  /** Finished tickets the list leaves out; their status chips still show them. */
+  setAside: readonly NormalizedTaskItem[] = []
 ) {
   const t = useTranslate()
   const [tab, setTab] = useState<TaskViewTab>('all')
@@ -47,21 +49,27 @@ export function useQuiboTaskFilters(
 
   const tabCounts = useMemo(() => computeTabCounts(items), [items])
   const inTab = useMemo(() => filterByViewTab(items, tab), [items, tab])
+  const asideInTab = useMemo(() => filterByViewTab(setAside, tab), [setAside, tab])
   const statusChips = useMemo(
-    () => computeStatusChips(inTab, t('auto.components.TaskPage.splitTabAll', 'All')),
-    [inTab, t]
+    () => [
+      ...computeStatusChips(inTab, t('auto.components.TaskPage.splitTabAll', 'All')),
+      // The first chip is "All", which counts only what the list holds.
+      ...computeStatusChips(asideInTab, '').slice(1)
+    ],
+    [inTab, asideInTab, t]
   )
   const status = statusChips.some(({ key }) => key === chosenStatus) ? chosenStatus : ALL_STATUSES
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase()
-    const shown = inTab.filter(
+    const pool = status === ALL_STATUSES ? inTab : [...inTab, ...asideInTab]
+    const shown = pool.filter(
       (item) =>
         (status === ALL_STATUSES || (item.status?.trim() || 'No status') === status) &&
         (!needle || matchesQuery(item, needle))
     )
     return sortTasks(shown, sort.column, sort.direction)
-  }, [inTab, status, query, sort])
+  }, [inTab, asideInTab, status, query, sort])
 
   const board = layout === 'board'
   const [internal, others] = useMemo(

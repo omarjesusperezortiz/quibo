@@ -12,7 +12,13 @@ import type { QuiboStandingAgentsReading } from './quibo-internal-ticket-choice'
 import { collectTaskAttention } from './quibo-task-attention'
 import { collectTaskFacts } from './quibo-task-facts'
 import { engineTaskId, engineTicketId } from './quibo-task-items'
-import { countTicketKinds, isHidden, stateOfCategory } from './quibo-ticket-visibility'
+import {
+  countTicketKinds,
+  isHidden,
+  stateOfCategory,
+  showsFinished,
+  withFinished
+} from './quibo-ticket-visibility'
 import type { QuiboWorkItems } from './quibo-work-items'
 import { newTicketBlocker, QuiboNewTicketDialog } from './QuiboNewTicketDialog'
 import { QuiboNotionBar } from './QuiboNotionBars'
@@ -90,7 +96,18 @@ export function QuiboTasksView({
     () => items.filter((_, index) => !isHidden(kinds[index], hidden)),
     [items, kinds, hidden]
   )
-  const filters = useQuiboTaskFilters(listed, list.query, layout, isInternal)
+  const setAside = useMemo(
+    () =>
+      showsFinished(hidden)
+        ? []
+        : items.filter(
+            (_, index) =>
+              kinds[index].state === 'finished' &&
+              !isHidden(kinds[index], withFinished(hidden, true))
+          ),
+    [items, kinds, hidden]
+  )
+  const filters = useQuiboTaskFilters(listed, list.query, layout, isInternal, setAside)
   // The last opened row keeps its mark after the drawer closes.
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [dialog, setDialog] = useState<'notion' | 'new-ticket' | null>(null)
@@ -273,10 +290,15 @@ export function QuiboTasksView({
             <p className="px-4 py-10 text-center text-sm text-muted-foreground">
               {items.length === 0 && !list.query.trim()
                 ? t('quibo.shell.tasks.empty', 'This organisation has no tickets yet.')
-                : t(
-                    'auto.components.TaskPage.splitNoMatches',
-                    'No tasks match the current filters.'
-                  )}
+                : setAside.length > 0 && listed.length === 0
+                  ? t(
+                      'quibo.shell.tasks.onlyFinished',
+                      'Nothing open. Finished tickets are one press away above.'
+                    )
+                  : t(
+                      'auto.components.TaskPage.splitNoMatches',
+                      'No tasks match the current filters.'
+                    )}
             </p>
           )
         ) : layout === 'board' ? (
