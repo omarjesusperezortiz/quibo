@@ -95,6 +95,22 @@ const cloud = (id: string, ticketId: string | null) => ({
 })
 
 describe('groupTicketWorkers', () => {
+  it('leaves out a finished ticket that only has an idle terminal', () => {
+    const { groups } = groupTicketWorkers({
+      readings: [
+        {
+          computer: computer('a'),
+          onlyThisOrg: true,
+          snapshot: snapshot([ticket('00000007-cccc', 7, 'Canary', 'cancelled')], [])
+        }
+      ],
+      sessions: [{ ...session('s1', 'Canary', 'ticket-7-00000007'), agent: false }],
+      cloudSessions: [],
+      cardTitles: []
+    })
+    expect(groups).toEqual([])
+  })
+
   it('lists every agent once, and never under another organisation’s T-n', () => {
     const readings = (onlyThisOrg: boolean) => [
       {

@@ -54,6 +54,13 @@ export type QuiboTicketGroup = {
   workers: QuiboTicketWorker[]
 }
 
+export const isAtWork = ({ claim, cloud, session, waiting }: QuiboTicketWorker): boolean =>
+  waiting || claim !== null || cloud !== null || session?.agent === true
+
+/** Done or cancelled with only idle terminals left: nobody is working on it. */
+const isOver = ({ ticket, workers }: QuiboTicketGroup): boolean =>
+  (ticket?.status === 'done' || ticket?.status === 'cancelled') && !workers.some(isAtWork)
+
 type WorkerSources = {
   readings: readonly QuiboWorkerReading[]
   sessions: readonly QuiboSessionTab[]
@@ -215,10 +222,9 @@ export function groupTicketWorkers({
     groupOf(key, ticket?.cardId ?? id, ticket ?? null).workers.push(worker)
   }
 
-  const all = [...groups.values()].map((group) => ({
-    ...group,
-    waiting: group.workers.some((worker) => worker.waiting)
-  }))
+  const all = [...groups.values()]
+    .filter((group) => !isOver(group))
+    .map((group) => ({ ...group, waiting: group.workers.some((worker) => worker.waiting) }))
   return {
     groups: [...all.filter((group) => group.waiting), ...all.filter((group) => !group.waiting)],
     withoutTicket
