@@ -1,151 +1,27 @@
 import type React from 'react'
-import { useId, useRef, useState } from 'react'
-import { Bot, GitPullRequest, Maximize, Minus, Plus, User } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
+import { useRef, useState } from 'react'
+import { Maximize, Minus, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { useTranslate, type Translate } from '@/i18n/use-translate'
-import { cn } from '@/lib/class-names'
-import { STATE_TEXT } from './quibo-state-tone'
-import {
-  NODE_HEIGHT,
-  NODE_WIDTH,
-  quiboWorkflowGraph,
-  type QuiboWorkflow,
-  type QuiboWorkflowStep
-} from './quibo-workflow-graph'
+import { useTranslate } from '@/i18n/use-translate'
+import { quiboWorkflowGraph, type QuiboWorkflow } from './quibo-workflow-graph'
+import type { QuiboWorkflowRun } from './quibo-workflow-run'
+import { QuiboWorkflowLane } from './QuiboWorkflowLane'
 
 const MIN_ZOOM = 0.4
 const MAX_ZOOM = 1.6
 const CANVAS_PADDING = 24
 
-function stepKind(step: QuiboWorkflowStep, t: Translate): { icon: typeof Bot; label: string } {
-  if (step.kind === 'person') {
-    return { icon: User, label: t('quibo.shell.workflows.person', 'Person') }
-  }
-  if (step.kind === 'check') {
-    return { icon: GitPullRequest, label: t('quibo.shell.workflows.check', 'CI and reviews') }
-  }
-  return { icon: Bot, label: t('quibo.shell.workflows.agent', 'Agent') }
-}
-
-/** A merge gate passes on GitHub, so nobody approves it here. */
-const waitsForApproval = ({ needsApproval, passesOn }: QuiboWorkflowStep): boolean =>
-  needsApproval === true && passesOn !== 'merge'
-
-function stepNotes(step: QuiboWorkflowStep, t: Translate): string[] {
-  const passes =
-    step.passesOn === 'merge'
-      ? t('quibo.shell.workflows.passesOnMerge', 'Passes when merged')
-      : step.verdict && !waitsForApproval(step)
-        ? t('quibo.shell.workflows.verdict', 'Ends with pass or fail')
-        : null
-  const back = !step.returnsTo
-    ? null
-    : step.kind === 'person'
-      ? t('quibo.shell.workflows.rejected', 'If rejected: {{step}}', {
-          step: step.returnsTo
-        })
-      : t('quibo.shell.workflows.failed', 'If it fails: {{step}}', { step: step.returnsTo })
-  return [passes, back].filter((note) => note !== null)
-}
-
-function WorkflowLane({ workflow }: { workflow: QuiboWorkflow }): React.JSX.Element {
-  const t = useTranslate()
-  const id = useId()
-  const graph = quiboWorkflowGraph(workflow.steps)
-  return (
-    <section aria-labelledby={`${id}-name`} data-testid="quibo-workflow">
-      <h2 id={`${id}-name`} className="mb-3 flex items-center gap-2 text-sm font-medium">
-        {workflow.name}
-        {workflow.disabled ? (
-          <Badge variant="outline">{t('quibo.shell.orgPages.workflowOff', 'Off')}</Badge>
-        ) : null}
-      </h2>
-      <div className="relative" style={{ width: graph.width, height: graph.height }}>
-        <svg
-          aria-hidden
-          width={graph.width}
-          height={graph.height}
-          className="absolute inset-0 overflow-visible text-muted-foreground"
-          fill="none"
-          stroke="currentColor"
-        >
-          <defs>
-            <marker
-              id={`${id}-arrow`}
-              viewBox="0 0 8 8"
-              refX="7"
-              refY="4"
-              markerWidth="7"
-              markerHeight="7"
-              orient="auto"
-            >
-              <path d="M1 1 7 4 1 7" fill="none" stroke="currentColor" />
-            </marker>
-          </defs>
-          {graph.forward.map(({ key, path }) => (
-            <path key={key} d={path} markerEnd={`url(#${id}-arrow)`} />
-          ))}
-          {graph.returns.map(({ key, path }) => (
-            <path key={key} d={path} strokeDasharray="4 4" markerEnd={`url(#${id}-arrow)`} />
-          ))}
-        </svg>
-        <ol>
-          {graph.nodes.map(({ step, key, x }) => {
-            const { icon: Icon, label } = stepKind(step, t)
-            const gate = waitsForApproval(step)
-            return (
-              <li
-                key={key}
-                data-gate={gate || undefined}
-                className={cn(
-                  'absolute top-0 flex flex-col gap-1 overflow-hidden rounded-lg border bg-card p-3 text-card-foreground',
-                  gate ? 'border-[#fbbf24]/50' : 'border-border'
-                )}
-                style={{ left: x, width: NODE_WIDTH, height: NODE_HEIGHT }}
-              >
-                <span className="flex items-center gap-2 text-sm font-medium">
-                  <Icon
-                    aria-hidden
-                    className={cn(
-                      'size-3.5 shrink-0',
-                      step.kind === 'person' ? STATE_TEXT.waiting : 'text-muted-foreground'
-                    )}
-                  />
-                  <span className="truncate" title={step.name}>
-                    {step.name}
-                  </span>
-                </span>
-                <span className="truncate text-xs text-muted-foreground">
-                  {step.role ? `${label} · ${step.role}` : label}
-                </span>
-                {gate ? (
-                  <span
-                    className={cn('flex items-center gap-1.5 truncate text-xs', STATE_TEXT.waiting)}
-                  >
-                    <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" />
-                    {t('quibo.shell.workflows.needsApproval', 'Waits for approval')}
-                  </span>
-                ) : null}
-                {stepNotes(step, t).map((note) => (
-                  <span key={note} className="truncate text-xs" title={note}>
-                    {note}
-                  </span>
-                ))}
-              </li>
-            )
-          })}
-        </ol>
-      </div>
-    </section>
-  )
-}
-
 /** Every workflow of the organisation on one canvas, to look at and not to change. */
 export function QuiboWorkflowCanvas({
-  workflows
+  workflows,
+  runsOf,
+  focusedTicket = null,
+  onOpenSession
 }: {
   workflows: readonly QuiboWorkflow[]
+  runsOf: (workflow: QuiboWorkflow) => readonly QuiboWorkflowRun[]
+  focusedTicket?: string | null
+  onOpenSession: (run: QuiboWorkflowRun, stepName: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const [zoom, setZoom] = useState(1)
@@ -177,7 +53,13 @@ export function QuiboWorkflowCanvas({
       >
         <div className="flex w-max flex-col gap-10" style={{ zoom, padding: CANVAS_PADDING }}>
           {workflows.map((workflow) => (
-            <WorkflowLane key={workflow.name} workflow={workflow} />
+            <QuiboWorkflowLane
+              key={workflow.name}
+              workflow={workflow}
+              runs={runsOf(workflow)}
+              focusedTicket={focusedTicket}
+              onOpenSession={onOpenSession}
+            />
           ))}
         </div>
       </div>

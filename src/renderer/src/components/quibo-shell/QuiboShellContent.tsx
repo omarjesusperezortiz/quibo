@@ -4,7 +4,6 @@ import { QuiboControlRoomHome } from './QuiboControlRoomHome'
 import { QuiboNeedsYouView, type QuiboNeedsYouRequest } from './QuiboNeedsYouView'
 import { QuiboNoOrgWelcome } from './QuiboNoOrgWelcome'
 import { QuiboTasksView } from './QuiboTasksView'
-import { QuiboWorkflowsView } from './QuiboWorkflowsView'
 import type { QuiboAttention } from './quibo-attention-items'
 import type { QuiboStandingAgentsReading } from './quibo-internal-ticket-choice'
 import type { useQuiboOrgNotion } from './use-quibo-org-notion'
@@ -32,6 +31,7 @@ type QuiboShellContentProps = {
   automations: HomeProps['automations']
   computerAgents: HomeProps['computerAgents']
   factorySlot: React.JSX.Element
+  workflowsSlot: React.JSX.Element
   appsSlot: React.JSX.Element
   automationsSlot: React.ReactNode
 }
@@ -63,6 +63,7 @@ export function QuiboShellContent({
   automations,
   computerAgents,
   factorySlot,
+  workflowsSlot,
   appsSlot,
   automationsSlot
 }: QuiboShellContentProps): React.JSX.Element | null {
@@ -148,7 +149,7 @@ export function QuiboShellContent({
   ) : state.section === 'agents' ? null : state.section === 'factory' ? (
     factorySlot
   ) : state.section === 'workflows' ? (
-    <QuiboWorkflowsView state={state} />
+    workflowsSlot
   ) : state.section === 'apps' ? (
     appsSlot
   ) : (

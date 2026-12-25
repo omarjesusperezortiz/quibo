@@ -49,7 +49,7 @@ const canvas = (width: number, fit = false) =>
     width,
     render: () => (
       <div className="dark flex bg-background text-foreground" style={style}>
-        <QuiboWorkflowCanvas workflows={workflows} />
+        <QuiboWorkflowCanvas workflows={workflows} runsOf={() => []} onOpenSession={() => {}} />
       </div>
     ),
     interact: (frame) => {

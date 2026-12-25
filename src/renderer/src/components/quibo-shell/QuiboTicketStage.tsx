@@ -1,12 +1,14 @@
 import type React from 'react'
-import { ChevronRight } from 'lucide-react'
+import { ArrowRight, Check, ChevronRight, Cloud, ShieldAlert } from 'lucide-react'
 import { DelayedLoadingStatus } from '@/components/ui/DelayedLoadingStatus'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { Button } from '@/components/ui/button'
 import {
   isBlockedStatus,
   normalizeStatusCategory
 } from '../task-page/split-list/task-split-list-model'
+import type { QuiboCloudSession } from '../../../../shared/quibo/cloud-session'
 import type { NotionTask } from '../../../../shared/notion/notion-tasks'
 import type { QuiboTicketSteps } from '../../../../shared/quibo/ticket-steps'
 import { pipelineGroupLabel } from './QuiboPipelineCells'
@@ -28,6 +30,9 @@ import {
 import { QuiboTicketNote, QuiboTicketSection } from './QuiboTicketSection'
 import { formatComputerName } from './QuiboTopBar'
 import { COLUMNS, pipelinePhases } from './quibo-pipeline-plugin'
+import { cloudSessionState } from './quibo-cloud-session-status'
+import type { QuiboSourcedTicket } from './quibo-work-items'
+import { runsInCloud, stepSession } from './quibo-workflow-run'
 import type { QuiboDrawerTicket } from './use-quibo-drawer-ticket'
 
 /** The same status as text, for the full view. */
@@ -75,28 +80,60 @@ export function QuiboTicketStatus({
   )
 }
 
+type StageStep = { name: string; cloud?: boolean; session?: QuiboCloudSession }
+
+function StepMark({
+  step: { cloud, session },
+  current,
+  passed
+}: {
+  step: StageStep
+  current: boolean
+  passed: boolean
+}): React.JSX.Element {
+  if (passed) {
+    return <Check aria-hidden className={cn('size-3 shrink-0', STATE_TEXT.active)} />
+  }
+  if (cloud) {
+    const Icon = current && session?.live?.state === 'waiting' ? ShieldAlert : Cloud
+    return <Icon aria-hidden className="size-3 shrink-0" />
+  }
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'size-1.5 shrink-0 rounded-full',
+        current ? 'bg-current' : 'border border-muted-foreground/60'
+      )}
+    />
+  )
+}
+
 function StageSteps({
-  names,
+  steps,
   place,
   over,
   tone
 }: {
-  names: readonly string[]
+  steps: readonly StageStep[]
   /** Null when no step is known to be the current one. */
   place: number | null
   /** The ticket goes no further, so nothing is current or ahead. */
   over: boolean
+  /** Of the current step, unless its cloud session says better. */
   tone: QuiboStateTone
 }): React.JSX.Element {
   const t = useTranslate()
   // Two steps may share a name.
-  const items = names.map((name, index) => ({ id: `${index} ${name}`, name, index }))
+  const items = steps.map((step, index) => ({ id: `${index} ${step.name}`, step, index }))
   return (
     <ol data-ticket-steps="" className="flex flex-wrap items-center gap-1">
-      {items.map(({ id, name, index }) => {
+      {items.map(({ id, step, index }) => {
+        const { name, session } = step
         const passed = place !== null && index < place
         const current = !over && index === place
-        const stuck = current && tone === 'problem'
+        const shown = session?.live ? cloudSessionState(session, t).tone : tone
+        const stuck = current && shown === 'problem'
         return (
           <li
             key={id}
@@ -111,22 +148,12 @@ function StageSteps({
               className={cn(
                 'inline-flex min-w-0 items-center gap-1.5 rounded-md border px-1.5 py-0.5',
                 current
-                  ? ['border-current/40 font-semibold', STATE_TEXT[tone]]
+                  ? ['border-current/40 font-semibold', STATE_TEXT[shown]]
                   : 'border-border/60 text-muted-foreground'
               )}
             >
               {place === null && over ? null : (
-                <span
-                  aria-hidden
-                  className={cn(
-                    'size-1.5 shrink-0 rounded-full',
-                    current
-                      ? 'bg-current'
-                      : passed
-                        ? 'bg-status-success'
-                        : 'border border-muted-foreground/60'
-                  )}
-                />
+                <StepMark step={step} current={current} passed={passed} />
               )}
               <span aria-hidden={passed || !over || undefined} className="wrap-anywhere">
                 {name}
@@ -201,7 +228,11 @@ function TicketStage({
     <>
       {showsSteps ? (
         <StageSteps
-          names={ready.steps.map(({ name }) => name)}
+          steps={ready.steps.map((step) => ({
+            name: step.name,
+            cloud: runsInCloud(step),
+            session: stepSession(step, row?.cloudSessions ?? [])?.session
+          }))}
           place={ready.place}
           over={over}
           tone={tone}
@@ -212,7 +243,7 @@ function TicketStage({
         <Phases row={row} />
       ) : row ? (
         <StageSteps
-          names={phases.map(({ id }) => pipelinePhaseLabel(id, t))}
+          steps={phases.map(({ id }) => ({ name: pipelinePhaseLabel(id, t) }))}
           place={phases.findIndex(({ index }) => index === row.phase)}
           over={false}
           tone={tone}
@@ -242,15 +273,35 @@ function TicketStage({
 export function QuiboTicketStage({
   detail,
   steps,
+  onOpenWorkflow,
   notionTask
 }: {
   detail: QuiboDrawerTicket
   steps: QuiboTicketSteps | null
+  onOpenWorkflow: (ticket: QuiboSourcedTicket) => void
   notionTask: NotionTask | null
 }): React.JSX.Element {
   const t = useTranslate()
+  const { ticket } = detail
+  const inWorkflow =
+    steps?.status === 'ready' &&
+    steps.place !== null &&
+    ticket?.status !== 'done' &&
+    ticket?.status !== 'cancelled' &&
+    !ticket?.heldBy
   return (
-    <QuiboTicketSection id="stage" title={t('quibo.shell.drawer.stage', 'Stage')}>
+    <QuiboTicketSection
+      id="stage"
+      title={t('quibo.shell.drawer.stage', 'Stage')}
+      action={
+        inWorkflow && ticket ? (
+          <Button variant="ghost-muted" size="xs" onClick={() => onOpenWorkflow(ticket)}>
+            {t('quibo.shell.drawer.openWorkflow', 'Open in Workflows')}
+            <ArrowRight />
+          </Button>
+        ) : null
+      }
+    >
       <TicketStage detail={detail} steps={steps} />
       {notionTask ? (
         <div className="flex flex-wrap items-center gap-2 text-muted-foreground">

@@ -133,6 +133,16 @@ export function sourceCardId(title: string): string | null {
   return id && !/^T-\d+$/.test(id) ? id : null
 }
 
+/** The ticket's cloud sessions, newest first. */
+export function ticketCloudSessions(
+  ticket: Pick<QuiboSourcedTicket, 'title' | 'cardId'>,
+  byTicketId: ReadonlyMap<string, readonly QuiboTicketCloudSession[]>
+): QuiboTicketCloudSession[] {
+  return [...new Set([sourceCardId(ticket.title), ticket.cardId.toUpperCase()])]
+    .flatMap((id) => (id && byTicketId.get(id)) || [])
+    .sort((a, b) => b.session.recordedAt.localeCompare(a.session.recordedAt))
+}
+
 function claimPlace(
   snapshot: QuiboOrgSnapshot | null,
   claim: Pick<QuiboAgentClaim, 'machineId'> | null | undefined
@@ -174,10 +184,7 @@ function buildRow(
   const external = externalWork(ticket)
   const workspace = workspaces.get(engineTicketSlug(ticket)) ?? null
   const review = (workspace && reviews.get(workspace.id)) ?? null
-  const cardId = sourceCardId(ticket.title)
-  const ownCloud = [...new Set([cardId, ticket.cardId.toUpperCase()])]
-    .flatMap((id) => (id && cloudSessions.get(id)) || [])
-    .sort((a, b) => b.session.recordedAt.localeCompare(a.session.recordedAt))
+  const ownCloud = ticketCloudSessions(ticket, cloudSessions)
   const cloudSession = ownCloud[0]?.session ?? null
 
   // The workspace's own review is the freshest; the engine's facts outlive the workspace.

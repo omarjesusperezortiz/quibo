@@ -91,6 +91,7 @@ export function QuiboTicketSummary({
   card,
   agents,
   onOpenTicket,
+  onOpenWorkflow,
   ...actions
 }: {
   detail: QuiboDrawerTicket
@@ -100,12 +101,14 @@ export function QuiboTicketSummary({
   card: QuiboNotionCard | null
   agents: QuiboStandingAgents
   onOpenTicket: (ticket: QuiboSourcedTicket) => void
+  onOpenWorkflow: (ticket: QuiboSourcedTicket) => void
 } & QuiboPipelineRowActions): React.JSX.Element {
   return (
     <>
       <QuiboTicketStage
         detail={detail}
         steps={steps}
+        onOpenWorkflow={onOpenWorkflow}
         notionTask={card ? (card.result?.ok ? card.result.task : card.task) : null}
       />
       {detail.ticket ? (
