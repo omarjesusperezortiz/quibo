@@ -54,7 +54,8 @@ export function QuiboAppCard({
       >
         <span className="flex w-full flex-wrap items-center gap-x-2 gap-y-1">
           <FolderGit2 className="size-4 shrink-0 text-muted-foreground" />
-          <span className="min-w-0 flex-1 truncate text-sm font-medium" title={app.name}>
+          {/* Sized by its text, so the badges wrap below instead of cutting the name. */}
+          <span className="min-w-0 flex-auto truncate text-sm font-medium" title={app.name}>
             {app.name}
           </span>
           {facts.status === 'ready' ? (
