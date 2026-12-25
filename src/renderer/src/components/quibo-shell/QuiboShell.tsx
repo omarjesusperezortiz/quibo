@@ -150,6 +150,7 @@ export function QuiboShell({
     counts: sprintCounts,
     cardTitles,
     tasksCount,
+    notionCards,
     notionSynced
   } = useNotionSprintCounts(
     state.target,
@@ -295,6 +296,7 @@ export function QuiboShell({
               standingAgents={{ standing: standingAgents.standing, readings: sessionsReadings }}
               onOpenIntegrations={() => openOrgPage('integrations')}
               sprintCounts={sprintCounts}
+              notionCards={notionCards}
               runningSessions={runningSessionsForHome}
               liveAgentCount={runningAgentsCount}
               waitingAgentCount={waitingAgentsCount}

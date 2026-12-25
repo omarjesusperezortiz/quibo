@@ -1,6 +1,9 @@
 import type { NotionConnectionStatus } from '../../../../shared/notion/notion-types'
 import type { QuiboOrgSummary } from '../../../../shared/quibo/control-room-types'
 
+/** Every card is read: an open ticket edited long ago would otherwise lose its Notion data. */
+export const NOTION_MAX_CARDS = 2000
+
 /** How often an open window reads the organisation's Notion tasks again. */
 export const NOTION_REFRESH_MS = 60_000
 

@@ -1,42 +1,20 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { QuiboOrgSnapshot } from '../../../../shared/quibo/control-room-types'
-import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
-import { useNotionTaskList } from '../task-page/notion/use-notion-tasks'
+import type { useNotionTaskList } from '../task-page/notion/use-notion-tasks'
 import type { QuiboTaskSource } from './QuiboTaskSourceBar'
 import { buildTaskItems } from './quibo-task-items'
-import { NOTION_REFRESH_MS } from './quibo-org-notion'
 import type { useQuiboOrgNotion } from './use-quibo-org-notion'
-
-const AUTO_LOADED_CARDS = 100
 
 /** One organisation's tickets from every source it really has, and how each source is doing. */
 export function useQuiboTaskList(
-  target: RuntimeClientTarget,
+  cards: ReturnType<typeof useNotionTaskList>,
   notion: ReturnType<typeof useQuiboOrgNotion>,
   snapshot: QuiboOrgSnapshot | null
 ) {
+  // Search filters the loaded cards. Asking Notion instead would drop every other card meanwhile.
   const [query, setQuery] = useState('')
-  const cards = useNotionTaskList(target, null, query, {
-    organisationId: notion.organisationId,
-    enabled: notion.showsTasks,
-    refreshMs: NOTION_REFRESH_MS
-  })
-  const { tasks, loadMore } = cards
+  const { tasks } = cards
   const fromNotion = notion.showsTasks && !cards.unmapped && !cards.error
-
-  const wantsMore =
-    fromNotion &&
-    !query.trim() &&
-    tasks.length > 0 &&
-    tasks.length < AUTO_LOADED_CARDS &&
-    Boolean(cards.nextCursor) &&
-    !cards.loading &&
-    !cards.loadingMore
-  useEffect(() => {
-    if (wantsMore) {
-      loadMore()
-    }
-  }, [wantsMore, loadMore])
 
   const tickets = snapshot?.tickets
   const items = useMemo(

@@ -44,6 +44,7 @@ type QuiboTasksViewProps = {
   workItems: QuiboWorkItems
   attention: readonly QuiboAttentionItem[]
   drawer: QuiboTicketDrawer
+  notionCards: Parameters<typeof useQuiboTaskList>[0]
   standingAgents: QuiboStandingAgentsReading
   actions: Pick<QuiboShellState, 'busyActionId' | 'actionNotice' | 'launchTicket'>
   onRefreshEngine: () => Promise<void>
@@ -59,6 +60,7 @@ export function QuiboTasksView({
   workItems,
   attention: attentionItems,
   drawer,
+  notionCards,
   standingAgents,
   actions,
   onRefreshEngine,
@@ -66,7 +68,7 @@ export function QuiboTasksView({
 }: QuiboTasksViewProps): React.JSX.Element {
   const t = useTranslate()
   const orgName = activeOrg?.name ?? ''
-  const list = useQuiboTaskList(target, notion, snapshot)
+  const list = useQuiboTaskList(notionCards, notion, snapshot)
   const { cards, fromNotion, items, loading } = list
   const [layout, setLayout] = useQuiboTaskLayout()
   const facts = useMemo(
