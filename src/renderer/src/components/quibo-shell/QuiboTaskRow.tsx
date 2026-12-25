@@ -114,7 +114,7 @@ export const QuiboTaskRow = memo(function QuiboTaskRow({
             {attention ? <AttentionMark attention={attention} /> : null}
             {pullRequests ? (
               <span
-                className="min-w-0 truncate text-2xs text-muted-foreground"
+                className="max-w-full min-w-0 truncate text-2xs text-muted-foreground"
                 title={pullRequests}
               >
                 {pullRequests}
@@ -126,7 +126,7 @@ export const QuiboTaskRow = memo(function QuiboTaskRow({
               </span>
             ) : null}
             {facts?.waitReason ? (
-              <span className="min-w-0 truncate text-2xs text-muted-foreground">
+              <span className="max-w-full min-w-0 truncate text-2xs text-muted-foreground">
                 {facts.waitReason}
               </span>
             ) : null}
