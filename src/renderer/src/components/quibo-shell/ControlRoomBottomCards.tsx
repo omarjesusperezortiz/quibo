@@ -72,7 +72,7 @@ export function ControlRoomBottomCards({
           <div className="mb-3 flex items-center justify-between">
             <div className="flex items-center gap-2 text-[13px] font-semibold text-[#ececef]">
               <CheckSquare className="size-3.5 text-[#a1a1aa]" />
-              <span>{t('quibo.shell.home.sprintTasks', 'Sprint tasks')}</span>
+              <span>{t('quibo.shell.home.tasks', 'Tasks')}</span>
               <span className="rounded-full border border-[#232327] bg-[#1c1c20] px-2 py-0.5 font-mono text-[11px] font-normal text-[#a1a1aa]">
                 {tasksRead
                   ? t('quibo.shell.home.totalTasks', '{{count}} total', { count: totalTasks })

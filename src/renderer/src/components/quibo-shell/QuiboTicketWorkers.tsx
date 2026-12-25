@@ -16,7 +16,7 @@ import { QuiboAgentsNote, QuiboAgentsSection } from './QuiboAgentsSection'
 import { cloudSessionStatusLabel } from './quibo-cloud-session-status'
 import type { QuiboPipelineComputer } from './quibo-pipeline-computers'
 import type { QuiboComputerOption } from './quibo-shell-types'
-import type { QuiboTicketGroup, QuiboTicketWorker } from './quibo-ticket-workers'
+import { isAtWork, type QuiboTicketGroup, type QuiboTicketWorker } from './quibo-ticket-workers'
 
 export type QuiboWorkerActions = {
   onOpenSession: (id: string) => void
@@ -167,9 +167,6 @@ function WorkerList({
 }
 
 /** An open workspace where nothing runs stays reachable but is no agent at work. */
-const isAtWork = ({ claim, cloud, session, waiting }: QuiboTicketWorker): boolean =>
-  waiting || claim !== null || cloud !== null || session?.agent === true
-
 function TicketRow({
   group,
   ...actions
