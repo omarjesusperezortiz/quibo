@@ -40,7 +40,9 @@ import type { QuiboTicketDrawer } from './use-quibo-ticket-drawer'
 
 const NO_CARDS: readonly NotionTask[] = []
 
-type QuiboTasksViewProps = {
+export type QuiboTasksViewProps = {
+  source: 'notion' | 'quibo'
+  sourceSwitch: React.ReactNode
   target: RuntimeClientTarget
   /** Named where an action goes to it, when more than one computer is on screen. */
   targetName?: string
@@ -58,6 +60,8 @@ type QuiboTasksViewProps = {
 }
 
 export function QuiboTasksView({
+  source,
+  sourceSwitch,
   target,
   targetName,
   activeOrg,
@@ -74,7 +78,7 @@ export function QuiboTasksView({
 }: QuiboTasksViewProps): React.JSX.Element {
   const t = useTranslate()
   const orgName = activeOrg?.name ?? ''
-  const list = useQuiboTaskList(notionCards, notion, snapshot)
+  const list = useQuiboTaskList(notionCards, notion, snapshot, source)
   const { cards, fromNotion, items, loading } = list
   const [layout, setLayout] = useQuiboTaskLayout()
   const facts = useMemo(
@@ -217,6 +221,7 @@ export function QuiboTasksView({
         onSetUp={() => setDialog('notion')}
       />
       <QuiboTaskSourceBar
+        sourceSwitch={sourceSwitch}
         organisationName={orgName}
         sources={list.sources}
         onOpenIntegrations={onOpenIntegrations}
@@ -289,7 +294,12 @@ export function QuiboTasksView({
           problems.length > 0 ? null : (
             <p className="px-4 py-10 text-center text-sm text-muted-foreground">
               {items.length === 0 && !list.query.trim()
-                ? t('quibo.shell.tasks.empty', 'This organisation has no tickets yet.')
+                ? source === 'notion' && !notion.showsTasks
+                  ? t(
+                      'quibo.shell.tasks.notionOff',
+                      'Notion tasks are not set up for this organisation.'
+                    )
+                  : t('quibo.shell.tasks.empty', 'This organisation has no tickets yet.')
                 : setAside.length > 0 && listed.length === 0
                   ? t(
                       'quibo.shell.tasks.onlyFinished',
