@@ -9,6 +9,7 @@ import {
   PipelineSample,
   seeded,
   seededWithFacts,
+  seededWithSteps,
   seedReview,
   snapshotWith,
   studio,
@@ -30,6 +31,23 @@ export const rowsWithFacts = defineFixture({
   },
   render: () => <PipelineSample snapshot={seededWithFacts} />
 })
+const stepsAt = (width: number) =>
+  defineFixture({
+    width,
+    setup: () => {
+      seedReview()
+      seedWorkingAgent()
+    },
+    render: () => <PipelineSample snapshot={seededWithSteps} />,
+    interact: async (frame) => {
+      const fold = frame.querySelector<HTMLElement>('[data-pipeline-section] [aria-expanded=false]')
+      fold?.click()
+      await new Promise((resolve) => setTimeout(resolve, 100))
+    }
+  })
+/** Each ticket at a step of its own workflow, with those that have not started unfolded. */
+export const steps = stepsAt(1500)
+export const stepsNarrow = stepsAt(1000)
 /** More stuck tickets than the banner lists, one without a reason. */
 export const manyStuck = defineFixture({
   width: 760,

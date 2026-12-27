@@ -234,7 +234,10 @@ function Sample({
             physicalComputers: [studio, builder, laptop]
           }),
           orgsLoading: false,
-          refreshAll: async () => {}
+          refreshAll: async () => {},
+          busyActionId: null,
+          actionNotice: null,
+          launchTicket: async () => ({ ok: true })
         }}
         activeOrg={snapshot?.org ?? org}
         repos={[]}

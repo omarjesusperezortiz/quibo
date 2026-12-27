@@ -4949,13 +4949,11 @@
         "tabHealth": "Health",
         "tabBoard": "Board",
         "tabRuns": "Runs",
-        "columnAge": "Age",
         "columnRunAge": "Run age",
         "phaseNow": "{{phase}}: now",
         "phasePassed": "{{phase}}: passed",
         "phaseAhead": "{{phase}}: not reached",
         "prStateUnknown": "State not known",
-        "boardHint": "Tickets by phase. Age counts from when the ticket was created.",
         "runsHint": "Tickets an agent holds now. Run age counts from when the agent took the ticket.",
         "unreadHint": "They are not shown. Press Refresh to try again.",
         "runsUnread": "Could not read which tickets agents hold on {{computer}}",
@@ -5673,6 +5671,23 @@
         "unavailable": "Could not check whether its sessions tell Quibo what they are doing.",
         "setUp": "Set up…",
         "open": "Open pull request"
+      },
+      "pipeline": {
+        "stepOf": "Step {{number}} of {{total}}: {{step}}",
+        "allStepsDone": "All steps done",
+        "columnChecks": "Checks",
+        "notMerged": "Not merged",
+        "priorityHigh": "High",
+        "priorityUrgent": "Urgent",
+        "waitsForApproval": "Waits for your approval",
+        "agentOn": "{{agent}} on {{computer}}",
+        "inCloud": "Claude cloud",
+        "notStarted": "Not started",
+        "workflow": "Workflow",
+        "everyWorkflow": "Every workflow",
+        "nothingWaits": "No ticket waits for you.",
+        "noneFinished": "No finished tickets",
+        "noneOpen": "No open tickets"
       }
     },
     "ticket": {

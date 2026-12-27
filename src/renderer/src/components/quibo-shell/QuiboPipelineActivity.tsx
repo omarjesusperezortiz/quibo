@@ -5,15 +5,18 @@ import {
   isFreshNonDoneAgentStatus
 } from '../../../../shared/agent-status/contracts/agent-status-freshness'
 import { useWorktreeAgentRows } from '../sidebar/workspace-card/activity/useWorktreeAgentRows'
+import { cn } from '@/lib/class-names'
 import { TimeAgo } from './QuiboHealthTables'
 
 /** What the agent in this workspace does now, or when the workspace last did something. */
 export function QuiboPipelineActivity({
   workspaceId,
-  lastActivityAt
+  lastActivityAt,
+  className
 }: {
   workspaceId: string
   lastActivityAt: number | null
+  className?: string
 }): React.JSX.Element | null {
   const t = useTranslate()
   const live = useWorktreeAgentRows(workspaceId)
@@ -24,7 +27,10 @@ export function QuiboPipelineActivity({
         Number(b.state === 'working') - Number(a.state === 'working') ||
         agentStatusEvidenceObservedAt(b) - agentStatusEvidenceObservedAt(a)
     )[0]
-  const line = 'mt-0.5 flex min-w-0 items-center gap-1 text-2xs text-muted-foreground'
+  const line = cn(
+    'mt-0.5 flex min-w-0 items-center gap-1 text-2xs text-muted-foreground',
+    className
+  )
   if (!live) {
     return lastActivityAt ? (
       <div className={line}>

@@ -2,12 +2,11 @@ import type React from 'react'
 import { useMemo, useRef } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useActivityInboxKeyboard } from '../activity/inbox/use-activity-inbox-keyboard'
-import type { QuiboPipelineListKind } from './QuiboPipelineNotices'
 import type { QuiboPipelineRow } from './quibo-pipeline-rows'
 import { QuiboPipelineRowView, type QuiboPipelineRowActions } from './QuiboPipelineRow'
 
 // These rows only open, so the inbox's other row keys do nothing.
-const INERT_KEYS = {
+export const INERT_ROW_KEYS = {
   onToggleRead: () => false,
   onClear: () => false,
   onPick: () => {},
@@ -15,15 +14,14 @@ const INERT_KEYS = {
   onMarkAllRead: () => {}
 }
 
+/** The tickets an agent holds now. */
 export function QuiboPipelineTable({
-  kind,
   rows,
   showComputer,
   selectedKey,
   fallbackFocusRef,
   ...actions
 }: QuiboPipelineRowActions & {
-  kind: QuiboPipelineListKind
   rows: readonly QuiboPipelineRow[]
   selectedKey: string | null
   showComputer: boolean
@@ -37,7 +35,7 @@ export function QuiboPipelineTable({
     listRef,
     fallbackFocusRef,
     orderedKeys,
-    ...INERT_KEYS
+    ...INERT_ROW_KEYS
   })
   const head = 'px-2 py-2 text-left font-medium first:pl-3'
   return (
@@ -55,9 +53,7 @@ export function QuiboPipelineTable({
               {t('quibo.shell.factory.columnReview', 'Review')}
             </th>
             <th className={`w-[92px] ${head}`}>
-              {kind === 'runs'
-                ? t('quibo.shell.factory.columnRunAge', 'Run age')
-                : t('quibo.shell.factory.columnAge', 'Age')}
+              {t('quibo.shell.factory.columnRunAge', 'Run age')}
             </th>
             <th className="w-[112px]">
               <span className="sr-only">{t('quibo.shell.factory.columnLinks', 'Links')}</span>
@@ -68,7 +64,6 @@ export function QuiboPipelineTable({
           {rows.map((row) => (
             <QuiboPipelineRowView
               key={row.key}
-              kind={kind}
               row={row}
               showComputer={showComputer}
               selected={row.key === selectedKey}

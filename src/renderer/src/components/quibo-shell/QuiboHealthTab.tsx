@@ -15,7 +15,7 @@ import {
 import type { HealthProblem } from './quibo-health-computer-problems'
 import { healthProblems } from './quibo-health-problems'
 import { ComputersTable, FailuresTable, QueueTable, TimeAgo } from './QuiboHealthTables'
-import type { QuiboPipelineTabProps } from './QuiboPipelineTab'
+import type { QuiboPipelineTabProps } from './QuiboPipelineRuns'
 import { waitsForLaunch } from './quibo-held-ticket'
 import { waitingTicketIds } from './quibo-waiting-agents'
 import { useQuiboRepeatedFailures } from './use-quibo-repeated-failures'

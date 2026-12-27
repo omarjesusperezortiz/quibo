@@ -34,6 +34,8 @@ export const QuiboEngineTicketSchema = lazyZodSchema(() =>
     status: z.string(),
     reason: z.string().nullable(),
     workflowName: z.string().nullable(),
+    /** 0 is none, 1 medium, 2 high and 3 urgent. Older hosts do not send it. */
+    priority: z.number().optional(),
     /** A person has to press Launch first. Older engines and hosts do not send it. */
     awaitingLaunch: z.boolean().optional(),
     /** The organisation's own work, never sent to Notion. Older engines and hosts do not send it. */
