@@ -170,13 +170,13 @@ export function QuiboPipelineBoardRow({
           <Button
             variant="link-quiet"
             size="inlineInherit"
-            className="max-w-full min-w-0 text-[13px] font-medium"
+            className="max-w-full min-w-0"
             title={card.title}
             data-pipeline-ticket={row.key}
             data-activity-inbox-row-button=""
             onClick={() => onOpenTicket(row)}
           >
-            <span className="truncate">{card.title}</span>
+            <span className="truncate text-[13px] font-medium">{card.title}</span>
           </Button>
         </div>
         <div className="flex min-w-0 flex-col gap-0.5">

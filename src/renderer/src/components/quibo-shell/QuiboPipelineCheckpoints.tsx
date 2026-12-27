@@ -76,7 +76,9 @@ function checks({ card, checksUrl, gaps }: QuiboPipelineRow, t: Translate): Chec
       return { ...shown, icon: <Check />, tone: 'active', filled: true }
     case 'failing':
       return { ...shown, icon: <X />, tone: 'problem' }
-    default:
+    case 'pending':
+    case null:
+    case undefined:
       return {
         ...shown,
         icon: <LoaderCircle className="animate-spin motion-reduce:animate-none" />
@@ -136,7 +138,10 @@ function CheckpointMark({
   const known = label !== null
   const said = [label, title].filter(Boolean).join(', ')
   const content = (
-    <>
+    <span
+      title={title}
+      className="relative flex min-w-0 flex-col items-center gap-0.5 text-2xs text-muted-foreground"
+    >
       <span
         aria-hidden
         className={cn(
@@ -152,23 +157,19 @@ function CheckpointMark({
         {label}
       </span>
       <span className="sr-only">{`${heading}: ${said}`}</span>
-    </>
+    </span>
   )
-  const layout = 'relative flex min-w-0 flex-col items-center gap-0.5 text-2xs font-normal'
   return url ? (
     <Button
       variant="link-quiet"
       size="inlineInherit"
-      title={title}
-      className={cn(layout, 'text-muted-foreground')}
+      className="min-w-0"
       onClick={() => onOpenUrl(url)}
     >
       {content}
     </Button>
   ) : (
-    <span title={title} className={cn(layout, 'text-muted-foreground')}>
-      {content}
-    </span>
+    content
   )
 }
 

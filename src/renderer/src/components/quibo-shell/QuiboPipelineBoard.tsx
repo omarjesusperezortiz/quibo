@@ -283,10 +283,10 @@ export function QuiboPipelineBoard({
             const folds = section === 'not-started'
             const Chevron = showsNotStarted ? ChevronDown : ChevronRight
             const title = (
-              <>
+              <span className="flex items-center gap-1.5 font-semibold">
                 {sectionLabel(section, t)}
                 <span className="font-normal text-muted-foreground tabular-nums">{all.length}</span>
-              </>
+              </span>
             )
             return all.length > 0 ? (
               <section key={section} data-pipeline-section={section}>
@@ -295,7 +295,6 @@ export function QuiboPipelineBoard({
                     <Button
                       variant="link-quiet"
                       size="inlineInherit"
-                      className="gap-1.5 font-semibold"
                       aria-expanded={showsNotStarted}
                       onClick={() => setNotStartedChoice(!showsNotStarted)}
                     >
