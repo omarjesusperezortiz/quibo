@@ -4806,6 +4806,7 @@
         "sourceNoDatabase": "No database chosen",
         "sourceUnknown": "Could not check the connection",
         "sources": "Ticket sources",
+        "inPipeline": "In Pipeline",
         "linearOff": "Linear is not connected",
         "notionOff": "Notion tasks are not set up for this organisation.",
         "sourceSwitch": "Task manager",

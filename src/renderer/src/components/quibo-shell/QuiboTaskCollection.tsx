@@ -14,7 +14,7 @@ import type { QuiboTaskFactsLookup } from './quibo-task-facts'
 import {
   QuiboTaskCard,
   QuiboTaskRow,
-  TASK_COLUMNS,
+  taskColumns,
   WIDE_COLUMN,
   WIDEST_COLUMN
 } from './QuiboTaskRow'
@@ -24,6 +24,7 @@ type CollectionProps = {
   filters: QuiboTaskFilters
   attention: QuiboTaskAttentionLookup
   facts: QuiboTaskFactsLookup
+  plain: boolean
   selectedId: string | null
   tabStop: string | null
   /** The Launch button of a task whose ticket waits for it, else null. */
@@ -33,8 +34,9 @@ type CollectionProps = {
 
 export function QuiboTaskColumns({
   sort,
-  sortBy
-}: Pick<QuiboTaskFilters, 'sort' | 'sortBy'>): React.JSX.Element {
+  sortBy,
+  plain
+}: Pick<QuiboTaskFilters, 'sort' | 'sortBy'> & { plain: boolean }): React.JSX.Element {
   const t = useTranslate()
   const column = (id: TaskSortColumn, label: string, className?: string): React.JSX.Element => (
     <button
@@ -56,17 +58,21 @@ export function QuiboTaskColumns({
   return (
     <div
       className={cn(
-        TASK_COLUMNS,
+        taskColumns(plain),
         'flex-none border-b border-border/50 bg-muted/20 py-1.5 text-2xs font-medium tracking-[0.08em] text-muted-foreground uppercase'
       )}
     >
       {column('title', t('auto.components.TaskPage.splitColumnTitle', 'Title'))}
-      <span className={cn(WIDEST_COLUMN, 'truncate normal-case')}>
-        {t('quibo.shell.tasks.columnStage', 'Stage')}
-      </span>
-      <span className={cn(WIDEST_COLUMN, 'truncate normal-case')}>
-        {t('quibo.shell.tasks.columnAgents', 'Agents')}
-      </span>
+      {plain ? null : (
+        <>
+          <span className={cn(WIDEST_COLUMN, 'truncate normal-case')}>
+            {t('quibo.shell.tasks.columnStage', 'Stage')}
+          </span>
+          <span className={cn(WIDEST_COLUMN, 'truncate normal-case')}>
+            {t('quibo.shell.tasks.columnAgents', 'Agents')}
+          </span>
+        </>
+      )}
       {column(
         'priority',
         t('auto.components.TaskPage.splitColumnPriority', 'Priority'),
@@ -91,6 +97,7 @@ function buttonProps(item: NormalizedTaskItem, props: CollectionProps) {
     selected: item.id === props.selectedId,
     tabbable,
     compact: props.filters.compact,
+    plain: props.plain,
     launch: props.launchButton(item.id, tabbable),
     onOpen: props.onOpen
   }

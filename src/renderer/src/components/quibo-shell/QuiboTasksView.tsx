@@ -197,6 +197,7 @@ export function QuiboTasksView({
     filters,
     attention,
     facts,
+    plain: source === 'notion',
     selectedId,
     tabStop: keyboard.tabStop,
     launchButton,
@@ -280,7 +281,9 @@ export function QuiboTasksView({
         </p>
       ) : null}
 
-      {layout === 'list' ? <QuiboTaskColumns sort={filters.sort} sortBy={filters.sortBy} /> : null}
+      {layout === 'list' ? (
+        <QuiboTaskColumns sort={filters.sort} sortBy={filters.sortBy} plain={source === 'notion'} />
+      ) : null}
       <div ref={listRef} className="min-h-0 flex-1 overflow-auto scrollbar-sleek">
         {waiting ? (
           <div className="divide-y divide-border/40">

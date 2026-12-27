@@ -29,6 +29,7 @@ it('keeps a long pull request line inside the title column when the list is narr
       selected={false}
       tabbable
       compact={false}
+      plain={false}
       launch={null}
       onOpen={() => {}}
     />
