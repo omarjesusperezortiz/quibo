@@ -3,7 +3,12 @@
 import { createServer } from 'node:http'
 import nacl from 'tweetnacl'
 import { WebSocketServer } from 'ws'
-import { NOTION_METHODS, NOTION_ORG, NOTION_SNAPSHOT } from './quibo-cdp-smoke-notion.mjs'
+import {
+  NOTION_METHODS,
+  NOTION_ORG,
+  NOTION_SNAPSHOT,
+  UNANSWERED_METHODS
+} from './quibo-cdp-smoke-notion.mjs'
 
 const DEVICE_TOKEN = 'smoke-device-token'
 const COMPUTER_NAME = 'smoke-mini'
@@ -72,7 +77,9 @@ function buildSnapshot(state, orgName, now = Date.now()) {
       ]),
       openTasksCount: tickets.length - count('done'),
       runningAgentsCount: count('running'),
-      error: null
+      error: null,
+      // With an id the organisation keeps a Notion connection of its own.
+      ...(state.notion ? { stableId: NOTION_ORG.stableId } : {})
     },
     online: true,
     error: null,
@@ -242,6 +249,9 @@ function serveConnection(socket, secretKey, state) {
         state.heldHealth.push(reply)
         return
       }
+      if (state.notion && UNANSWERED_METHODS.has(message.method)) {
+        return
+      }
       reply()
     } catch {
       socket.close(4001, 'Invalid message')
@@ -264,6 +274,13 @@ const CONTROLS = {
   },
   '/restore': (state) => {
     state.dropped = false
+  },
+  // A card added in Notion itself, which the app only sees by reading again.
+  '/notion-add-card': (state) => {
+    state.notionCardAdded = true
+  },
+  '/notion-fail': (state) => {
+    state.notionFails = true
   },
   // Another item waits instead of the seeded one, so the count stays the same.
   '/swap-needs-you': (state) => {
