@@ -1,5 +1,8 @@
 import type React from 'react'
 import { useMemo, useState } from 'react'
+import { ArrowLeft } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { QuiboOrgSummary } from '../../../../shared/quibo/control-room-types'
 import { pipelineComputers } from './quibo-pipeline-computers'
@@ -10,7 +13,10 @@ import { QuiboCloudSessionPanel } from './QuiboCloudSessionPanel'
 import { ticketName } from './quibo-external-ticket'
 import { cloudSessionsByTicketId, ticketCloudSessions } from './quibo-pipeline-rows'
 import { runsInCloud, stepSession, workflowRuns } from './quibo-workflow-run'
+import type { QuiboWorkflow } from './quibo-workflow-graph'
 import { QuiboWorkflowCanvas } from './QuiboWorkflowCanvas'
+import { QuiboWorkflowInfo } from './QuiboWorkflowInfo'
+import { QuiboWorkflowList } from './QuiboWorkflowList'
 import type { QuiboCloudSessionsByComputer } from './use-quibo-cloud-sessions'
 import { useQuiboOrgFacts } from './use-quibo-org-facts'
 import type { QuiboShellState } from './use-quibo-shell-state'
@@ -40,7 +46,6 @@ function OrgWorkflows({
   )
   const entry = computers.find((computer) => computer.state === 'ready') ?? computers[0]
   const { directory } = useQuiboOrgFacts(entry, org.name, true)
-  const listed = directory?.status === 'ready' && directory.workflows !== null
   const tickets = useMemo(
     () => workItems.tickets.filter(({ source }) => source?.orgName === org.name),
     [workItems, org.name]
@@ -49,6 +54,24 @@ function OrgWorkflows({
     () => cloudSessionsByTicketId(cloudSessions, fleet, org.name),
     [cloudSessions, fleet, org.name]
   )
+  // Undefined until the person picks: a link's ticket opens its workflow, also when it loads late.
+  const [picked, setPicked] = useState<string | null>()
+  const shownName =
+    picked === undefined ? tickets.find(({ key }) => key === focusedTicket)?.workflowName : picked
+  const shown =
+    directory?.status === 'ready'
+      ? directory.workflows?.find(({ name }) => name === shownName)
+      : undefined
+  const runsOf = (workflow: QuiboWorkflow): ReturnType<typeof workflowRuns> =>
+    workflowRuns(workflow, tickets, cloudByTicket)
+  const runs = shown ? runsOf(shown) : []
+  // Null shows the workflow without a ticket.
+  const [shownTicket, setShownTicket] = useState<string | null>()
+  const ticketKey = shownTicket === undefined ? focusedTicket : shownTicket
+  const run =
+    shownTicket === null
+      ? null
+      : (runs.find(({ ticket }) => ticket.key === ticketKey) ?? runs[0] ?? null)
   // The step, not its session: a relaunch or the next round shows here at once.
   const [opened, setOpened] = useState<{ ticketKey: string; stepName: string } | null>(null)
   const openedTicket = opened && tickets.find(({ key }) => key === opened.ticketKey)
@@ -66,29 +89,46 @@ function OrgWorkflows({
         computer: formatComputerName(entry.name)
       })
     : formatComputerName(entry.name)
-  const page = (
-    <QuiboOrgDirectoryPage entry={entry} directory={directory} part="workflows">
-      {(workflows) => (
-        <QuiboWorkflowCanvas
-          workflows={workflows}
-          runsOf={(workflow) => workflowRuns(workflow, tickets, cloudByTicket)}
-          focusedTicket={focusedTicket}
-          onOpenSession={({ ticket }, stepName) => setOpened({ ticketKey: ticket.key, stepName })}
-        />
-      )}
-    </QuiboOrgDirectoryPage>
-  )
   return (
     <>
-      <header className="border-b border-border px-5 py-4">
-        <h1 className="text-lg font-semibold">{t('quibo.shell.nav.workflows', 'Workflows')}</h1>
-        <p className="mt-0.5 text-xs text-muted-foreground">
-          {`${org.name} · ${place} · ${t('quibo.shell.workflows.readOnly', 'Read-only')}`}
-        </p>
+      <header className="flex items-center gap-3 border-b border-border px-5 py-4">
+        {shown ? (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            data-testid="quibo-workflows-back"
+            aria-label={t('quibo.shell.workflows.back', 'All workflows')}
+            onClick={() => {
+              setPicked(null)
+              setShownTicket(undefined)
+              setOpened(null)
+            }}
+          >
+            <ArrowLeft />
+          </Button>
+        ) : null}
+        <div className="min-w-0">
+          <h1 className="flex items-center gap-2 text-lg font-semibold">
+            <span className="truncate">
+              {shown?.name ?? t('quibo.shell.nav.workflows', 'Workflows')}
+            </span>
+            {shown?.disabled ? (
+              <Badge variant="outline">{t('quibo.shell.orgPages.workflowOff', 'Off')}</Badge>
+            ) : null}
+          </h1>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {`${org.name} · ${place} · ${t('quibo.shell.workflows.readOnly', 'Read-only')}`}
+          </p>
+        </div>
       </header>
-      {listed ? (
+      {shown ? (
         <div className="flex min-h-0 flex-1">
-          {page}
+          <QuiboWorkflowCanvas
+            key={shown.name}
+            workflow={shown}
+            run={run}
+            onOpenSession={({ ticket }, stepName) => setOpened({ ticketKey: ticket.key, stepName })}
+          />
           {openedTicket && openedSession ? (
             <QuiboCloudSessionPanel
               key={openedSession.session.id}
@@ -97,10 +137,23 @@ function OrgWorkflows({
               onClose={() => setOpened(null)}
               {...handlers}
             />
-          ) : null}
+          ) : (
+            <QuiboWorkflowInfo
+              workflow={shown}
+              runs={runs}
+              shown={run}
+              onShow={(next) => setShownTicket(next?.ticket.key ?? null)}
+            />
+          )}
         </div>
       ) : (
-        <div className="p-5">{page}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto p-5 scrollbar-sleek">
+          <QuiboOrgDirectoryPage entry={entry} directory={directory} part="workflows">
+            {(workflows) => (
+              <QuiboWorkflowList workflows={workflows} runsOf={runsOf} onOpen={setPicked} />
+            )}
+          </QuiboOrgDirectoryPage>
+        </div>
       )}
     </>
   )

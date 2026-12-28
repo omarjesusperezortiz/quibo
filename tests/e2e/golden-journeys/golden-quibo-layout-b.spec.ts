@@ -186,7 +186,9 @@ test('Layout B: control room, launch and resume in the ticket drawer, approve in
 
     await test.step('Workflows draws the steps of the organisation', async () => {
       await page.getByTestId('quibo-nav-workflows').click()
-      const steps = page.getByTestId('quibo-workflows-view').getByRole('listitem')
+      const workflows = page.getByTestId('quibo-workflows-view')
+      await workflows.getByRole('button', { name: 'build', exact: true }).click()
+      const steps = workflows.getByTestId('quibo-workflow').getByRole('listitem')
       await expect(steps).toHaveCount(4)
       await expect(steps.nth(2)).toContainText('If it fails: Build')
       await expect(steps.nth(3)).toContainText('Merge')
@@ -477,7 +479,14 @@ test('Layout B: control room, launch and resume in the ticket drawer, approve in
           }
         },
         { id: 'factory', root: pipeline, openSubPage: () => openFullTicket(pipeline) },
-        { id: 'workflows', root: page.getByTestId('quibo-workflows-view') },
+        {
+          id: 'workflows',
+          root: page.getByTestId('quibo-workflow-row').first(),
+          openSubPage: async () => {
+            await page.getByTestId('quibo-workflow-row').first().getByRole('button').click()
+            return page.getByTestId('quibo-workflows-back')
+          }
+        },
         {
           id: 'apps',
           root: apps.getByRole('heading', { level: 1, name: 'Apps' }),

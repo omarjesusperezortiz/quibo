@@ -1,18 +1,8 @@
 import type React from 'react'
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import { Bot, Cloud, GitPullRequest, User } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { ticketName } from './quibo-external-ticket'
-import { QUIBO_SHELL_THEME_VARS } from './quibo-shell-types'
 import { QuiboStatePill } from './QuiboStatePill'
 import { STATE_TEXT } from './quibo-state-tone'
 import {
@@ -64,12 +54,12 @@ function stepNotes(step: QuiboWorkflowStep, t: Translate): string[] {
 
 function StepNode({
   step,
-  x,
+  y,
   run,
   onOpenSession
 }: {
   step: QuiboWorkflowStep
-  x: number
+  y: number
   run: QuiboStepRun | null
   onOpenSession: (() => void) | null
 }): React.JSX.Element {
@@ -88,12 +78,12 @@ function StepNode({
       data-gate={gate || undefined}
       data-step-phase={run?.phase}
       className={cn(
-        'absolute top-0 rounded-lg border bg-card',
+        'absolute left-0 rounded-lg border bg-card',
         border,
         onOpenSession && 'hover:bg-accent',
         run?.phase === 'ahead' && 'opacity-60'
       )}
-      style={{ left: x, width: NODE_WIDTH, height: NODE_HEIGHT }}
+      style={{ top: y, width: NODE_WIDTH, height: NODE_HEIGHT }}
     >
       <div className="flex h-full flex-col items-start gap-1 overflow-hidden p-3 text-card-foreground [&>*]:shrink-0">
         <span className="flex max-w-full items-center gap-2 text-sm font-medium">
@@ -159,56 +149,21 @@ function StepNode({
   )
 }
 
-const NO_RUN = ' none '
-
-/** One workflow, and how far the picked ticket is in it. */
+/** The steps of one workflow, and how far the shown ticket is in them. */
 export function QuiboWorkflowLane({
   workflow,
-  runs,
-  focusedTicket,
+  run,
   onOpenSession
 }: {
   workflow: QuiboWorkflow
-  runs: readonly QuiboWorkflowRun[]
-  /** The key of the ticket to show first. */
-  focusedTicket: string | null
+  run: QuiboWorkflowRun | null
   onOpenSession: (run: QuiboWorkflowRun, stepName: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const id = useId()
   const graph = quiboWorkflowGraph(workflow.steps)
-  const [picked, setPicked] = useState(focusedTicket)
-  const run =
-    picked === NO_RUN ? null : (runs.find(({ ticket }) => ticket.key === picked) ?? runs[0] ?? null)
   return (
-    <section aria-labelledby={`${id}-name`} data-testid="quibo-workflow">
-      <h2 id={`${id}-name`} className="mb-3 flex items-center gap-2 text-sm font-medium">
-        {workflow.name}
-        {workflow.disabled ? (
-          <Badge variant="outline">{t('quibo.shell.orgPages.workflowOff', 'Off')}</Badge>
-        ) : null}
-        {runs.length > 0 ? (
-          <Select value={run?.ticket.key ?? NO_RUN} onValueChange={setPicked}>
-            <SelectTrigger
-              size="sm"
-              aria-label={t('quibo.shell.workflows.run', 'Ticket shown')}
-              className="ml-2 max-w-72"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="dark" style={QUIBO_SHELL_THEME_VARS}>
-              {runs.map(({ ticket }) => (
-                <SelectItem key={ticket.key} value={ticket.key}>
-                  {`${ticketName(ticket)} · ${ticket.title}`}
-                </SelectItem>
-              ))}
-              <SelectItem value={NO_RUN}>
-                {t('quibo.shell.workflows.noRun', 'No ticket')}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        ) : null}
-      </h2>
+    <section aria-label={workflow.name} data-testid="quibo-workflow">
       <div className="relative" style={{ width: graph.width, height: graph.height }}>
         <svg
           aria-hidden
@@ -239,13 +194,13 @@ export function QuiboWorkflowLane({
           ))}
         </svg>
         <ol>
-          {graph.nodes.map(({ step, key, x }, index) => {
+          {graph.nodes.map(({ step, key, y }, index) => {
             const state = run ? stepRun(run, step, index, t) : null
             return (
               <StepNode
                 key={key}
                 step={step}
-                x={x}
+                y={y}
                 run={state}
                 onOpenSession={run && state?.cloud ? () => onOpenSession(run, step.name) : null}
               />
