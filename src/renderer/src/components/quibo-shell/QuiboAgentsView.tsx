@@ -14,7 +14,8 @@ import type { QuiboAgentOwner } from './quibo-agent-owner'
 import { QuiboAgentComputers } from './QuiboAgentComputers'
 import { QuiboAgentSession } from './QuiboAgentSession'
 import { QuiboStandingAgents } from './QuiboStandingAgents'
-import { QuiboTicketWorkers } from './QuiboTicketWorkers'
+import { QuiboSessions, QuiboSessionTabs } from './QuiboSessions'
+import { listSessions, type QuiboSessionTabId } from './quibo-session-list'
 import type { QuiboSessionsReading } from './quibo-computer-sessions'
 import { QuiboSessionsNotice } from './QuiboSessionsNotice'
 import { pipelineComputers } from './quibo-pipeline-computers'
@@ -128,6 +129,7 @@ export function QuiboAgentsView({
   const openStanding = findOpenStandingSession(standing, activeTabId, frontTabId)
   // Mounted from the first visit on, so an open dialog survives the switch to a session.
   const [visited, setVisited] = useState(false)
+  const [tab, setTab] = useState<QuiboSessionTabId>('open')
   if (visible && !visited) {
     setVisited(true)
   }
@@ -150,6 +152,10 @@ export function QuiboAgentsView({
       cardTitles
     })
   }, [computers, fleet, sessionTabs, standing, placedCloudSessions, cardTitles])
+  const list = useMemo(
+    () => listSessions(groups, withoutTicket, placedCloudSessions),
+    [groups, withoutTicket, placedCloudSessions]
+  )
   const cloudCount = groups
     .flatMap(({ workers }) => workers)
     .concat(withoutTicket)
@@ -186,18 +192,39 @@ export function QuiboAgentsView({
         }
       >
         <div className="mx-auto flex max-w-[960px] flex-col gap-6">
-          <div>
-            <h1 className="text-lg font-semibold">{t('quibo.shell.nav.agents', 'Agents')}</h1>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              {[activeOrg?.name, activeComputer.label].filter(Boolean).join(' · ')}
-            </p>
-            <p
-              data-testid="quibo-agents-counts"
-              className="mt-0.5 text-xs text-muted-foreground tabular-nums"
-            >
-              {counts.filter(Boolean).join(' · ')}
-            </p>
+          <div className="flex flex-wrap items-start gap-3">
+            <div className="min-w-60 flex-1">
+              <h1 className="text-lg font-semibold">{t('quibo.shell.nav.sessions', 'Sessions')}</h1>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {t(
+                  'quibo.shell.sessions.hint',
+                  'Every agent at work. Open one to read it or to write to it.'
+                )}
+              </p>
+              <p
+                data-testid="quibo-agents-counts"
+                className="mt-0.5 text-xs text-muted-foreground tabular-nums"
+              >
+                {counts.filter(Boolean).join(' · ')}
+              </p>
+            </div>
+            <QuiboSessionTabs list={list} tab={tab} onChange={setTab} />
+            <Button variant="outline" size="sm" onClick={onNewSession}>
+              <Plus />
+              {t('quibo.shell.agents.newSession', 'New session')}
+            </Button>
           </div>
+          {sessionsReadings.map((reading) => (
+            <QuiboSessionsNotice key={reading.state} reading={reading} onRetry={onRetrySessions} />
+          ))}
+          <QuiboSessions
+            list={list}
+            tab={tab}
+            computers={computers}
+            onOpenSession={onSelectSession}
+            onOpenCloudSession={onOpenCloudSession}
+            onTeleport={onTeleport}
+          />
           {visited ? (
             <QuiboStandingAgents
               standing={standing}
@@ -206,24 +233,6 @@ export function QuiboAgentsView({
               onOpenBotSettings={onOpenBotSettings}
             />
           ) : null}
-          {sessionsReadings.map((reading) => (
-            <QuiboSessionsNotice key={reading.state} reading={reading} onRetry={onRetrySessions} />
-          ))}
-          <QuiboTicketWorkers
-            groups={groups}
-            withoutTicket={withoutTicket}
-            computers={computers}
-            hasOrganisation={activeOrg !== null}
-            onOpenSession={onSelectSession}
-            onOpenCloudSession={onOpenCloudSession}
-            onTeleport={onTeleport}
-            action={
-              <Button variant="outline" size="xs" onClick={onNewSession}>
-                <Plus />
-                {t('quibo.shell.agents.newSession', 'New session')}
-              </Button>
-            }
-          />
           <QuiboAgentComputers
             fleet={fleet}
             activeComputerId={activeComputer.id}

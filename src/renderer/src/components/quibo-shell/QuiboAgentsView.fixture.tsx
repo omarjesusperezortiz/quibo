@@ -304,18 +304,15 @@ function view(
   })
 }
 
-const expandTickets = async (): Promise<void> => {
-  await waitFor('[data-testid="quibo-ticket-group"] button')
-  for (const row of document.querySelectorAll<HTMLElement>(
-    '[data-testid="quibo-ticket-group"] > button'
-  )) {
-    row.click()
-  }
+const openTab = (index: number) => async (): Promise<void> => {
+  await waitFor('[aria-label="Filter sessions"]')
+  document.querySelectorAll<HTMLElement>('[aria-label="Filter sessions"] button')[index]?.click()
 }
 
 export const lists = view()
-export const ticketsExpanded = view({}, { interact: expandTickets })
-export const narrow = view({}, { width: 560, interact: expandTickets })
+export const needYou = view({}, { interact: openTab(1) })
+export const finished = view({}, { interact: openTab(2) })
+export const narrow = view({}, { width: 560 })
 
 /** Its workspace runs a second agent, whose state must not show as the lead's. */
 const LEAD_SESSION = tab('robots', 'robots', { subtitle: 'robots', ownFolder: true })
