@@ -6,7 +6,6 @@ import { MachineHealthCard } from './MachineHealthCard'
 import { QuiboHomeAutomations } from './QuiboHomeAutomations'
 import type { QuiboComputerAgents } from './quibo-computer-agents'
 import type {
-  QuiboClaudeLimits,
   QuiboComputerOption,
   QuiboMachineOverview,
   QuiboSectionId,
@@ -24,7 +23,6 @@ export function ControlRoomBottomCards({
   healthChecking,
   orgName,
   agents,
-  claudeLimits,
   activeComputer,
   fleet,
   onSelectComputer,
@@ -38,7 +36,6 @@ export function ControlRoomBottomCards({
   healthChecking?: boolean
   orgName: string | null
   agents: ReadonlyMap<string, QuiboComputerAgents>
-  claudeLimits: QuiboClaudeLimits
   activeComputer: QuiboComputerOption
   fleet?: readonly QuiboMachineOverview[]
   onSelectComputer?: (hostId: string) => void
@@ -158,7 +155,7 @@ export function ControlRoomBottomCards({
             agents={agents.get(
               activeComputer.isAllMachines ? (fleet?.[0]?.computer.id ?? '') : activeComputer.id
             )}
-            claudeLimits={claudeLimits}
+            compact
           />
         ) : null}
       </div>
@@ -176,7 +173,7 @@ export function ControlRoomBottomCards({
               healthChecking={entry.healthChecking}
               orgName={orgName}
               agents={agents.get(entry.computer.id)}
-              claudeLimits={entry.claudeLimits}
+              compact
               onSelectMachine={
                 onSelectComputer ? () => onSelectComputer(entry.computer.id) : undefined
               }

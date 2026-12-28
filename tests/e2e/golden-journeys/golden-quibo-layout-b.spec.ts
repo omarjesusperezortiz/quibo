@@ -466,7 +466,7 @@ test('Layout B: control room, launch and resume in the ticket drawer, approve in
         return content.getByRole('textbox', { name: 'Search runs' })
       }
       const sections: { id: string; root: Locator; openSubPage?: () => Promise<Locator> }[] = [
-        { id: 'home', root: content.getByRole('heading', { level: 1, name: 'Control room' }) },
+        { id: 'home', root: content.getByRole('heading', { level: 1, name: 'Home' }) },
         { id: 'tasks', root: tasks, openSubPage: () => openFullTicket(tasks) },
         { id: 'factory', root: pipeline, openSubPage: () => openFullTicket(pipeline) },
         {
@@ -498,7 +498,8 @@ test('Layout B: control room, launch and resume in the ticket drawer, approve in
           id: 'automations',
           root: content.getByText('Start from a template'),
           openSubPage: openRuns
-        }
+        },
+        { id: 'machines', root: page.getByTestId('quibo-machines-view') }
       ]
       await nav('more').click()
       const ids = await page

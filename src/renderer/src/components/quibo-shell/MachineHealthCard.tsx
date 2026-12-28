@@ -37,6 +37,8 @@ export type MachineHealthCardProps = {
   orgName?: string | null
   agents?: QuiboComputerAgents
   claudeLimits?: QuiboClaudeLimits
+  /** Only what Home needs; the Machines page has the rest. */
+  compact?: boolean
   onSelectMachine?: () => void
 }
 
@@ -47,6 +49,7 @@ export function MachineHealthCard({
   orgName = null,
   agents,
   claudeLimits,
+  compact = false,
   onSelectMachine
 }: MachineHealthCardProps): React.JSX.Element {
   const t = useTranslate()
@@ -146,7 +149,16 @@ export function MachineHealthCard({
           }
           percent={memPct}
         />
-        {health &&
+        {compact && health?.diskFreeGb !== undefined ? (
+          <div className="flex justify-between text-xs text-muted-foreground">
+            {t('quibo.shell.health.disk', 'Disk')}
+            <span className="font-mono text-foreground">
+              {t('quibo.shell.health.gbFree', '{{value}} GB free', { value: health.diskFreeGb })}
+            </span>
+          </div>
+        ) : null}
+        {!compact &&
+        health &&
         (health.diskTotalGb !== undefined ||
           health.swapTotalGb !== undefined ||
           health.uptimeSeconds !== undefined) ? (
@@ -186,7 +198,7 @@ export function MachineHealthCard({
             </div>
           </div>
         ) : null}
-        {health?.topProcesses && health.topProcesses.length > 0 ? (
+        {!compact && health?.topProcesses && health.topProcesses.length > 0 ? (
           <div className="border-t border-[#1c1c20] pt-2.5 font-mono text-[11px]">
             <div className="mb-1 text-[10px] tracking-[0.05em] text-(--quibo-faint) uppercase">
               {t('quibo.shell.health.topCpu', 'Top CPU')}

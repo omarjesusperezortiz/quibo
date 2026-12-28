@@ -1,10 +1,15 @@
 import { useMemo } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { claimWaits } from '../../../../shared/quibo/waiting-agents'
+import { getOrcaStatusLabel } from './orca-status-labels'
+import { agentStatusTone } from './quibo-state-tone'
 import type { QuiboSessionTab } from './QuiboAgentsView'
+import type { QuiboHomeSession } from './QuiboHomeAgents'
 import { formatComputerName } from './QuiboTopBar'
 import { standingRoleName, type useQuiboStandingSessions } from './use-quibo-standing-sessions'
 import type { QuiboShellState } from './use-quibo-shell-state'
+
+type SessionItem = QuiboHomeSession & { waiting: boolean }
 
 /** The agents and terminals the home card lists. */
 export function useQuiboHomeSessions(
@@ -18,15 +23,16 @@ export function useQuiboHomeSessions(
   const claims = state.snapshot?.claims
   // Why: keep the full list for the active count; the home card only previews the first few.
   return useMemo(() => {
-    const claimItems = (claims ?? []).map((claim) => {
+    const claimItems = (claims ?? []).map((claim): SessionItem => {
       const waiting = claimWaits(claim.status)
       return {
         id: `claim:${claim.ticketId}`,
-        title: `${claim.cardId} · ${claim.ticketTitle}`,
-        subtitle: `${claim.role || t('quibo.shell.session.agent', 'Agent')} · ${claim.machineName}`,
-        detail: t('quibo.shell.session.status', 'Status: {{status}}', {
-          status: waiting ? t('quibo.shell.agents.waiting', 'Waiting') : claim.status
-        }),
+        agent: claim.role || t('quibo.shell.session.agent', 'Agent'),
+        about: `${claim.cardId} · ${claim.ticketTitle}`,
+        place: claim.machineName,
+        state: waiting
+          ? { label: t('quibo.shell.agents.waiting', 'Waiting'), tone: 'waiting' }
+          : { label: getOrcaStatusLabel(claim.status, t), tone: agentStatusTone(claim.status) },
         waiting,
         onOpen: () => setSection('agents')
       }
@@ -42,11 +48,14 @@ export function useQuiboHomeSessions(
         const agents = standing.filter(({ session }) => session.id === tab.id)
         return { tab, agents }
       })
-      .map(({ tab, agents }) => ({
+      .map(({ tab, agents }): SessionItem => ({
         id: tab.id,
-        title: agents.map(({ role }) => standingRoleName(t, role)).join(', ') || tab.label,
-        subtitle: `${tab.subtitle} · ${formatComputerName(tab.computerName)}`,
-        detail: t('quibo.shell.session.activeTerminal', 'Active terminal session'),
+        agent: agents.map(({ role }) => standingRoleName(t, role)).join(', ') || tab.label,
+        about: null,
+        place: `${tab.subtitle} · ${formatComputerName(tab.computerName)}`,
+        state: tab.waiting
+          ? { label: t('quibo.shell.agents.waiting', 'Waiting'), tone: 'waiting' }
+          : { label: getOrcaStatusLabel('running', t), tone: 'active' },
         waiting: tab.waiting,
         onOpen: () => (agents[0] ? openStanding(agents[0]) : handleSelectSession(tab.id))
       }))

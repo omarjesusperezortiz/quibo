@@ -14,6 +14,18 @@ export const THIS_COMPUTER_STEP = {
   view: HOME_VIEW
 }
 
+/** Both computers whichever is selected; the second one's 99% was read before the reset. */
+export const MACHINES_STEP = {
+  name: 'Machines',
+  kind: 'nav',
+  id: 'machines',
+  more: true,
+  view: '[data-testid="quibo-machines-view"]',
+  lines: ['Machine health · smoke mac', 'Machine health · smoke mini'],
+  texts: ['Unknown: it has reset, last read 3d ago'],
+  gone: ['99%']
+}
+
 /** The organisation of this computer: its own 6 tickets, and both computers whatever they run. */
 export const ALL_MACHINES_STEP = {
   name: 'All Machines',
@@ -32,9 +44,9 @@ export const ALL_MACHINES_STEP = {
     'Machine health · smoke mac',
     'Machine health · smoke mini'
   ],
-  texts: ['All Machines (2)', 'Merge PR #42 into main', 'Unknown: it has reset, last read 3d ago'],
-  // The second computer's item is of another organisation; its 99% was read before the reset.
-  gone: ['Merge PR #77 into main', '99%']
+  texts: ['All Machines (2)', 'Merge PR #42 into main'],
+  // The second computer's item is of another organisation.
+  gone: ['Merge PR #77 into main']
 }
 
 /** The second computer's organisation, without a change of computer. */

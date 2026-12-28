@@ -283,6 +283,7 @@ export function QuiboShell({
               drawer={drawer.list}
               standingAgents={{ standing: standingAgents.standing, readings: sessionsReadings }}
               onOpenIntegrations={() => openOrgPage('integrations')}
+              onOpenRemoteHosts={() => openSettings('servers')}
               {...taskData}
               runningSessions={runningSessionsForHome}
               liveAgentCount={runningAgentsCount}

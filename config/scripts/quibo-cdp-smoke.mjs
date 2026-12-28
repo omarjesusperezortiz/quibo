@@ -26,6 +26,7 @@ import {
   VISIBLE_TEXT_EXPRESSION
 } from './quibo-cdp-smoke-leak-guard.mjs'
 import {
+  MACHINES_STEP,
   ALL_MACHINES_STEP,
   APPROVE_STEP,
   BELL,
@@ -96,6 +97,7 @@ export function layoutBSteps(machines, notion = false) {
       : // SLOW_STEP first, because it reloads the page.
         [
           SLOW_STEP,
+          MACHINES_STEP,
           ALL_MACHINES_STEP,
           OTHER_ORG_STEP,
           APPROVE_STEP,
