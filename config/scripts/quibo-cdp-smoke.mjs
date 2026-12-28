@@ -68,8 +68,8 @@ export const LAYOUT_B_SECTIONS = [
   { id: 'home', name: 'Home', view: '[data-testid="quibo-control-room-home"]' },
   { id: 'needs-you', name: 'Needs you', view: '[data-testid="quibo-needs-you-view"]' },
   { id: 'tasks', name: 'Tasks', view: '[data-testid="quibo-tasks-view"]' },
-  { id: 'agents', name: 'Agents', view: '[data-testid="quibo-agents-view"]' },
   { id: 'factory', name: 'Pipeline', view: '[data-testid="quibo-factory-view"]' },
+  { id: 'agents', name: 'Sessions', view: '[data-testid="quibo-agents-view"]' },
   { id: 'workflows', name: 'Workflows', view: '[data-testid="quibo-workflows-view"]' },
   { id: 'apps', name: 'Apps', view: '[data-testid="quibo-apps-view"]' },
   { id: 'automations', name: 'Automations', view: '[data-rail-page]', more: true }
