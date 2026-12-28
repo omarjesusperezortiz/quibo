@@ -21,6 +21,7 @@ type ApprovalRow = {
   requested_at: Date
   decision: Approval['decision']
   decided_by: string | null
+  decided_at: Date | null
   approver: Approval['approver']
   claim_number: number | null
   note: string | null
@@ -35,6 +36,7 @@ function toApproval(row: ApprovalRow): Approval {
     requestedAt: row.requested_at.toISOString(),
     decision: row.decision,
     decidedBy: row.decided_by,
+    decidedAt: row.decided_at?.toISOString() ?? null,
     approver: row.approver,
     claimNumber: row.claim_number,
     note: row.note,

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import { QuiboAnsweredApprovalSchema } from './answered-approval-schema'
 import { externalTicketFields } from './external-ticket-schema'
 import { STANDING_ROLES } from './standing-roles'
 import { known, ticketFactFields, QuiboTicketFactsSchema } from './ticket-facts-schema'
@@ -123,6 +124,8 @@ export const QuiboOrgSnapshotSchema = lazyZodSchema(() =>
     notionDataSourceName: z.string().nullable(),
     tickets: z.array(QuiboEngineTicketSchema),
     approvals: z.array(QuiboApprovalItemSchema),
+    /** Newest first; older hosts do not send it. */
+    answered: z.array(QuiboAnsweredApprovalSchema).optional(),
     claims: z.array(QuiboAgentClaimSchema),
     machines: z.array(QuiboMachineSummarySchema),
     projects: z.array(QuiboProjectSummarySchema),

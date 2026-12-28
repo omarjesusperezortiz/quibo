@@ -1,4 +1,5 @@
 import type {
+  QuiboAnsweredApproval,
   QuiboApprovalItem,
   QuiboEngineTicket,
   QuiboOrgSnapshot,
@@ -34,6 +35,8 @@ export type QuiboWorkItems = {
   needsHumanTickets: readonly QuiboSourcedTicket[]
   /** Tickets waiting on a person that no listed approval already covers. */
   gateTickets: readonly QuiboSourcedTicket[]
+  /** Approvals people decided, the last one first; absent when no computer says. */
+  answered?: readonly QuiboAnsweredApproval[]
 }
 
 /** A snapshot with the computer that served it, which may differ from the selected one. */
@@ -149,7 +152,26 @@ function collectFromOrigins(
   const needsHumanTickets = tickets.filter(
     (ticket) => ticket.status === 'needs-approval' || ticket.status === 'needs-owner'
   )
+  const answering = origins.filter(({ snapshot }) => snapshot.answered)
+  const answered = dedupe(
+    answering.flatMap((origin) =>
+      (origin.snapshot.answered ?? []).map((item) => ({
+        identity: itemIdentity(origin, item.id),
+        item
+      }))
+    ),
+    () => false
+  )
   return {
+    ...(answering.length > 0
+      ? {
+          // One computer's own order is right already, also without times.
+          answered:
+            answering.length > 1
+              ? answered.sort((a, b) => (b.decidedAt ?? '').localeCompare(a.decidedAt ?? ''))
+              : answered
+        }
+      : {}),
     tickets,
     approvals,
     needsHumanTickets,
