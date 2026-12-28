@@ -4,7 +4,17 @@ import type { QuiboComputerOption } from './quibo-shell-types'
 import { listSessions } from './quibo-session-list'
 import type { QuiboComputerCloudSession, QuiboTicketWorker } from './quibo-ticket-workers'
 
-const computer = { id: 'builder', label: 'Builder' } as QuiboComputerOption
+const computer: QuiboComputerOption = {
+  id: 'builder',
+  label: 'Builder',
+  subtitle: '',
+  target: { kind: 'environment', environmentId: 'builder' },
+  online: true,
+  connection: 'connected',
+  transport: 'tailnet',
+  isLocal: false,
+  address: null
+}
 
 const cloud = (
   id: string,
@@ -39,7 +49,7 @@ const worker = (entry: QuiboComputerCloudSession): QuiboTicketWorker => ({
 describe('listSessions', () => {
   it('puts a cloud session that needs permission first and under Need you', () => {
     const waiting = cloud('waiting', {
-      live: { state: 'waiting' } as QuiboCloudSession['live']
+      live: { state: 'waiting', since: 0, events: [] }
     })
     const list = listSessions([], [worker(cloud('busy')), worker(waiting)], [])
     expect(list.open.map(({ key }) => key)).toEqual(['waiting', 'busy'])

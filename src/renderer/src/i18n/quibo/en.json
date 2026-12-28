@@ -4495,7 +4495,6 @@
         "statusMerged": "PR merged",
         "statusClosed": "PR closed",
         "statusUnknown": "Unknown",
-        "noBranch": "No branch found",
         "open": "Open",
         "teleport": "Teleport",
         "showMore": "Show {{count}} more",
