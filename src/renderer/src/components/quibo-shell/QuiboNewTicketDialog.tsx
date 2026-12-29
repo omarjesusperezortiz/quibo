@@ -187,7 +187,7 @@ export function QuiboNewTicketDialog({
             {computerName
               ? `${t('quibo.shell.tasks.newThrough', 'It goes through {{computer}}.', { computer: computerName })} `
               : null}
-            {whatHappens(autoStart, t)}
+            {whatHappens(kind.internal ? autoStart : (workflow.autoStart ?? autoStart), t)}
           </DialogDescription>
         </DialogHeader>
         <form id={id} className="space-y-4" onSubmit={(event) => void submit(event)} noValidate>

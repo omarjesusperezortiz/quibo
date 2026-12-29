@@ -85,6 +85,9 @@ const asUpgraded = (before: Record<string, unknown[]>) => ({
   })),
   machines: before.machines.map((machine) =>
     Object.assign({}, machine, { removed_at: null, last_connected_at: null })
+  ),
+  workflows: before.workflows.map((workflow) =>
+    Object.assign({}, workflow, { auto_start: null, edited_here: false })
   )
 })
 

@@ -51,7 +51,7 @@ function storedStep(
   }
 }
 
-/** Saves the workflows whose files changed. The files say nothing of runner rules or secrets, so those stay. */
+/** Saves the workflows whose files changed, except those edited in Quibo. The files say nothing of runner rules or secrets, so those stay. */
 export async function saveChangedWorkflows(
   context: EngineContext,
   actor: Actor,
@@ -65,6 +65,9 @@ export async function saveChangedWorkflows(
   for (const { name, steps: defined } of config.workflows) {
     const steps = defined.map((step) => storedStep(step, config.rolePacks))
     const before = saved.get(name)
+    if (before?.editedHere) {
+      continue
+    }
     if (!before || !isDeepStrictEqual(before.steps, steps)) {
       await context.workflows.save(actor, {
         name,

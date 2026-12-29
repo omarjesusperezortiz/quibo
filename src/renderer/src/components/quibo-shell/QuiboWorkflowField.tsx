@@ -13,6 +13,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import type { QuiboOrgDirectory } from '../../../../shared/quibo/control-room-types'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { getQuiboOrgDirectoryRpc } from './quibo-runtime-client'
+import { ownSwitch } from './quibo-workflow-graph'
 
 // The engine's workflow names have no spaces around them, so none can be this one.
 const NO_WORKFLOW = ' none '
@@ -60,6 +61,7 @@ export function useQuiboWorkflowField(target: RuntimeClientTarget, orgName: stri
     required,
     /** Undefined when the ticket gets none. */
     workflowName: workflows.find(({ name }) => name === value)?.name,
+    autoStart: ownSwitch(workflows.find(({ name }) => name === value)),
     validate: () => workflows.length === 0 || required.validate()
   }
 }

@@ -213,6 +213,10 @@ export type Workflow = {
   requiredSecrets: string[]
   /** No ticket may be given or start it. Omitted on save keeps the stored value. */
   disabled?: boolean
+  /** Whether its new tickets start by themselves; null follows Auto-start. Omitted keeps it. */
+  autoStart?: boolean | null
+  /** Its steps come from Quibo, so the workflow files no longer change it. Omitted keeps it. */
+  editedHere?: boolean
 }
 
 export type BudgetScope = { kind: 'ticket' | 'machine' | 'project' | 'global'; id: Id | null }

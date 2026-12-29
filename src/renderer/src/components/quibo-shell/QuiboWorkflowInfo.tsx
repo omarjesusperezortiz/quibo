@@ -1,11 +1,12 @@
 import type React from 'react'
+import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { ticketName } from './quibo-external-ticket'
 import { STATE_TEXT } from './quibo-state-tone'
 import type { QuiboWorkflow } from './quibo-workflow-graph'
 import { stepRun, type QuiboWorkflowRun } from './quibo-workflow-run'
-import { QuiboWorkflowAsks } from './QuiboWorkflowList'
+import { QuiboStartsAloneSwitch, QuiboWorkflowAsks } from './QuiboWorkflowList'
 
 function Fact({ label, children }: React.PropsWithChildren<{ label: string }>): React.JSX.Element {
   return (
@@ -16,16 +17,25 @@ function Fact({ label, children }: React.PropsWithChildren<{ label: string }>): 
   )
 }
 
+export type QuiboWorkflowSettings = {
+  startsAlone: boolean
+  saving: boolean
+  onChange: (options: { autoStart?: boolean; disabled?: boolean; editedHere?: false }) => void
+}
+
 /** What a workflow is, and the tickets in it; pressing one shows it in the graph. */
 export function QuiboWorkflowInfo({
   workflow,
   runs,
   shown,
+  settings,
   onShow
 }: {
   workflow: QuiboWorkflow
   runs: readonly QuiboWorkflowRun[]
   shown: QuiboWorkflowRun | null
+  /** Null where they cannot be changed. */
+  settings: QuiboWorkflowSettings | null
   onShow: (run: QuiboWorkflowRun | null) => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -41,6 +51,16 @@ export function QuiboWorkflowInfo({
         <Fact label={t('quibo.shell.workflows.columnAsks', 'Asks you')}>
           <QuiboWorkflowAsks workflow={workflow} />
         </Fact>
+        {settings ? (
+          <Fact label={t('quibo.shell.workflows.startsAlone', 'Starts on its own')}>
+            <QuiboStartsAloneSwitch
+              name={workflow.name}
+              checked={settings.startsAlone}
+              saving={settings.saving}
+              onChange={(autoStart) => settings.onChange({ autoStart })}
+            />
+          </Fact>
+        ) : null}
       </dl>
       {steps.some(({ returnsTo }) => returnsTo) ? (
         <p className="mt-3 text-muted-foreground">
@@ -49,6 +69,37 @@ export function QuiboWorkflowInfo({
             'Dashed lines go back when a step fails or is rejected.'
           )}
         </p>
+      ) : null}
+      {settings && workflow.editedHere ? (
+        <p className="mt-3 text-muted-foreground">
+          {t(
+            'quibo.shell.workflows.editedHere',
+            'Its steps are kept in Quibo. If the organisation has a file for this workflow, the file no longer changes it.'
+          )}{' '}
+          <Button
+            variant="link"
+            size="inlineText"
+            disabled={settings.saving}
+            onClick={() => settings.onChange({ editedHere: false })}
+          >
+            {t('quibo.shell.workflows.useFile', 'Use the file again')}
+          </Button>
+        </p>
+      ) : null}
+      {settings ? (
+        <Button
+          variant="outline"
+          size="sm"
+          className="mt-4"
+          disabled={settings.saving}
+          onClick={() => settings.onChange({ disabled: !workflow.disabled })}
+        >
+          <span className="text-xs">
+            {workflow.disabled
+              ? t('quibo.shell.workflows.turnOn', 'Turn it on')
+              : t('quibo.shell.workflows.turnOff', 'Turn it off')}
+          </span>
+        </Button>
       ) : null}
       <h2 className="mt-5 mb-1 text-muted-foreground">{t('quibo.shell.workflows.runs', 'Runs')}</h2>
       {runs.length === 0 ? (

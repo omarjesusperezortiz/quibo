@@ -20,6 +20,10 @@ import {
   QuiboStartEvaluationParams
 } from '../../../../../shared/rpc-contract/quibo/control-room-params'
 import {
+  QuiboSaveWorkflowParams,
+  QuiboSetWorkflowOptionsParams
+} from '../../../../../shared/rpc-contract/quibo/workflow-params'
+import {
   cancelQuiboTicket,
   decideQuiboApproval,
   getQuiboMachineHealth,
@@ -29,6 +33,10 @@ import {
 } from '../../../../quibo-control-room/control-room-service'
 import { getQuiboAutoStart, setQuiboAutoStart } from '../../../../quibo-control-room/org-auto-start'
 import { createQuiboTicket } from '../../../../quibo-control-room/org-create-ticket'
+import {
+  saveQuiboWorkflow,
+  setQuiboWorkflowOptions
+} from '../../../../quibo-control-room/org-workflows'
 import { getQuiboOrgDirectory } from '../../../../quibo-control-room/org-directory'
 import { startQuiboEvaluation } from '../../../../quibo-control-room/org-evaluation'
 import { getQuiboRepeatedFailures } from '../../../../quibo-control-room/org-failures'
@@ -107,6 +115,20 @@ export const QUIBO_CONTROL_ROOM_METHODS = [
     share: 'not-shared',
     params: QuiboGetOrgDirectoryParams,
     handler: async ({ orgName }) => getQuiboOrgDirectory(orgName)
+  }),
+  defineMethod({
+    name: 'quibo.saveWorkflow',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: QuiboSaveWorkflowParams,
+    handler: async (args) => saveQuiboWorkflow(args)
+  }),
+  defineMethod({
+    name: 'quibo.setWorkflowOptions',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: QuiboSetWorkflowOptionsParams,
+    handler: async (args) => setQuiboWorkflowOptions(args)
   }),
   defineMethod({
     name: 'quibo.getAutoStart',

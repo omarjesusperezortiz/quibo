@@ -1,0 +1,60 @@
+import { GitPullRequest, Bot, User } from 'lucide-react'
+import type { Translate } from '@/i18n/use-translate'
+import type { QuiboStepKind, QuiboStepProblem } from './quibo-workflow-draft'
+import type { QuiboWorkflowStep } from './quibo-workflow-graph'
+
+export const STEP_KINDS: readonly QuiboStepKind[] = ['agent', 'check', 'person']
+export const STEP_KIND_ICONS = { agent: Bot, check: GitPullRequest, person: User }
+
+export function stepKindText(kind: QuiboStepKind, t: Translate): { label: string; hint: string } {
+  switch (kind) {
+    case 'agent':
+      return {
+        label: t('quibo.shell.workflows.agent', 'Agent'),
+        hint: t('quibo.shell.workflows.agentHint', 'An agent does the work')
+      }
+    case 'check':
+      return {
+        label: t('quibo.shell.workflows.checkStep', 'Check'),
+        hint: t('quibo.shell.workflows.checkHint', 'GitHub’s checks and reviews decide')
+      }
+    case 'person':
+      return {
+        label: t('quibo.shell.workflows.askMe', 'Ask me'),
+        hint: t('quibo.shell.workflows.askMeHint', 'It waits for you')
+      }
+  }
+}
+
+/** A step as it is added. Its name is data the engine keeps, so it is not translated. */
+export function newStep(kind: QuiboStepKind): QuiboWorkflowStep {
+  switch (kind) {
+    case 'agent':
+      return { name: 'New step', kind, needsApproval: false }
+    case 'check':
+      return { name: 'Checks', kind, needsApproval: false }
+    case 'person':
+      return { name: 'You approve', kind, role: 'owner', needsApproval: true }
+  }
+}
+
+export function stepProblemText({ kind, name }: QuiboStepProblem, t: Translate): string {
+  switch (kind) {
+    case 'no-name':
+      return t('quibo.shell.workflows.problemNoName', 'A step has no name')
+    case 'same-name':
+      return t('quibo.shell.workflows.problemSameName', 'Two steps are called “{{name}}”', { name })
+    case 'no-role':
+      return t(
+        'quibo.shell.workflows.problemNoRole',
+        '“{{name}}” has no agent and no instructions',
+        { name }
+      )
+    case 'returns-later':
+      return t(
+        'quibo.shell.workflows.problemReturnsLater',
+        '“{{name}}” goes back to a step that is not before it',
+        { name }
+      )
+  }
+}
