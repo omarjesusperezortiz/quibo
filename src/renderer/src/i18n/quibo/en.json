@@ -5929,6 +5929,20 @@
         "none": "No other computer is on and connected. Add one with + and “Connect another computer…”.",
         "move": "Move",
         "thisComputer": "this computer"
+      },
+      "runNow": {
+        "launchUnread": "the computer did not answer",
+        "notStarted": "The ticket is there, but it did not start: {{reason}}",
+        "button": "Run now",
+        "started": "Started. The ticket shows here as soon as an agent takes it.",
+        "title": "Run “{{name}}”",
+        "description": "Adds a ticket and starts its first step now.",
+        "what": "What should it work on?",
+        "placeholder": "A short title",
+        "waiting": "Or pick a ticket that has not started",
+        "startTicket": "Start {{ticket}}",
+        "start": "Start",
+        "run": "Run"
       }
     },
     "ticket": {
