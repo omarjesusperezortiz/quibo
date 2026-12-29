@@ -80,7 +80,7 @@ export function QuiboAgentSession({
               onClick={onBack}
             >
               <ArrowLeft />
-              {t('quibo.shell.agents.back', 'All agents')}
+              {t('quibo.shell.agents.back', 'All sessions')}
             </Button>
             {agentName ? (
               <span

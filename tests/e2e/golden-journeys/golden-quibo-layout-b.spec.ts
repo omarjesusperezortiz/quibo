@@ -54,15 +54,14 @@ test('Layout B: control room, launch and resume in the ticket drawer, approve in
       ).toContainText('In progressBuilder')
     })
 
-    await test.step('Agents lists standing agents and the agents on each ticket', async () => {
+    await test.step('Sessions lists the agents on each ticket and the standing agents', async () => {
       await page.getByTestId('quibo-nav-agents').click()
       await expect(page.getByTestId('quibo-standing-agents')).toContainText(
         'You have no agents of your own yet.'
       )
-      const ticket = page.locator('[data-testid="quibo-ticket-group"][data-ticket="T-101"]')
-      await expect(ticket).toContainText('Add retry budget to the sync worker')
-      await ticket.getByRole('button').first().click()
-      await expect(ticket.getByTestId('quibo-ticket-worker')).toContainText('Builder')
+      const session = page.locator('[data-testid="quibo-session"][data-ticket="T-101"]')
+      await expect(session).toContainText('Add retry budget to the sync worker')
+      await expect(session).toContainText('Builder')
       await page.getByTestId('quibo-nav-tasks').click()
     })
 
@@ -93,7 +92,7 @@ test('Layout B: control room, launch and resume in the ticket drawer, approve in
       await page.keyboard.press('Escape')
       await expect(settings).toBeHidden()
       const nav = page.locator('[data-testid^="quibo-nav-"]')
-      await expect(nav.nth(2)).toContainText('Agents')
+      await expect(nav.nth(3)).toContainText('Sessions')
       await expect(page.getByTestId('quibo-nav-factory')).toHaveText('Pipeline5')
       await expect(
         page.getByRole('button', { name: 'Organisation: Acme Robotics, 2 need you' })
@@ -467,6 +466,7 @@ test('Layout B: control room, launch and resume in the ticket drawer, approve in
       const sections: { id: string; root: Locator; openSubPage?: () => Promise<Locator> }[] = [
         { id: 'home', root: content.getByRole('heading', { level: 1, name: 'Control room' }) },
         { id: 'tasks', root: tasks, openSubPage: () => openFullTicket(tasks) },
+        { id: 'factory', root: pipeline, openSubPage: () => openFullTicket(pipeline) },
         {
           id: 'agents',
           root: agentsList,
@@ -476,7 +476,6 @@ test('Layout B: control room, launch and resume in the ticket drawer, approve in
             return agentsBack
           }
         },
-        { id: 'factory', root: pipeline, openSubPage: () => openFullTicket(pipeline) },
         { id: 'workflows', root: page.getByTestId('quibo-workflows-view') },
         {
           id: 'apps',

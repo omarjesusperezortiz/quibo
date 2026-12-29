@@ -108,8 +108,14 @@ export function QuiboSidebar({
       badge: counts?.tasks && <QuiboNavCountLabel count={counts.tasks} />
     },
     {
+      id: 'factory',
+      label: t('quibo.shell.nav.factory', 'Pipeline'),
+      icon: <Workflow className="size-3.5 shrink-0" />,
+      badge: counts?.factory && <QuiboNavCountLabel count={counts.factory} />
+    },
+    {
       id: 'agents',
-      label: t('quibo.shell.nav.agents', 'Agents'),
+      label: t('quibo.shell.nav.sessions', 'Sessions'),
       icon: <Bot className="size-3.5 shrink-0" />,
       badge:
         agentsCount > 0 || waitingAgentsCount > 0 ? (
@@ -132,12 +138,6 @@ export function QuiboSidebar({
         ) : activeOrg ? (
           <QuiboNavCountLabel count={{ value: activeOrg.online ? 0 : null }} />
         ) : undefined
-    },
-    {
-      id: 'factory',
-      label: t('quibo.shell.nav.factory', 'Pipeline'),
-      icon: <Workflow className="size-3.5 shrink-0" />,
-      badge: counts?.factory && <QuiboNavCountLabel count={counts.factory} />
     },
     {
       id: 'workflows',
