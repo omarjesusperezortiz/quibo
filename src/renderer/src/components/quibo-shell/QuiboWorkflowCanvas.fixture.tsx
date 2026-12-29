@@ -2,6 +2,7 @@ import type React from 'react'
 import { defineFixture } from '../../component-fixtures/component-fixture'
 import { QUIBO_SHELL_THEME_VARS } from './quibo-shell-types'
 import { QuiboWorkflowCanvas } from './QuiboWorkflowCanvas'
+import { QuiboWorkflowList } from './QuiboWorkflowList'
 import type { QuiboWorkflow } from './quibo-workflow-graph'
 
 const merge = {
@@ -49,15 +50,23 @@ const canvas = (width: number, fit = false) =>
     width,
     render: () => (
       <div className="dark flex bg-background text-foreground" style={style}>
-        <QuiboWorkflowCanvas workflows={workflows} runsOf={() => []} onOpenSession={() => {}} />
+        <QuiboWorkflowCanvas workflow={workflows[0]} run={null} onOpenSession={() => {}} />
       </div>
     ),
     interact: (frame) => {
       if (fit) {
-        frame.querySelector<HTMLElement>('[aria-label="Fit to width"]')?.click()
+        frame.querySelector<HTMLElement>('[aria-label="Fit to screen"]')?.click()
       }
     }
   })
 
+export const list = defineFixture({
+  width: 1100,
+  render: () => (
+    <div className="dark bg-background p-5 text-foreground" style={QUIBO_SHELL_THEME_VARS}>
+      <QuiboWorkflowList workflows={workflows} runsOf={() => []} onOpen={() => {}} />
+    </div>
+  )
+})
 export const wide = canvas(1480)
 export const fitted = canvas(1000, true)
