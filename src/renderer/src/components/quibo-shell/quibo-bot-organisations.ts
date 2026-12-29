@@ -64,6 +64,9 @@ async function read(hostId: ExecutionHostId): Promise<void> {
   reading.delete(hostId)
 }
 
+/** After a bot of that computer moved away. */
+export const rereadBotOrganisations = (hostId: ExecutionHostId): Promise<void> => read(hostId)
+
 /** What each computer with a bot answered. It is read again when a screen that shows bots opens. */
 export function useQuiboBotOrganisations(hostIds: readonly ExecutionHostId[]): ByHost {
   const key = [...new Set(hostIds)].sort().join('\n')
@@ -114,6 +117,21 @@ export function botPlace(bot: QuiboBotRef, organisations: ByHost): QuiboBotPlace
   }
   const name = answer.organisations[bot.id]
   return name ? { kind: 'org', name } : { kind: 'none' }
+}
+
+/** The bots that went on as another one, by the id they have now; only where that one is known. */
+export function movedBots<T extends QuiboBotRef>(
+  bots: readonly T[],
+  organisations: ByHost
+): ReadonlyMap<string, T> {
+  const ids = new Set(bots.map(({ id }) => id))
+  return new Map(
+    bots.flatMap((bot) => {
+      const answer = organisations.get(bot.hostId)
+      const now = answer?.status === 'ready' ? answer.moved?.[bot.id] : undefined
+      return now && ids.has(now) ? [[now, bot]] : []
+    })
+  )
 }
 
 /** A bot is hidden only where it is known to be another organisation's. */

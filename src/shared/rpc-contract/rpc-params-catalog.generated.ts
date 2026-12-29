@@ -952,6 +952,12 @@ import {
   RepoSparsePresetSave,
   RepoUpdate
 } from './projects/repo-params'
+import {
+  QuiboLeaveBotParams,
+  QuiboPackBotParams,
+  QuiboStartMovedBotParams,
+  QuiboUnpackBotParams
+} from './quibo/bot-move-params'
 import { QuiboSetBotOrganisationsParams } from './quibo/bot-organisation-params'
 import {
   QuiboCloudProjectParams,
@@ -2526,6 +2532,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'quibo.inviteMember': QuiboInviteMemberParams,
   'quibo.launchCloudSession': QuiboLaunchCloudSessionParams,
   'quibo.launchTicket': QuiboLaunchTicketParams,
+  'quibo.leaveBot': QuiboLeaveBotParams,
   'quibo.listCloudSessions': null,
   'quibo.listGithubRepositories': null,
   'quibo.listOrgs': null,
@@ -2533,6 +2540,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'quibo.listSecrets': QuiboListSecretsParams,
   'quibo.makeTicketDiagrams': QuiboMakeTicketDiagramsParams,
   'quibo.messageCloudSession': QuiboMessageCloudSessionParams,
+  'quibo.packBot': QuiboPackBotParams,
   'quibo.postTicketDiagrams': QuiboPostTicketDiagramsParams,
   'quibo.proposeCloudStatusSetup': QuiboCloudProjectParams,
   'quibo.relaunchCloudSession': QuiboCloudSessionIdParams,
@@ -2545,6 +2553,8 @@ export const RPC_PARAMS_BY_METHOD = {
   'quibo.setSecret': QuiboSetSecretParams,
   'quibo.setWorkflowOptions': QuiboSetWorkflowOptionsParams,
   'quibo.startEvaluation': QuiboStartEvaluationParams,
+  'quibo.startMovedBot': QuiboStartMovedBotParams,
+  'quibo.unpackBot': QuiboUnpackBotParams,
   'quibo.watchOrg': QuiboGetOrgSnapshotParams,
   'quibo.withdrawForgottenSecrets': null,
   'reference.find': ReferenceFind,
