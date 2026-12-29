@@ -1276,6 +1276,7 @@
     "quibo.getMachineHealth",
     "quibo.getOrgDirectory",
     "quibo.getOrgSnapshot",
+    "quibo.getPullRequestPreviews",
     "quibo.getRepeatedFailures",
     "quibo.getRunAgents",
     "quibo.getTicketChanges",

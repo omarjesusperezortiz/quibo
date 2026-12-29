@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { QuiboPipelineRow } from './quibo-pipeline-rows'
+import { rowPullRequests } from './quibo-row-pull-requests'
 import { STATE_TEXT, type QuiboStateTone } from './quibo-state-tone'
 import { pipelineGapLabel } from './QuiboPipelineCells'
 import { checksLabel, QuiboPipelinePullRequestMenu } from './QuiboPipelinePullRequestMenu'
@@ -51,13 +52,15 @@ function missing(gap: Parameters<typeof pipelineGapLabel>[0], t: Translate): Che
     : { icon: <CircleHelp />, label: null, title }
 }
 
-function pullRequest({ card, linked, prState, gaps }: QuiboPipelineRow, t: Translate): Checkpoint {
+function pullRequest(row: QuiboPipelineRow, t: Translate): Checkpoint {
+  const { card, prState, gaps } = row
   if (!card.pr) {
     return missing(gaps.pr, t)
   }
+  const more = [row, ...row.linked].flatMap(rowPullRequests).length - 1
   return {
     icon: <GitPullRequest />,
-    label: [card.pr.label.replace(/^PR /, ''), linked.length > 0 ? `+${linked.length}` : '']
+    label: [card.pr.label.replace(/^PR /, ''), more > 0 ? `+${more}` : '']
       .filter(Boolean)
       .join(' '),
     title:
@@ -68,7 +71,7 @@ function pullRequest({ card, linked, prState, gaps }: QuiboPipelineRow, t: Trans
 
 function checks(row: QuiboPipelineRow, t: Translate): Checkpoint {
   const { card, gaps } = row
-  const label = checksLabel(row, t)
+  const label = checksLabel({ ci: card.ci, checks: row.checks }, t)
   if (!label) {
     return missing(gaps.ci, t)
   }

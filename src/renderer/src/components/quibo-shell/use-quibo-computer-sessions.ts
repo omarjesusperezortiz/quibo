@@ -25,7 +25,7 @@ import {
   type QuiboSessionsReading
 } from './quibo-computer-sessions'
 import { isHomeFolderRepo, reposOnComputer } from './quibo-org-apps'
-import { sourceCardId } from './quibo-pipeline-rows'
+import { sourceCardId } from './quibo-ticket-card-id'
 import { useQuiboBotHomes } from './use-quibo-bot-homes'
 import type { QuiboShellState } from './use-quibo-shell-state'
 

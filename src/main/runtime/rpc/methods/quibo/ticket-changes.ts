@@ -1,4 +1,5 @@
 import {
+  QuiboGetPullRequestPreviewsParams,
   QuiboGetTicketChangesParams,
   QuiboGetTicketDiagramsParams,
   QuiboGetTicketDocumentsParams,
@@ -16,10 +17,18 @@ import {
 } from '../../../../quibo-control-room/ticket-changes/ticket-changes-service'
 import { getQuiboTicketDocuments } from '../../../../quibo-control-room/ticket-changes/read-ticket-documents'
 import { getQuiboTicketSpec } from '../../../../quibo-control-room/ticket-changes/read-ticket-spec'
+import { getQuiboPullRequestPreviews } from '../../../../quibo-control-room/pull-request-previews'
 import { defineMethod } from '../../core'
 
 /** What an agent wrote for a ticket: its documents, its change and the diagrams of it. */
 export const QUIBO_TICKET_CHANGE_METHODS = [
+  defineMethod({
+    name: 'quibo.getPullRequestPreviews',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: QuiboGetPullRequestPreviewsParams,
+    handler: async (params) => getQuiboPullRequestPreviews(params)
+  }),
   defineMethod({
     name: 'quibo.getTicketChanges',
     permission: 'workspace',

@@ -38,7 +38,10 @@ import type {
   QuiboCloudSessionsByComputer,
   QuiboTicketCloudSession
 } from './use-quibo-cloud-sessions'
+import { ticketCloudSessions } from './quibo-ticket-card-id'
+import { otherPullRequests, type QuiboRowPullRequest } from './quibo-row-pull-requests'
 import type { QuiboSourcedTicket } from './quibo-work-items'
+import type { QuiboPreview } from '../../../../shared/quibo/pull-request-previews'
 
 export type QuiboPipelineWorkspace = Pick<
   Worktree,
@@ -82,11 +85,15 @@ export type QuiboPipelineRow = PipelineEntry & {
   checks: { passed: number; of: number } | null
   /** The rest of a change that spans several apps: its rows with a pull request. */
   linked: readonly QuiboPipelineRow[]
+  /** More pull requests of this ticket, as another tool recorded them. */
+  others: readonly QuiboRowPullRequest[]
   branch: string | null
   branchUrl: string | null
   sourceUrl: string | null
   specUrl: string | null
+  /** The engine's own reading; `previews` has every one. */
   previewUrl: string | null
+  previews: readonly QuiboPreview[]
   workspaceId: string | null
   /** Its newest cloud session. */
   cloudSession: QuiboCloudSession | null
@@ -143,22 +150,6 @@ export function cloudSessionsByTicketId(
     own.sort((a, b) => b.session.recordedAt.localeCompare(a.session.recordedAt))
   }
   return byTicket
-}
-
-/** The id of the source card, which leads the title when the ticket came from one (`Q-447: …`). */
-export function sourceCardId(title: string): string | null {
-  const id = /^\s*([A-Za-z][A-Za-z0-9]*-\d+)\b/.exec(title)?.[1].toUpperCase() ?? null
-  return id && !/^T-\d+$/.test(id) ? id : null
-}
-
-/** The ticket's cloud sessions, newest first. */
-export function ticketCloudSessions(
-  ticket: Pick<QuiboSourcedTicket, 'title' | 'cardId'>,
-  byTicketId: ReadonlyMap<string, readonly QuiboTicketCloudSession[]>
-): QuiboTicketCloudSession[] {
-  return [...new Set([sourceCardId(ticket.title), ticket.cardId.toUpperCase()])]
-    .flatMap((id) => (id && byTicketId.get(id)) || [])
-    .sort((a, b) => b.session.recordedAt.localeCompare(a.session.recordedAt))
 }
 
 export type QuiboPipelineSources = {
@@ -304,6 +295,8 @@ function buildRow(
     checksUrl: entry.card.ci ? (ciRunUrl ?? (prRepoUrl ? `${prUrl}/checks` : null)) : null,
     checks: same ? passedChecks(ticket, entry.card.ci) : null,
     linked: [],
+    others: otherPullRequests(ticket, prUrl),
+    previews: [],
     branch,
     branchUrl:
       branch && repoUrl && branchLives

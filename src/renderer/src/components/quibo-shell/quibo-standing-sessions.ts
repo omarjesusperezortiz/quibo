@@ -1,6 +1,6 @@
 import { STANDING_ROLES, type QuiboStandingRole } from '../../../../shared/quibo/standing-roles'
 import type { QuiboSessionTab } from './QuiboAgentsView'
-import { sourceCardId } from './quibo-pipeline-rows'
+import { sourceCardId } from './quibo-ticket-card-id'
 
 export { STANDING_ROLES, type QuiboStandingRole }
 

@@ -17,80 +17,113 @@ import { QuiboTicketAgents, type QuiboStandingAgents } from './QuiboTicketAgents
 import type { QuiboNotionCard } from './QuiboTicketDescription'
 import { QuiboTicketCard, QuiboTicketPill, QuiboTicketSection } from './QuiboTicketSection'
 import { QuiboTicketStage } from './QuiboTicketStage'
+import type { QuiboPipelineRow } from './quibo-pipeline-rows'
+import { rowPullRequests, type QuiboRowPullRequest } from './quibo-row-pull-requests'
 import type { QuiboSourcedTicket } from './quibo-work-items'
 import type { QuiboDrawerTicket } from './use-quibo-drawer-ticket'
 
-const GITHUB_REPO = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/\d+$/
+function PullRequestCard({
+  pull: { label, repo, url, checksUrl, state, ci, checks, review, previews },
+  gaps,
+  onOpenUrl
+}: {
+  pull: QuiboRowPullRequest
+  gaps: QuiboPipelineRow['gaps'] | null
+  onOpenUrl: (url: string) => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  const link = (target: string | null, content: React.ReactNode): React.ReactNode =>
+    target ? (
+      <Button variant="link" size="inlineText" onClick={() => onOpenUrl(target)}>
+        {content}
+      </Button>
+    ) : (
+      content
+    )
+  const checked = ciCell(ci, t)
+  const reviewed = reviewCell(review, t)
+  return (
+    <QuiboTicketCard>
+      <div className="flex min-w-0 flex-1 basis-48 flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="font-mono font-medium">{link(url, label)}</span>
+        {repo ? <span className="truncate text-muted-foreground">{repo}</span> : null}
+      </div>
+      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+        <QuiboTicketPill>
+          {state ? (
+            <StatusText cell={mergedCell(state, t)} />
+          ) : (
+            <span className="text-muted-foreground">
+              {t('quibo.shell.factory.prStateUnknown', 'State not known')}
+            </span>
+          )}
+        </QuiboTicketPill>
+        {checked || gaps ? (
+          <QuiboTicketPill>
+            <span className="text-muted-foreground">{t('quibo.shell.factory.columnCi', 'CI')}</span>
+            {link(
+              checksUrl,
+              checked ? (
+                <StatusText
+                  cell={{ ...checked, label: checksLabel({ ci, checks }, t) ?? checked.label }}
+                />
+              ) : (
+                <PipelineGap gap={gaps?.ci ?? null} />
+              )
+            )}
+          </QuiboTicketPill>
+        ) : null}
+        {reviewed || gaps ? (
+          <QuiboTicketPill>
+            <span className="text-muted-foreground">
+              {t('quibo.shell.factory.columnReview', 'Review')}
+            </span>
+            {reviewed ? <StatusText cell={reviewed} /> : <PipelineGap gap={gaps?.review ?? null} />}
+          </QuiboTicketPill>
+        ) : null}
+        {previews.map((preview) => (
+          <Button
+            key={preview.url}
+            variant="outline"
+            size="xs"
+            className="max-w-full"
+            title={preview.url}
+            onClick={() => onOpenUrl(preview.url)}
+          >
+            <Globe />
+            <span className="truncate">
+              {previews.length > 1 && preview.name
+                ? preview.name
+                : t('quibo.shell.factory.openPreview', 'Preview')}
+            </span>
+          </Button>
+        ))}
+      </div>
+    </QuiboTicketCard>
+  )
+}
 
 function PullRequests({
   detail: { row },
   onOpenUrl
 }: { detail: QuiboDrawerTicket } & Pick<QuiboPipelineRowActions, 'onOpenUrl'>): React.JSX.Element {
   const t = useTranslate()
-  const pr = row?.card.pr
-  const previewUrl = row?.previewUrl
-  const repo = GITHUB_REPO.exec(row?.prUrl ?? '')?.[1]
-  const link = (url: string | null, content: React.ReactNode): React.ReactNode =>
-    url ? (
-      <Button variant="link" size="inlineText" onClick={() => onOpenUrl(url)}>
-        {content}
-      </Button>
-    ) : (
-      content
-    )
-  const ci = row ? ciCell(row.card.ci, t) : null
-  const review = row ? reviewCell(row.card.review, t) : null
+  const pulls = row ? rowPullRequests(row) : []
   return (
     <QuiboTicketSection
       id="pull-requests"
       title={t('quibo.shell.drawer.pullRequests', 'Pull requests')}
+      count={pulls.length > 1 ? pulls.length : undefined}
     >
-      {row && pr ? (
-        <QuiboTicketCard>
-          <div className="flex min-w-0 flex-1 basis-48 flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="font-mono font-medium">{link(row.prUrl, pr.label)}</span>
-            {repo ? <span className="truncate text-muted-foreground">{repo}</span> : null}
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <QuiboTicketPill>
-              {row.prState ? (
-                <StatusText cell={mergedCell(row.prState, t)} />
-              ) : (
-                <span className="text-muted-foreground">
-                  {t('quibo.shell.factory.prStateUnknown', 'State not known')}
-                </span>
-              )}
-            </QuiboTicketPill>
-            <QuiboTicketPill>
-              <span className="text-muted-foreground">
-                {t('quibo.shell.factory.columnCi', 'CI')}
-              </span>
-              {link(
-                row.checksUrl,
-                ci ? (
-                  <StatusText cell={{ ...ci, label: checksLabel(row, t) ?? ci.label }} />
-                ) : (
-                  <PipelineGap gap={row.gaps.ci} />
-                )
-              )}
-            </QuiboTicketPill>
-            <QuiboTicketPill>
-              <span className="text-muted-foreground">
-                {t('quibo.shell.factory.columnReview', 'Review')}
-              </span>
-              {review ? <StatusText cell={review} /> : <PipelineGap gap={row.gaps.review} />}
-            </QuiboTicketPill>
-            {previewUrl ? (
-              <Button variant="outline" size="xs" onClick={() => onOpenUrl(previewUrl)}>
-                <Globe />
-                {t('quibo.shell.factory.openPreview', 'Preview')}
-              </Button>
-            ) : null}
-          </div>
-        </QuiboTicketCard>
-      ) : (
-        <PipelineGap gap={row?.gaps.pr ?? null} />
-      )}
+      {pulls.map((pull) => (
+        <PullRequestCard
+          key={pull.key}
+          pull={pull}
+          gaps={pull.key === row?.key ? row.gaps : null}
+          onOpenUrl={onOpenUrl}
+        />
+      ))}
+      {pulls.length === 0 ? <PipelineGap gap={row?.gaps.pr ?? null} /> : null}
     </QuiboTicketSection>
   )
 }

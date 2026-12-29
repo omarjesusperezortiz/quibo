@@ -10,6 +10,8 @@ import {
   workspacesByTicketSlug,
   type QuiboPipelineRow
 } from './quibo-pipeline-rows'
+import { previewablePullRequests, withPreviews } from './quibo-row-pull-requests'
+import { usePullRequestPreviews } from './use-pull-request-previews'
 import type { QuiboCloudSessionsByComputer } from './use-quibo-cloud-sessions'
 import { useQuiboPipelineReviews } from './use-quibo-pipeline-reviews'
 import type { QuiboShellState } from './use-quibo-shell-state'
@@ -71,5 +73,7 @@ export function usePipelineRows({
       }),
     [tickets, computers, snapshot, activeOrg.name, workspaces, reviews, cloudSessions, fleet]
   )
-  return { computers, rows, unknown }
+  const previews = usePullRequestPreviews(useMemo(() => previewablePullRequests(rows), [rows]))
+  const shown = useMemo(() => rows.map((row) => withPreviews(row, previews)), [rows, previews])
+  return { computers, rows: shown, unknown }
 }

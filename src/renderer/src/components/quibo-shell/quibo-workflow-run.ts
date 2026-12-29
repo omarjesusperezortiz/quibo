@@ -1,6 +1,6 @@
 import type { Translate } from '@/i18n/use-translate'
 import { cloudSessionState } from './quibo-cloud-session-status'
-import { ticketCloudSessions } from './quibo-pipeline-rows'
+import { ticketCloudSessions } from './quibo-ticket-card-id'
 import type { QuiboStateTone } from './quibo-state-tone'
 import type { QuiboSourcedTicket } from './quibo-work-items'
 import type { QuiboWorkflow, QuiboWorkflowStep } from './quibo-workflow-graph'
