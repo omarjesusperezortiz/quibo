@@ -136,7 +136,13 @@ export function QuiboPipelineBoardRow({
       className="group/row grid cursor-pointer grid-cols-[minmax(0,1fr)_264px] items-start @4xl:grid-cols-[minmax(0,1fr)_316px]"
       onClick={(event) => {
         // The title's button is the keyboard's way in; the other buttons keep their own action.
-        if (event.target instanceof Element && !event.target.closest('button')) {
+        const { target, currentTarget } = event
+        // A click in a dialog opened from the row also bubbles up here.
+        if (
+          target instanceof Element &&
+          currentTarget.contains(target) &&
+          !target.closest('button')
+        ) {
           onOpenTicket(row)
         }
       }}
