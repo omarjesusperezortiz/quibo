@@ -16,6 +16,7 @@ export type QuiboSectionId =
   | 'workflows'
   | 'apps'
   | 'automations'
+  | 'machines'
 
 export type QuiboComputerConnection = 'connected' | 'connecting' | 'reconnecting' | 'offline'
 export type QuiboComputerTransport =

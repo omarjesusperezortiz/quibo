@@ -1,6 +1,7 @@
 import type React from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { QuiboControlRoomHome } from './QuiboControlRoomHome'
+import { QuiboMachinesView } from './QuiboMachinesView'
 import { QuiboNeedsYouView, type QuiboNeedsYouRequest } from './QuiboNeedsYouView'
 import { QuiboNoOrgWelcome } from './QuiboNoOrgWelcome'
 import { QuiboTasks } from './QuiboTasks'
@@ -24,6 +25,7 @@ type QuiboShellContentProps = {
   drawer: QuiboTicketDrawer
   standingAgents: QuiboStandingAgentsReading
   onOpenIntegrations: () => void
+  onOpenRemoteHosts: () => void
   sprintCounts: HomeProps['sprintCounts']
   notionCards: React.ComponentProps<typeof QuiboTasks>['notionCards']
   runningSessions: HomeProps['runningSessions']
@@ -57,6 +59,7 @@ export function QuiboShellContent({
   drawer,
   standingAgents,
   onOpenIntegrations,
+  onOpenRemoteHosts,
   sprintCounts,
   notionCards,
   runningSessions,
@@ -106,7 +109,6 @@ export function QuiboShellContent({
       onSelectComputer={state.selectComputer}
       automations={automations}
       computerAgents={computerAgents}
-      claudeLimits={state.claudeLimits}
       runningSessions={runningSessions}
       liveAgentCount={liveAgentCount}
       waitingAgentCount={waitingAgentCount}
@@ -156,6 +158,14 @@ export function QuiboShellContent({
     workflowsSlot
   ) : state.section === 'apps' ? (
     appsSlot
+  ) : state.section === 'machines' ? (
+    <QuiboMachinesView
+      fleet={state.fleet}
+      orgName={state.activeOrg?.name ?? null}
+      agents={computerAgents}
+      onSelectComputer={state.selectComputer}
+      onOpenRemoteHosts={onOpenRemoteHosts}
+    />
   ) : (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{automationsSlot}</div>
   )

@@ -6,6 +6,7 @@ import {
   Home,
   KeyRound,
   LayoutGrid,
+  Monitor,
   Waypoints,
   Workflow,
   Zap
@@ -93,7 +94,7 @@ export function QuiboSidebar({
     runningSessionsCount
   )
   const [moreOpen, setMoreOpen] = useQuiboSidebarMore()
-  const moreHidesActive = section === 'automations' && !moreOpen
+  const moreHidesActive = (section === 'automations' || section === 'machines') && !moreOpen
 
   const navItems: NavItem[] = [
     {
@@ -161,6 +162,11 @@ export function QuiboSidebar({
       id: 'accounts',
       label: t('quibo.shell.nav.accounts', 'Accounts'),
       icon: <KeyRound className="size-3.5 shrink-0" />
+    },
+    {
+      id: 'machines',
+      label: t('quibo.shell.nav.machines', 'Machines'),
+      icon: <Monitor className="size-3.5 shrink-0" />
     }
   ]
   const renderItem = ({ id, label, icon, badge }: NavItem): React.JSX.Element => {

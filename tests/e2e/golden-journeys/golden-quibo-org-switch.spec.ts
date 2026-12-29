@@ -138,7 +138,7 @@ test('Organisation switch shows the section root of the new organisation, and th
         root: Locator
         openSubPage?: () => Promise<Locator>
       }[] = [
-        { id: 'home', root: content.getByRole('heading', { level: 1, name: 'Control room' }) },
+        { id: 'home', root: content.getByRole('heading', { level: 1, name: 'Home' }) },
         {
           id: 'tasks',
           root: tasks,

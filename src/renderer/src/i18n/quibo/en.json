@@ -4366,15 +4366,10 @@
         "openTasks": "{{count}} open",
         "recentAutomations": "Recent automations",
         "configure": "Configure →",
-        "title": "Control room",
         "selectOrganisation": "Select an organisation",
-        "openQueue": "Open queue →",
         "allClear": "All clear — nothing is waiting for your approval right now.",
-        "agentsRunning": "Agents running",
-        "activeSessions": "{{count}} active",
-        "allSessions": "All sessions →",
-        "noAgents": "No agents running right now. Launch a task or open Agents to start a session.",
-        "openTerminal": "Open terminal",
+        "allSessions": "All sessions",
+        "noAgents": "No agents running right now. Launch a task or open Sessions to start one.",
         "automationsUnread": "Could not read the automations of {{computers}}.",
         "automationsUnplaced_one": "{{count}} more is not tied to one organisation.",
         "automationsUnplaced_other": "{{count}} more are not tied to one organisation.",
@@ -4384,7 +4379,11 @@
         "attentionLoading": "Reading what is waiting for you…",
         "attentionUnread": "Could not read what is waiting for you.",
         "agentsUnread": "Could not read the agents.",
-        "agentsLoading": "Reading agents…"
+        "agentsLoading": "Reading agents…",
+        "seeAll": "See all",
+        "more": "and {{number}} more",
+        "agentsWorking": "Agents working",
+        "allMachines": "All machines"
       },
       "computers": {
         "local": "Local",
@@ -4570,7 +4569,8 @@
         "countUnread": "Could not be read",
         "countPartial": "Some could not be read, so there may be more",
         "workflows": "Workflows",
-        "sessions": "Sessions"
+        "sessions": "Sessions",
+        "machines": "Machines"
       },
       "age": {
         "justNow": "just now",
@@ -4655,9 +4655,7 @@
         "needsYou_other": "{{count}} need you"
       },
       "session": {
-        "agent": "Agent",
-        "status": "Status: {{status}}",
-        "activeTerminal": "Active terminal session"
+        "agent": "Agent"
       },
       "couldNotReach": "Could not reach {{computer}}",
       "retry": "Retry",
@@ -5722,6 +5720,10 @@
         "cloudNote": "Uses none of your CPU",
         "onComputers": "On your computers",
         "idle": "No agent running"
+      },
+      "machines": {
+        "hint": "Your computers and what runs on them.",
+        "remoteHosts": "Remote hosts"
       }
     },
     "ticket": {
