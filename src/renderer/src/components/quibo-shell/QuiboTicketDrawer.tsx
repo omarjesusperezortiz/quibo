@@ -93,7 +93,7 @@ function OpenTicket({
   const messages = useQuiboTicketComments(ticket, computer?.snapshot?.syncedAt ?? null)
   const { expanded, full } = opened
   const question = useTicketChangesQuestion(ticket, row?.prUrl ?? null)
-  const spec = useQuiboSpecChoice(question, detail)
+  const spec = useQuiboSpecChoice(question, detail, state.computers)
 
   useEffect(() => {
     panelRef.current?.focus({ preventScroll: true })

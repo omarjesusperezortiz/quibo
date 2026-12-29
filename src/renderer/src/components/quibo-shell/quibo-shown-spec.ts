@@ -1,4 +1,4 @@
-import type { QuiboTicketSpec } from '../../../../shared/quibo/ticket-spec'
+import { OPENSPEC_PREFIX, type QuiboTicketSpec } from '../../../../shared/quibo/ticket-spec'
 import type { QuiboShownDocuments } from './use-quibo-ticket-documents'
 
 export type QuiboShownSpec =
@@ -69,7 +69,7 @@ export function shownSpec(
             }
           ]
         : []),
-      ...names.map((name) => ({ name, label: name }))
+      ...names.map((name) => ({ name, label: name.replace(OPENSPEC_PREFIX, '') }))
     ],
     selected: spec === committed ? null : (kept?.document?.name ?? null),
     onSelect: (name) => documents?.pick(name),

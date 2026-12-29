@@ -80,22 +80,36 @@ export function ticketFolder(body: string, key: string): string | null {
   return named && !named.split('/').includes('..') ? named : null
 }
 
+/** Where the documents of an OpenSpec change are listed, apart from the ticket's own folder. */
+export const OPENSPEC_PREFIX = 'openspec/'
+
 const DOCUMENT_KINDS = [
   /(^|[^a-z])spec(ification)?s?([^a-z]|$)/i,
   /spec/i,
-  /plan|design|adr/i,
-  /decision/i
+  /decision/i,
+  /proposal/i,
+  /plan|design|adr/i
 ]
 
-/** The likeliest spec first. A brief is what an agent was asked, so it comes after the answers. */
+/** The likeliest spec first: a page to try, then the change's own documents, then the notes. */
 export function sortTicketDocuments(names: readonly string[]): string[] {
-  const rank = (name: string): number => {
-    const file = name.slice(name.lastIndexOf('/') + 1)
-    const kind = DOCUMENT_KINDS.findIndex((words) => words.test(file))
-    return (
-      (kind === -1 ? DOCUMENT_KINDS.length : kind) +
-      (name.includes('/') ? DOCUMENT_KINDS.length + 1 : 0)
+  const rank = (name: string): number[] => {
+    const inChange = name.startsWith(OPENSPEC_PREFIX)
+    const path = inChange ? name.slice(OPENSPEC_PREFIX.length) : name
+    const kind = DOCUMENT_KINDS.findIndex((words) =>
+      words.test(path.slice(path.lastIndexOf('/') + 1))
     )
+    return [
+      inChange ? 0 : 1,
+      // One part of the spec, or a brief: what an agent was asked.
+      path.includes('/') ? 1 : 0,
+      /\.html?$/i.test(path) ? 0 : 1,
+      kind === -1 ? DOCUMENT_KINDS.length : kind
+    ]
   }
-  return names.toSorted((a, b) => rank(a) - rank(b) || a.localeCompare(b))
+  return names.toSorted((a, b) => {
+    const [first, second] = [rank(a), rank(b)]
+    const at = first.findIndex((value, index) => value !== second[index])
+    return at === -1 ? a.localeCompare(b) : first[at] - second[at]
+  })
 }
