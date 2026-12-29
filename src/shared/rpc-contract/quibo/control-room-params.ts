@@ -3,7 +3,7 @@ import { GITHUB_REPO } from '../../quibo/cloud-session'
 import { QUIBO_KEPT_ENVIRONMENTS } from '../../quibo/organisation-secrets'
 import { QUIBO_INVITE_ROLES } from '../../quibo/invite-member'
 import { STANDING_ROLES } from '../../quibo/standing-roles'
-import { isRepositoryPath } from '../../quibo/ticket-spec'
+import { isRepositoryPath, TICKET_KEY } from '../../quibo/ticket-spec'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 
 export const QuiboGetOrgSnapshotParams = lazyZodSchema(() =>
@@ -252,6 +252,18 @@ export const QuiboGetTicketSpecParams = lazyZodSchema(() =>
     file: z.string().max(1000).refine(isRepositoryPath, 'Invalid path').nullable()
   })
 )
+export const QuiboGetTicketDocumentsParams = lazyZodSchema(() =>
+  z.object({
+    /** Absolute, on the computer that is asked. */
+    folder: z
+      .string()
+      .max(2000)
+      .regex(/^\/[^\0]+$/),
+    key: z.string().max(50).regex(TICKET_KEY),
+    /** Null for the likeliest spec. */
+    name: z.string().max(500).refine(isRepositoryPath, 'Invalid name').nullable()
+  })
+)
 export const QuiboGetTicketDiagramsParams = lazyZodSchema(() => z.object(ticketRef()))
 export const QuiboMakeTicketDiagramsParams = lazyZodSchema(() =>
   z.object({ ...ticketRef(), ...changeSource(), title: z.string().max(1000) })
@@ -263,6 +275,7 @@ export const QuiboPostTicketDiagramsParams = lazyZodSchema(() =>
 export type QuiboGetTicketChangesArgs = z.infer<typeof QuiboGetTicketChangesParams>
 export type QuiboGetTicketFilePatchArgs = z.infer<typeof QuiboGetTicketFilePatchParams>
 export type QuiboGetTicketSpecArgs = z.infer<typeof QuiboGetTicketSpecParams>
+export type QuiboGetTicketDocumentsArgs = z.infer<typeof QuiboGetTicketDocumentsParams>
 export type QuiboGetTicketDiagramsArgs = z.infer<typeof QuiboGetTicketDiagramsParams>
 export type QuiboMakeTicketDiagramsArgs = z.infer<typeof QuiboMakeTicketDiagramsParams>
 export type QuiboPostTicketDiagramsArgs = z.infer<typeof QuiboPostTicketDiagramsParams>

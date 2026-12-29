@@ -7,8 +7,9 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { NativeChatVisualFrame } from '../native-chat/media/visuals/NativeChatVisualFrame'
 import { specExcerpt, specParts } from './quibo-spec-parts'
+import { TimeAgo } from './QuiboHealthTables'
 import { QuiboTicketNote, QuiboTicketSection } from './QuiboTicketSection'
-import type { QuiboShownSpec } from './use-quibo-ticket-spec'
+import type { QuiboShownSpec, QuiboSpecChoice } from './quibo-shown-spec'
 
 type ReadySpec = Extract<QuiboShownSpec, { status: 'ready' }>
 
@@ -20,15 +21,16 @@ function SpecPage({ spec }: { spec: ReadySpec }): React.JSX.Element {
   const t = useTranslate()
   const scopeRef = useRef<HTMLDivElement>(null)
   const [retired, setRetired] = useState(false)
+  const version = 'commit' in spec.version ? spec.version.commit : spec.version.modifiedAt
   const document = useMemo(
     () => ({
-      revision: `${spec.headOid}:${spec.path}`,
+      revision: `${version}:${spec.path}`,
       html: spec.content,
       path: spec.path,
       // The other policy of the frame blocks the page's own scripts.
       hasLocalImages: false
     }),
-    [spec.headOid, spec.path, spec.content]
+    [version, spec.path, spec.content]
   )
   return (
     <div ref={scopeRef} className="min-w-0">
@@ -85,12 +87,12 @@ function SpecText({ spec, wide }: { spec: ReadySpec; wide: boolean }): React.JSX
 
 /** The document a person approves, readable without leaving Quibo. */
 export function QuiboTicketSpec({
-  spec,
+  choice: { spec, choices, selected, onSelect, pageUrl },
   wide = false,
   onOpenUrl,
   children
 }: {
-  spec: QuiboShownSpec
+  choice: QuiboSpecChoice
   /** The full view has room for the list of parts beside the text. */
   wide?: boolean
   onOpenUrl: (url: string) => void
@@ -109,9 +111,13 @@ export function QuiboTicketSpec({
               {fileName(spec.path)}
             </span>
             <span className="text-muted-foreground">
-              {t('quibo.shell.spec.commit', 'at commit {{commit}}', {
-                commit: spec.headOid.slice(0, 7)
-              })}
+              {'commit' in spec.version ? (
+                t('quibo.shell.spec.commit', 'at commit {{commit}}', {
+                  commit: spec.version.commit.slice(0, 7)
+                })
+              ) : (
+                <TimeAgo at={spec.version.modifiedAt} />
+              )}
             </span>
           </>
         ) : spec.status === 'link' ? (
@@ -123,7 +129,38 @@ export function QuiboTicketSpec({
             {t('quibo.shell.spec.openOutside', 'Open in the browser')}
           </Button>
         ) : null}
+        {pageUrl && pageUrl !== url ? (
+          <Button
+            variant="outline"
+            size="xs"
+            className={url ? undefined : 'ml-auto'}
+            onClick={() => onOpenUrl(pageUrl)}
+          >
+            <ExternalLink />
+            {t('quibo.shell.spec.decisionPage', 'Open the decision page')}
+          </Button>
+        ) : null}
       </div>
+      {choices.length > 1 ? (
+        <ul
+          aria-label={t('quibo.shell.spec.documents', 'Documents of the ticket')}
+          className="flex min-w-0 flex-wrap gap-1.5"
+        >
+          {choices.map(({ name, label }) => (
+            <li key={name ?? ''} className="max-w-full">
+              <Button
+                variant={name === selected ? 'secondary' : 'outline'}
+                size="xs"
+                className="max-w-full"
+                aria-pressed={name === selected}
+                onClick={() => onSelect(name)}
+              >
+                <span className="truncate">{label}</span>
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {spec.status === 'ready' ? (
         isPage(spec) ? (
           <SpecPage spec={spec} />
@@ -133,6 +170,14 @@ export function QuiboTicketSpec({
       ) : spec.status === 'link' ? (
         <QuiboTicketNote>
           {t('quibo.shell.spec.elsewhere', 'The ticket links to a spec outside its repository.')}
+        </QuiboTicketNote>
+      ) : spec.status === 'elsewhere' ? (
+        <QuiboTicketNote>
+          {t(
+            'quibo.shell.spec.otherComputer',
+            '{{computer}} does not have this ticket’s documents. They are in {{folder}} on the computer that works on it.',
+            { computer: spec.computerName, folder: spec.folder }
+          )}
         </QuiboTicketNote>
       ) : (
         <QuiboTicketNote>

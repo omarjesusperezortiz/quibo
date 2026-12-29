@@ -3,17 +3,12 @@ import { installWindowVisibilityInterval } from '@/lib/window-activity/window-vi
 import type { QuiboTicketSpec } from '../../../../shared/quibo/ticket-spec'
 import { getTicketSpecRpc } from '../quibo-tickets/ticket-changes-client'
 import type { TicketChangesQuestion } from '../quibo-tickets/use-ticket-changes'
+import type { QuiboShownSpec } from './quibo-shown-spec'
 import type { QuiboPipelineRow } from './quibo-pipeline-rows'
 import { ticketSpec } from './quibo-ticket-links'
 
 const POLL_MS = 60_000
 const GITHUB_TREE = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/tree\//
-
-export type QuiboShownSpec =
-  | Extract<QuiboTicketSpec, { status: 'ready' }>
-  /** The ticket names a page elsewhere. */
-  | { status: 'link'; url: string }
-  | Extract<QuiboTicketSpec, { status: 'needs-update' | 'unavailable' }>
 
 /** The spec, plan or brief of the ticket. Null while it is read, or when it has none. */
 export function useQuiboTicketSpec(
@@ -73,5 +68,9 @@ export function useQuiboTicketSpec(
     return null
   }
   // Without a named file nobody knows that there is a spec, so a failed read is no news.
-  return spec.status === 'ready' || file ? spec : null
+  if (spec.status === 'ready') {
+    const { headOid, ...document } = spec
+    return { ...document, version: { commit: headOid } }
+  }
+  return file ? spec : null
 }

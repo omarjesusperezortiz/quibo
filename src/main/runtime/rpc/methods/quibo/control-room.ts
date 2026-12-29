@@ -10,17 +10,11 @@ import {
   QuiboGetOrgSnapshotParams,
   QuiboGetRepeatedFailuresParams,
   QuiboGetRunAgentsParams,
-  QuiboGetTicketChangesParams,
   QuiboGetTicketCommentsParams,
-  QuiboGetTicketDiagramsParams,
-  QuiboGetTicketFilePatchParams,
-  QuiboGetTicketSpecParams,
   QuiboGetTicketStepsParams,
   QuiboGetUsageParams,
   QuiboInviteMemberParams,
   QuiboLaunchTicketParams,
-  QuiboMakeTicketDiagramsParams,
-  QuiboPostTicketDiagramsParams,
   QuiboSetAutoStartParams,
   QuiboSetRunAgentsParams,
   QuiboStartEvaluationParams
@@ -45,14 +39,6 @@ import {
   getQuiboRunAgents,
   setQuiboRunAgents
 } from '../../../../quibo-control-room/run-agents/run-agents-switch'
-import {
-  getQuiboTicketChanges,
-  getQuiboTicketDiagrams,
-  getQuiboTicketFilePatch,
-  makeQuiboTicketDiagrams,
-  postQuiboTicketDiagrams
-} from '../../../../quibo-control-room/ticket-changes/ticket-changes-service'
-import { getQuiboTicketSpec } from '../../../../quibo-control-room/ticket-changes/read-ticket-spec'
 import { answerQuiboTicket } from '../../../../quibo-control-room/answer-ticket'
 import { editQuiboTicket } from '../../../../quibo-control-room/edit-ticket'
 import { getQuiboTicketComments } from '../../../../quibo-control-room/ticket-comments'
@@ -68,6 +54,7 @@ import { bindStructuredAgentSessionStream } from '../structured-sessions/subscri
 import { QUIBO_CLOUD_SESSION_METHODS } from './cloud-sessions'
 import { QUIBO_GITHUB_METHODS } from './github'
 import { QUIBO_SECRET_METHODS } from './secrets'
+import { QUIBO_TICKET_CHANGE_METHODS } from './ticket-changes'
 
 /** Open until the app stops listening or its connection ends. */
 async function watchOrg(
@@ -233,27 +220,6 @@ export const QUIBO_CONTROL_ROOM_METHODS = [
     handler: async (params) => inviteQuiboMember(params)
   }),
   defineMethod({
-    name: 'quibo.getTicketChanges',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: QuiboGetTicketChangesParams,
-    handler: async (params, { runtime }) => getQuiboTicketChanges(params, runtime)
-  }),
-  defineMethod({
-    name: 'quibo.getTicketFilePatch',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: QuiboGetTicketFilePatchParams,
-    handler: async (params, { runtime }) => getQuiboTicketFilePatch(params, runtime)
-  }),
-  defineMethod({
-    name: 'quibo.getTicketSpec',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: QuiboGetTicketSpecParams,
-    handler: async (params, { runtime }) => getQuiboTicketSpec(params, runtime)
-  }),
-  defineMethod({
     name: 'quibo.getTicketSteps',
     permission: 'workspace',
     share: 'not-shared',
@@ -267,27 +233,7 @@ export const QUIBO_CONTROL_ROOM_METHODS = [
     params: QuiboGetTicketCommentsParams,
     handler: async (params) => getQuiboTicketComments(params)
   }),
-  defineMethod({
-    name: 'quibo.getTicketDiagrams',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: QuiboGetTicketDiagramsParams,
-    handler: async (params) => getQuiboTicketDiagrams(params)
-  }),
-  defineMethod({
-    name: 'quibo.makeTicketDiagrams',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: QuiboMakeTicketDiagramsParams,
-    handler: async (params, { runtime }) => makeQuiboTicketDiagrams(params, runtime)
-  }),
-  defineMethod({
-    name: 'quibo.postTicketDiagrams',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: QuiboPostTicketDiagramsParams,
-    handler: async (params) => postQuiboTicketDiagrams(params)
-  }),
+  ...QUIBO_TICKET_CHANGE_METHODS,
   ...QUIBO_CLOUD_SESSION_METHODS,
   ...QUIBO_GITHUB_METHODS,
   defineMethod({
