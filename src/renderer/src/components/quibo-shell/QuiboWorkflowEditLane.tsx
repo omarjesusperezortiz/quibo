@@ -89,7 +89,7 @@ export function QuiboWorkflowEditLane({
     if (!start || !lane || event.buttons === 0) {
       return
     }
-    start.moved ||= Math.abs(event.clientY - start.y) > DRAG_DISTANCE
+    start.moved = start.moved || Math.abs(event.clientY - start.y) > DRAG_DISTANCE
     if (!start.moved) {
       return
     }

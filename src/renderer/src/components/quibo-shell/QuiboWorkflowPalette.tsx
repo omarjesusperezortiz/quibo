@@ -26,7 +26,7 @@ export function QuiboWorkflowPalette({
       return
     }
     const { clientX: x, clientY: y } = event
-    start.moved ||= Math.hypot(x - start.x, y - start.y) > DRAG_DISTANCE
+    start.moved = start.moved || Math.hypot(x - start.x, y - start.y) > DRAG_DISTANCE
     if (start.moved) {
       onDrag({ x, y })
     }
