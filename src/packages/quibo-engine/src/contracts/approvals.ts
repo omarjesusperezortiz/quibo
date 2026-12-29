@@ -7,6 +7,7 @@ export type Approval = {
   requestedAt: Timestamp
   decision: 'pending' | 'approved' | 'rejected'
   decidedBy: Id | null
+  decidedAt: Timestamp | null
   /** 'owner' when only the owner role may decide; null for any member. Fixed at the request. */
   approver: 'owner' | null
   /** The claim whose run asked last; null on requests older than this field. */

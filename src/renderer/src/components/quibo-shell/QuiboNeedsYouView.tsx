@@ -4,6 +4,8 @@ import { CheckCircle2, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { formatComputerName } from './QuiboTopBar'
+import { QuiboAnsweredList } from './QuiboAnsweredList'
+import { QuiboNeedsYouTabs, type QuiboNeedsYouTab } from './QuiboNeedsYouTabs'
 import { QuiboNeedsYouAnswer } from './QuiboNeedsYouAnswer'
 import { QuiboRejectNote } from './QuiboRejectNote'
 import { QuiboSourceActionButton } from './QuiboSourceActionButton'
@@ -50,11 +52,13 @@ export function QuiboNeedsYouView({
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [rejectingId, setRejectingId] = useState<string | null>(null)
   const [answeringId, setAnsweringId] = useState<string | null>(null)
-  const { approvals, gateTickets } = workItems
+  const { approvals, gateTickets, answered } = workItems
+  const [tab, setTab] = useState<QuiboNeedsYouTab>('waiting')
   const [shownRequest, setShownRequest] = useState<QuiboNeedsYouRequest | null>(null)
   if (request !== shownRequest) {
     setShownRequest(request)
     setExpandedId(request?.key ?? null)
+    setTab('waiting')
   }
   const requestedRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -120,7 +124,15 @@ export function QuiboNeedsYouView({
         </div>
       ) : null}
 
-      {approvals.length === 0 && gateTickets.length === 0 ? (
+      <QuiboNeedsYouTabs
+        tab={tab}
+        waiting={approvals.length + gateTickets.length}
+        onChange={setTab}
+      />
+
+      {tab === 'answered' ? (
+        <QuiboAnsweredList answered={answered} />
+      ) : approvals.length === 0 && gateTickets.length === 0 ? (
         snapshot?.error ? null : (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-[10px] border border-[#232327] bg-[#131316] p-10 text-center">
             <CheckCircle2 className="size-7 text-[#34d399]" />

@@ -4583,6 +4583,12 @@
       "saving": "Saving…",
       "approve": "Approve",
       "needsYou": {
+        "filter": "Show",
+        "answered": "Answered",
+        "answeredNone": "No approval was answered yet.",
+        "answeredUnread": "Could not read the answers. That computer may need a newer version of Quibo.",
+        "approved": "Approved",
+        "rejected": "Rejected",
         "subtitle": "Approvals, spec reviews, and agent questions for {{organisation}}",
         "subtitleNoOrg": "Approvals, spec reviews, and agent questions for this organisation",
         "empty": "Nothing needs you right now",

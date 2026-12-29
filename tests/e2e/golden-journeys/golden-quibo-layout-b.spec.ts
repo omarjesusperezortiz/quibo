@@ -405,6 +405,8 @@ test('Layout B: control room, launch and resume in the ticket drawer, approve in
       await expect(needsYou.getByText('Approved.', { exact: true })).toBeVisible()
       await expect(needsYou.getByText('Merge PR #42 into main')).toBeHidden()
       await expect(needsYou.getByText('Nothing needs you right now')).toBeVisible()
+      await needsYou.getByRole('radio', { name: 'Answered' }).click()
+      await expect(needsYou.getByTestId('quibo-answered')).toContainText(/T-103.*Approved/)
     })
 
     await test.step('Settings opens over the screen and closes back to it', async () => {

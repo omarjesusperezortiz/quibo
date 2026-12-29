@@ -1,6 +1,7 @@
 import { remoteKey } from '../../packages/quibo/src/workers/worker-org'
 import type {
   QuiboAgentClaim,
+  QuiboAnsweredApproval,
   QuiboApprovalItem,
   QuiboEngineTicket,
   QuiboMachineSummary,
@@ -45,6 +46,37 @@ export function offlineSnapshot(
     projects: [],
     syncedAt
   }
+}
+
+const MAX_ANSWERED = 50
+
+/** What people decided, the last one first; the engine lists every approval there ever was. */
+export function answeredApprovals(
+  rawApprovals: readonly RawEngineApproval[],
+  ticketById: ReadonlyMap<string, Pick<QuiboEngineTicket, 'cardId' | 'title'>>
+): QuiboAnsweredApproval[] {
+  const at = ({ decidedAt, requestedAt }: RawEngineApproval): string =>
+    decidedAt ?? requestedAt ?? ''
+  return [...rawApprovals]
+    .sort((a, b) => at(b).localeCompare(at(a)))
+    .flatMap((a) => {
+      const ticket = ticketById.get(a.ticketId)
+      return ticket && (a.decision === 'approved' || a.decision === 'rejected')
+        ? [
+            {
+              id: a.id,
+              ticketId: a.ticketId,
+              cardId: ticket.cardId,
+              ticketTitle: ticket.title,
+              step: a.step ?? null,
+              decision: a.decision,
+              note: a.note ?? null,
+              decidedAt: a.decidedAt ?? null
+            }
+          ]
+        : []
+    })
+    .slice(0, MAX_ANSWERED)
 }
 
 export function mapOnlineSnapshot(input: {
@@ -112,11 +144,13 @@ export function mapOnlineSnapshot(input: {
             ? (ticket?.status === 'needs-approval' && ticket.reason) ||
               `Waiting for the owner to approve ${a.step ?? 'this step'}`
             : a.summary || ticket?.reason || 'Waiting for your review',
-        createdAt: a.createdAt ?? input.syncedAt,
+        createdAt: a.createdAt ?? a.requestedAt ?? input.syncedAt,
         status: a.decision ?? 'pending',
         canDecide
       }
     })
+
+  const answered = answeredApprovals(input.rawApprovals, ticketById)
 
   const claims: QuiboAgentClaim[] = input.rawClaims.map((c) => {
     const ticket = ticketById.get(c.ticketId)
@@ -201,6 +235,8 @@ export function mapOnlineSnapshot(input: {
     notionDataSourceName: null,
     tickets,
     approvals,
+    // Without the list, "none answered" would be a guess.
+    ...(input.unread.includes('approvals') ? {} : { answered }),
     claims,
     machines,
     projects,

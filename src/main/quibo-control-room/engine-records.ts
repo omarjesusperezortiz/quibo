@@ -66,7 +66,10 @@ export const EngineApprovalsSchema = lazyZodSchema(() =>
       step: z.string().nullish(),
       // Older engines do not send it.
       approver: z.string().nullish(),
-      createdAt: z.string().nullish()
+      createdAt: z.string().nullish(),
+      requestedAt: z.string().nullish(),
+      decidedAt: z.string().nullish(),
+      note: z.string().nullish()
     })
   )
 )

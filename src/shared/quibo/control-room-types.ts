@@ -1,4 +1,5 @@
 import type { z } from 'zod'
+import type { QuiboAnsweredApprovalSchema } from './answered-approval-schema'
 import type {
   QuiboActionResultSchema,
   QuiboAgentClaimSchema,
@@ -24,6 +25,7 @@ export type QuiboEngineTicket = z.infer<typeof QuiboEngineTicketSchema>
 export type QuiboTicketFacts = z.infer<typeof QuiboTicketFactsSchema>
 export type QuiboTicketEvaluation = z.infer<typeof QuiboTicketEvaluationSchema>
 export type QuiboApprovalItem = z.infer<typeof QuiboApprovalItemSchema>
+export type QuiboAnsweredApproval = z.infer<typeof QuiboAnsweredApprovalSchema>
 export type QuiboAgentClaim = z.infer<typeof QuiboAgentClaimSchema>
 export type QuiboMachineSummary = z.infer<typeof QuiboMachineSummarySchema>
 export type QuiboProjectSummary = z.infer<typeof QuiboProjectSummarySchema>

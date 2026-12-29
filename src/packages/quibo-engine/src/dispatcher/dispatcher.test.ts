@@ -374,6 +374,7 @@ describe.skipIf(!process.env[TEST_DSN_ENV])('dispatcher', () => {
         decision: 'pending',
         requestedAt: NOW.toISOString(),
         decidedBy: null,
+        decidedAt: null,
         approver: null,
         claimNumber: null,
         note: null,
