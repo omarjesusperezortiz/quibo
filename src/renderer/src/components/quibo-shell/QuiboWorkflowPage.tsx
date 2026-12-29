@@ -1,6 +1,6 @@
 import type React from 'react'
 import { useState } from 'react'
-import { ArrowLeft, Redo2, Undo2 } from 'lucide-react'
+import { ArrowLeft, Play, Redo2, Undo2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useTranslate } from '@/i18n/use-translate'
@@ -10,6 +10,7 @@ import { ticketName } from './quibo-external-ticket'
 import { draftProblems, plainSteps } from './quibo-workflow-draft'
 import type { QuiboWorkflow } from './quibo-workflow-graph'
 import { stepSession, type QuiboWorkflowRun } from './quibo-workflow-run'
+import { QuiboRunWorkflowDialog, type QuiboRunNow } from './QuiboRunWorkflowDialog'
 import { QuiboSaveWorkflowDialog, saveConsequences } from './QuiboSaveWorkflowDialog'
 import { QuiboWorkflowAsk, type AskWorkflowChange } from './QuiboWorkflowAsk'
 import { QuiboWorkflowCanvas } from './QuiboWorkflowCanvas'
@@ -17,6 +18,7 @@ import { QuiboWorkflowEditCanvas } from './QuiboWorkflowEditCanvas'
 import { QuiboWorkflowInfo } from './QuiboWorkflowInfo'
 import { QuiboWorkflowPill } from './QuiboWorkflowList'
 import { QuiboWorkflowStepPanel } from './QuiboWorkflowStepPanel'
+import type { QuiboStartedTicket } from './use-quibo-run-workflow'
 import type { QuiboWorkflowChanges } from './use-quibo-workflow-changes'
 import { discardWorkflowDraft, useQuiboWorkflowEditor } from './use-quibo-workflow-drafts'
 
@@ -32,6 +34,7 @@ export function QuiboWorkflowPage({
   startsAlone,
   roles,
   ask,
+  runNow,
   onOpen,
   ...handlers
 }: {
@@ -49,6 +52,8 @@ export function QuiboWorkflowPage({
   startsAlone: boolean
   roles: ReadonlyMap<string, string>
   ask: AskWorkflowChange
+  /** Null when a ticket cannot be added here. */
+  runNow: QuiboRunNow | null
   /** Null goes back to the list. */
   onOpen: (id: string | null) => void
 } & QuiboCloudSessionHandlers): React.JSX.Element {
@@ -58,13 +63,17 @@ export function QuiboWorkflowPage({
   const [shownTicket, setShownTicket] = useState<string | null>()
   const [selected, setSelected] = useState<string | null>(null)
   const [confirming, setConfirming] = useState(false)
+  const [runningNow, setRunningNow] = useState(false)
+  const [started, setStarted] = useState<QuiboStartedTicket | null>(null)
   // The step, not its session: a relaunch or the next round shows here at once.
   const [openedStep, setOpenedStep] = useState<string | null>(null)
   const ticketKey = shownTicket === undefined ? focusedTicket : shownTicket
   const run =
     shownTicket === null
       ? null
-      : (runs.find(({ ticket }) => ticket.key === ticketKey) ?? (locked ? runs[0] : null) ?? null)
+      : (runs.find(({ ticket }) => ticketKey === ticket.key || ticketKey === ticket.id) ??
+        (locked ? runs[0] : null) ??
+        null)
   const session =
     run && openedStep && stepSession({ name: openedStep, runsOn: 'claude-cloud' }, run.sessions)
   const editing = !run && !locked
@@ -106,6 +115,17 @@ export function QuiboWorkflowPage({
         {run && !locked ? (
           <Button variant="outline" size="sm" onClick={() => setShownTicket(null)}>
             {t('quibo.shell.workflows.edit', 'Edit the workflow')}
+          </Button>
+        ) : null}
+        {workflow && runNow && !editor.unsaved ? (
+          <Button
+            variant="outline"
+            size="sm"
+            data-testid="quibo-workflow-run"
+            onClick={() => setRunningNow(true)}
+          >
+            <Play />
+            {t('quibo.shell.runNow.button', 'Run now')}
           </Button>
         ) : null}
         {editing ? (
@@ -166,6 +186,15 @@ export function QuiboWorkflowPage({
           {problem}
         </p>
       ) : null}
+      {started && (started.waitsFor || run?.ticket.id !== started.ticketId) ? (
+        <p role="status" className="border-b border-border px-5 py-2 text-xs text-muted-foreground">
+          {started.waitsFor ??
+            t(
+              'quibo.shell.runNow.started',
+              'Started. The ticket shows here as soon as an agent takes it.'
+            )}
+        </p>
+      ) : null}
       <div className="flex min-h-0 flex-1">
         {editing ? (
           <div className="flex min-w-0 flex-1 flex-col">
@@ -221,10 +250,24 @@ export function QuiboWorkflowPage({
             onShow={(next) => {
               setOpenedStep(null)
               setShownTicket(next?.ticket.key ?? null)
+              setStarted(null)
             }}
           />
         )}
       </div>
+      {runningNow && workflow && runNow ? (
+        <QuiboRunWorkflowDialog
+          workflowName={workflow.name}
+          startsAlone={startsAlone}
+          runNow={runNow}
+          onStarted={(ticket) => {
+            setRunningNow(false)
+            setStarted(ticket)
+            setShownTicket(ticket.ticketId)
+          }}
+          onClose={() => setRunningNow(false)}
+        />
+      ) : null}
       {confirming ? (
         <QuiboSaveWorkflowDialog
           consequences={consequences}

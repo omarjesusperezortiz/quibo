@@ -4,6 +4,8 @@ import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { QuiboOrgSummary } from '../../../../shared/quibo/control-room-types'
+import { waitsForLaunch } from './quibo-held-ticket'
+import { newTicketBlocker } from './QuiboNewTicketDialog'
 import { pipelineComputers } from './quibo-pipeline-computers'
 import { QuiboOrgDirectoryPage } from './QuiboOrgDirectoryPage'
 import { formatComputerName } from './QuiboTopBar'
@@ -24,7 +26,7 @@ import { startWorkflowDraft, useQuiboWorkflowDrafts } from './use-quibo-workflow
 
 type WorkflowsState = Pick<
   QuiboShellState,
-  'activeComputer' | 'activeOrg' | 'snapshot' | 'fleet' | 'workItems'
+  'activeComputer' | 'activeOrg' | 'snapshot' | 'fleet' | 'workItems' | 'refreshAll'
 >
 type WorkflowsProps = {
   state: WorkflowsState
@@ -47,7 +49,7 @@ function knownRoles(workflows: readonly QuiboWorkflow[]): Map<string, string> {
 }
 
 function OrgWorkflows({
-  state: { activeComputer, snapshot, fleet, workItems },
+  state: { activeComputer, snapshot, fleet, workItems, refreshAll },
   org,
   cloudSessions,
   focusedTicket,
@@ -110,6 +112,18 @@ function OrgWorkflows({
             orgName: org.name,
             roles: [...roles.keys()]
           })
+        }
+        runNow={
+          entry.snapshot && newTicketBlocker(entry.snapshot, t) === null
+            ? {
+                target,
+                snapshot: entry.snapshot,
+                waiting: tickets.filter(
+                  (ticket) => ticket.workflowName === shownId && waitsForLaunch(ticket)
+                ),
+                onRefresh: refreshAll
+              }
+            : null
         }
         onOpen={setPicked}
         {...handlers}
