@@ -81,8 +81,13 @@ export function stepRun(
 ): QuiboStepRun {
   // A step it returned from ran before; its session says nothing about the next try.
   const cloud = index <= at ? stepSession(step, sessions) : null
+  if (index < at && ticket.place?.jumped?.includes(step.name)) {
+    const label = t('quibo.shell.workflows.stepJumped', 'Not needed')
+    return { phase: 'passed', label, tone: 'neutral', detail: null, cloud: null }
+  }
   if (index < at) {
-    const label = t('quibo.shell.workflows.stepDone', 'Done')
+    const leftOut = ticket.place?.jumped?.includes(ticket.place.steps[index + 1]?.name ?? '')
+    const label = step.ways?.[leftOut ? 1 : 0] ?? t('quibo.shell.workflows.stepDone', 'Done')
     return { phase: 'passed', label, tone: 'active', detail: null, cloud }
   }
   if (index > at) {

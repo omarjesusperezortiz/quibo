@@ -41,7 +41,9 @@ export const QuiboTicketPlaceSchema = lazyZodSchema(() =>
     index: z.number().int().nonnegative(),
     steps: z.array(
       z.object({ name: z.string(), kind: z.string().optional(), verdict: z.boolean().optional() })
-    )
+    ),
+    /** The steps behind it that a decision left out. */
+    jumped: z.array(z.string()).optional()
   })
 )
 

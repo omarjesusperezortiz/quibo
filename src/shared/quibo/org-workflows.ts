@@ -15,6 +15,11 @@ export const QuiboWorkflowStepSchema = lazyZodSchema(() =>
     returnsTo: z.string().optional(),
     verdict: z.boolean().optional(),
     passesOn: z.string().optional(),
+    /** What a decision looks at, and the names of its two ways; the first goes to the next step. */
+    decides: z.string().optional(),
+    ways: z.tuple([z.string(), z.string()]).optional(),
+    // The later step it goes on to, null for the end. On a decision, where its second way leads.
+    goesTo: z.string().nullable().optional(),
     // 'claude-cloud' for a Claude cloud session, else this computer.
     runsOn: z.string().optional()
   })

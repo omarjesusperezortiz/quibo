@@ -20,9 +20,9 @@ var __commonJS = (cb, mod) => function __require2() {
     throw mod = 0, e;
   }
 };
-var __export = (target, all) => {
+var __export = (target2, all) => {
   for (var name in all)
-    __defProp(target, name, { get: all[name], enumerable: true });
+    __defProp(target2, name, { get: all[name], enumerable: true });
 };
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
@@ -32,12 +32,12 @@ var __copyProps = (to, from, except, desc) => {
   }
   return to;
 };
-var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+var __toESM = (mod, isNodeMode, target2) => (target2 = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
   // If the importer is in node compatibility mode or this is not an ESM
   // file that has been converted to a CommonJS file using a Babel-
   // compatible transform (i.e. "__esModule" has not been set), then set
   // "default" to the CommonJS "module.exports" for node compatibility.
-  isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+  isNodeMode || !mod || !mod.__esModule ? __defProp(target2, "default", { value: mod, enumerable: true }) : target2,
   mod
 ));
 
@@ -6419,12 +6419,12 @@ var require_parser = __commonJS({
       }
       return prev.splice(i, prev.length);
     }
-    function arrayPushArray(target, source) {
+    function arrayPushArray(target2, source) {
       if (source.length < 1e5)
-        Array.prototype.push.apply(target, source);
+        Array.prototype.push.apply(target2, source);
       else
         for (let i = 0; i < source.length; ++i)
-          target.push(source[i]);
+          target2.push(source[i]);
     }
     function fixFlowSeqItems(fc) {
       if (fc.start.type === "flow-seq-start") {
@@ -8122,8 +8122,8 @@ function defineLazy(object2, key, getter) {
 function objectClone(obj) {
   return Object.create(Object.getPrototypeOf(obj), Object.getOwnPropertyDescriptors(obj));
 }
-function assignProp(target, prop, value) {
-  Object.defineProperty(target, prop, {
+function assignProp(target2, prop, value) {
+  Object.defineProperty(target2, prop, {
     value,
     writable: true,
     enumerable: true,
@@ -8137,8 +8137,8 @@ function rawShape(def) {
 function sourceShape(schema) {
   return rawShape(schema._zod.def) ?? schema._zod.def.shape;
 }
-function deferProp(target, key, getter) {
-  Object.defineProperty(target, key, {
+function deferProp(target2, key, getter) {
+  Object.defineProperty(target2, key, {
     get() {
       const value = getter();
       assignProp(this, key, value);
@@ -8148,36 +8148,36 @@ function deferProp(target, key, getter) {
     configurable: true
   });
 }
-function putProp(target, key, value) {
-  if (key in target)
-    assignProp(target, key, value);
+function putProp(target2, key, value) {
+  if (key in target2)
+    assignProp(target2, key, value);
   else
-    target[key] = value;
+    target2[key] = value;
 }
-function mirrorShape(target, source, keys, wrap) {
+function mirrorShape(target2, source, keys, wrap) {
   const raw = sourceShape(source);
   for (const key of keys) {
     const desc = Object.getOwnPropertyDescriptor(raw, key);
     if (!desc.enumerable)
       continue;
     if (desc.get) {
-      deferProp(target, key, () => {
+      deferProp(target2, key, () => {
         const value = source._zod.def.shape[key];
         return wrap ? wrap(value, key) : value;
       });
     } else
-      putProp(target, key, wrap ? wrap(desc.value, key) : desc.value);
+      putProp(target2, key, wrap ? wrap(desc.value, key) : desc.value);
   }
 }
-function mirrorProps(target, source) {
+function mirrorProps(target2, source) {
   for (const key of Reflect.ownKeys(source)) {
     const desc = Object.getOwnPropertyDescriptor(source, key);
     if (!desc.enumerable)
       continue;
     if (desc.get)
-      deferProp(target, key, () => source[key]);
+      deferProp(target2, key, () => source[key]);
     else
-      putProp(target, key, desc.value);
+      putProp(target2, key, desc.value);
   }
 }
 function mergeDefs(...defs) {
@@ -8356,35 +8356,35 @@ function normalizeParams(_params) {
   return params;
 }
 function createTransparentProxy(getter) {
-  let target;
+  let target2;
   return new Proxy({}, {
     get(_, prop, receiver) {
-      target ?? (target = getter());
-      return Reflect.get(target, prop, receiver);
+      target2 ?? (target2 = getter());
+      return Reflect.get(target2, prop, receiver);
     },
     set(_, prop, value, receiver) {
-      target ?? (target = getter());
-      return Reflect.set(target, prop, value, receiver);
+      target2 ?? (target2 = getter());
+      return Reflect.set(target2, prop, value, receiver);
     },
     has(_, prop) {
-      target ?? (target = getter());
-      return Reflect.has(target, prop);
+      target2 ?? (target2 = getter());
+      return Reflect.has(target2, prop);
     },
     deleteProperty(_, prop) {
-      target ?? (target = getter());
-      return Reflect.deleteProperty(target, prop);
+      target2 ?? (target2 = getter());
+      return Reflect.deleteProperty(target2, prop);
     },
     ownKeys(_) {
-      target ?? (target = getter());
-      return Reflect.ownKeys(target);
+      target2 ?? (target2 = getter());
+      return Reflect.ownKeys(target2);
     },
     getOwnPropertyDescriptor(_, prop) {
-      target ?? (target = getter());
-      return Reflect.getOwnPropertyDescriptor(target, prop);
+      target2 ?? (target2 = getter());
+      return Reflect.getOwnPropertyDescriptor(target2, prop);
     },
     defineProperty(_, prop, descriptor) {
-      target ?? (target = getter());
-      return Reflect.defineProperty(target, prop, descriptor);
+      target2 ?? (target2 = getter());
+      return Reflect.defineProperty(target2, prop, descriptor);
     }
   });
 }
@@ -8867,10 +8867,10 @@ function $constructor(name, initializer3, proto, params) {
       let up = own2;
       while (up && up !== ctorProto)
         up = Object.getPrototypeOf(up);
-      const target = up ?? own2;
-      if (!initialized.has(target)) {
-        initialized.add(target);
-        members(target, protoMembers);
+      const target2 = up ?? own2;
+      if (!initialized.has(target2)) {
+        initialized.add(target2);
+        members(target2, protoMembers);
       }
     }
     const proto2 = _.prototype;
@@ -20382,8 +20382,8 @@ function withParser(schema, parser) {
     installCompiledUserMethods(clone2, schema, parser);
   return clone2;
 }
-function installCompiledUserMethods(target, source, parser) {
-  const targetAny = target;
+function installCompiledUserMethods(target2, source, parser) {
+  const targetAny = target2;
   const sourceAny = source;
   if (typeof sourceAny.safeParse === "function") {
     const originalSafeParse = sourceAny.safeParse;
@@ -22986,26 +22986,26 @@ function _stringFormat(Class2, format, fnOrRegex, _params = {}) {
 }
 
 // node_modules/zod/v4/core/to-json-schema.js
-function assignProps(target, ...sources) {
+function assignProps(target2, ...sources) {
   for (const source of sources) {
     for (const key of Reflect.ownKeys(source)) {
       if (Object.prototype.propertyIsEnumerable.call(source, key)) {
-        assignProp(target, key, source[key]);
+        assignProp(target2, key, source[key]);
       }
     }
   }
-  return target;
+  return target2;
 }
 function initializeContext(params) {
-  let target = params?.target ?? "draft-2020-12";
-  if (target === "draft-4")
-    target = "draft-04";
-  if (target === "draft-7")
-    target = "draft-07";
+  let target2 = params?.target ?? "draft-2020-12";
+  if (target2 === "draft-4")
+    target2 = "draft-04";
+  if (target2 === "draft-7")
+    target2 = "draft-07";
   return {
     processors: params.processors ?? {},
     metadataRegistry: params?.metadata ?? globalRegistry,
-    target,
+    target: target2,
     unrepresentable: params?.unrepresentable ?? "throw",
     override: params?.override ?? (() => {
     }),
@@ -23508,8 +23508,8 @@ var createToJSONSchemaMethod = (schema, processors = {}) => (params) => {
   return finalize(ctx, schema);
 };
 var createStandardJSONSchemaMethod = (schema, io, processors = {}) => (params) => {
-  const { libraryOptions, target } = params ?? {};
-  const ctx = initializeContext({ ...libraryOptions ?? {}, target, io, processors });
+  const { libraryOptions, target: target2 } = params ?? {};
+  const ctx = initializeContext({ ...libraryOptions ?? {}, target: target2, io, processors });
   processSchema(schema, ctx);
   extractDefs(ctx, schema);
   return finalize(ctx, schema);
@@ -24703,8 +24703,8 @@ var ZodType = /* @__PURE__ */ $constructor("ZodType", (inst, def) => {
   catch(params) {
     return _catch2(this, params);
   },
-  pipe(target) {
-    return pipe(this, target);
+  pipe(target2) {
+    return pipe(this, target2);
   },
   readonly() {
     return readonly(this);
@@ -27106,7 +27106,8 @@ var EngineError = class extends Error {
 };
 
 // src/packages/quibo-engine/src/contracts/records.ts
-var STEP_KINDS = ["agent", "person", "check"];
+var STEP_KINDS = ["agent", "person", "check", "decision"];
+var DECIDES = ["agent", "checks", "review", "size"];
 
 // src/packages/quibo-engine/src/contracts/workflows.ts
 var PINNED_OFFLINE_ESCALATION_MS = 30 * 6e4;
@@ -27146,6 +27147,83 @@ var inputSchema = external_exports.strictObject({
   content: external_exports.string().min(1),
   version: external_exports.number().int().positive().optional()
 });
+
+// src/packages/quibo-engine/src/workflows/step-paths.ts
+var target = (steps, goesTo) => {
+  const at = goesTo ? steps.findIndex(({ name }) => name === goesTo) : -1;
+  return at === -1 ? steps.length : at;
+};
+var nextStep = (steps, index) => {
+  const { kind, goesTo } = steps[index];
+  return kind === "decision" || goesTo === void 0 ? index + 1 : target(steps, goesTo);
+};
+var otherStep = (steps, index) => target(steps, steps[index].goesTo);
+function reachableSteps(steps) {
+  const reached = /* @__PURE__ */ new Set([0]);
+  for (const [index, { kind }] of steps.entries()) {
+    if (reached.has(index)) {
+      reached.add(nextStep(steps, index));
+      if (kind === "decision") {
+        reached.add(otherStep(steps, index));
+      }
+    }
+  }
+  return reached;
+}
+
+// src/packages/quibo-engine/src/workflows/decision-problem.ts
+function ownProblem(step) {
+  const { name, kind, decides, ways } = step;
+  if (kind !== "decision") {
+    return decides || ways ? `Step ${name}: only a decision has ways` : void 0;
+  }
+  if (!decides || !ways) {
+    return `Step ${name}: a decision needs what it looks at and the names of its two ways`;
+  }
+  if (ways[0] === ways[1]) {
+    return `Step ${name}: the two ways need different names`;
+  }
+  if (step.goesTo === void 0) {
+    return `Step ${name}: a decision needs a step for ${ways[1]} to go to`;
+  }
+  const { needsApproval, returnsTo, verdict, passesOn, requires, reviewer, runsOn } = step;
+  if (needsApproval || returnsTo || verdict || passesOn || requires || reviewer || runsOn) {
+    return `Step ${name}: a decision only chooses a way`;
+  }
+  return decides !== "agent" && step.role ? `Step ${name}: only a decision an agent makes has a role` : void 0;
+}
+function decisionProblem(steps) {
+  const merge2 = steps.findIndex(({ passesOn }) => passesOn);
+  for (const [index, step] of steps.entries()) {
+    const { name, kind, decides, goesTo } = step;
+    const problem = ownProblem(step);
+    if (problem) {
+      return problem;
+    }
+    if (kind === "decision" && decides !== "agent" && merge2 !== -1 && index > merge2) {
+      return `Step ${name}: a decision about the pull request comes before the step that passes on the merge`;
+    }
+    if (kind === "decision" && index === steps.length - 1) {
+      return `Step ${name}: a decision needs a step after it`;
+    }
+    if (!goesTo) {
+      continue;
+    }
+    const named = steps.flatMap((other, at) => other.name === goesTo ? [at] : []);
+    if (named.length !== 1) {
+      return `Step ${name} goes on to ${goesTo}, which ${named.length ? "is the name of several steps" : "is not a step"}`;
+    }
+    if (named[0] <= index) {
+      return `Step ${name} goes on to ${goesTo}, which is not a later step`;
+    }
+    if (kind === "decision" && named[0] === index + 1) {
+      return `Step ${name}: both ways lead to ${goesTo}`;
+    }
+  }
+  const reached = reachableSteps(steps);
+  const lost = steps.find((_step, index) => !reached.has(index));
+  return lost && `No step leads to ${lost.name}`;
+}
 
 // src/packages/quibo-engine/src/workflows/step-problem.ts
 var sharedPersonStep = (steps) => steps.find(
@@ -27191,7 +27269,7 @@ function cloudProblem(steps) {
   return void 0;
 }
 function stepProblem(steps) {
-  const problem = githubProblem(steps) ?? cloudProblem(steps);
+  const problem = githubProblem(steps) ?? cloudProblem(steps) ?? decisionProblem(steps);
   if (problem) {
     return problem;
   }
@@ -27212,9 +27290,9 @@ function stepProblem(steps) {
     if (named[0] >= index) {
       return `Step ${name} returns to ${returnsTo}, which is not an earlier step`;
     }
-    const { kind: target } = steps[named[0]];
-    if (target === "person" || target === "check") {
-      return `Step ${name} returns to ${returnsTo}, which is a ${target} step`;
+    const { kind: target2 } = steps[named[0]];
+    if (target2 === "person" || target2 === "check" || target2 === "decision") {
+      return `Step ${name} returns to ${returnsTo}, which is a ${target2} step`;
     }
   }
   return void 0;
@@ -27231,6 +27309,7 @@ var runnerRuleSchema = external_exports.discriminatedUnion("kind", [
   external_exports.strictObject({ kind: external_exports.literal("machine"), machineId: external_exports.string().min(1) })
 ]);
 var nameSchema2 = external_exports.string().trim().min(1);
+var waySchema = nameSchema2.max(40);
 var reviewerSchema = external_exports.strictObject({
   login: external_exports.string().regex(/^[A-Za-z0-9][A-Za-z0-9-]*(?:\[bot\])?$/, "The name of a GitHub bot"),
   ask: external_exports.string().trim().min(1).max(500),
@@ -27249,7 +27328,10 @@ var stepSchema = external_exports.strictObject({
   requires: external_exports.literal("merge").optional(),
   reviewer: reviewerSchema.optional(),
   runsOn: external_exports.literal("claude-cloud").optional(),
-  model: cloudModelSchema.optional()
+  model: cloudModelSchema.optional(),
+  decides: external_exports.enum(DECIDES).optional(),
+  ways: external_exports.tuple([waySchema, waySchema]).optional(),
+  goesTo: nameSchema2.nullable().optional()
 }).refine((step) => step.kind !== "person" || !step.role || step.role === "owner", {
   message: "A person step is decided by the owner"
 }).transform((step) => step.kind === "person" ? { ...step, needsApproval: true } : step);
@@ -27344,7 +27426,8 @@ ${text}`);
 // src/packages/quibo-engine/src/org-config/index.ts
 var stepSchema2 = external_exports.strictObject({
   id: nameSchema,
-  kind: external_exports.enum(STEP_KINDS).optional(),
+  /** Decisions are only made in Quibo: the rules for layers of files do not know them. */
+  kind: external_exports.enum(STEP_KINDS).exclude(["decision"]).optional(),
   /** Required, except on a person step, which only the owner decides, and on a check. */
   role: nameSchema.optional(),
   gate: external_exports.boolean().default(false),

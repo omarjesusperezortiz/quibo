@@ -1,9 +1,10 @@
 import type React from 'react'
-import { Bot, Cloud, GitPullRequest, User } from 'lucide-react'
+import { Bot, Cloud, GitPullRequest, Split, User } from 'lucide-react'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { QuiboStatePill } from './QuiboStatePill'
 import { STATE_TEXT } from './quibo-state-tone'
+import { decidesText } from './quibo-workflow-step-text'
 import { NODE_HEIGHT, NODE_WIDTH, type QuiboWorkflowStep } from './quibo-workflow-graph'
 import { runsInCloud, type QuiboStepRun } from './quibo-workflow-run'
 
@@ -14,6 +15,9 @@ function stepKind(step: QuiboWorkflowStep, t: Translate): { icon: typeof Bot; la
   if (step.kind === 'check') {
     return { icon: GitPullRequest, label: t('quibo.shell.workflows.check', 'CI and reviews') }
   }
+  if (step.kind === 'decision') {
+    return { icon: Split, label: decidesText(step.decides, t) }
+  }
   return runsInCloud(step)
     ? { icon: Cloud, label: t('quibo.shell.workflows.cloudAgent', 'Claude cloud agent') }
     : { icon: Bot, label: t('quibo.shell.workflows.agent', 'Agent') }
@@ -23,7 +27,21 @@ function stepKind(step: QuiboWorkflowStep, t: Translate): { icon: typeof Bot; la
 const waitsForApproval = ({ needsApproval, passesOn }: QuiboWorkflowStep): boolean =>
   needsApproval === true && passesOn !== 'merge'
 
-function stepNotes(step: QuiboWorkflowStep, t: Translate): string[] {
+function wayNotes({ kind, ways, goesTo }: QuiboWorkflowStep, next: string, t: Translate): string[] {
+  const end = t('quibo.shell.workflows.ends', 'the end')
+  if (kind === 'decision') {
+    const [first, second] = ways ?? ['Yes', 'No']
+    return [
+      `${first} → ${next || end}`,
+      `${second} → ${goesTo === undefined ? '?' : (goesTo ?? end)}`
+    ]
+  }
+  return goesTo === undefined
+    ? []
+    : [t('quibo.shell.workflows.goesOnTo', 'Goes on to: {{step}}', { step: goesTo ?? end })]
+}
+
+function stepNotes(step: QuiboWorkflowStep, next: string, t: Translate): string[] {
   const passes =
     step.passesOn === 'merge'
       ? t('quibo.shell.workflows.passesOnMerge', 'Passes when merged')
@@ -37,12 +55,13 @@ function stepNotes(step: QuiboWorkflowStep, t: Translate): string[] {
           step: step.returnsTo
         })
       : t('quibo.shell.workflows.failed', 'If it fails: {{step}}', { step: step.returnsTo })
-  return [passes, back].filter((note) => note !== null)
+  return [passes, back, ...wayNotes(step, next, t)].filter((note) => note !== null)
 }
 
 /** One step in the graph. */
 export function QuiboWorkflowStepNode({
   step,
+  next,
   y,
   run,
   onPress,
@@ -51,6 +70,8 @@ export function QuiboWorkflowStepNode({
   ...drag
 }: {
   step: QuiboWorkflowStep
+  /** The name of the step below it, empty for the last. */
+  next: string
   y: number
   run: QuiboStepRun | null
   onPress: (() => void) | null
@@ -140,7 +161,7 @@ export function QuiboWorkflowStepNode({
                 {t('quibo.shell.workflows.needsApproval', 'Waits for approval')}
               </span>
             ) : null}
-            {stepNotes(step, t).map((note) => (
+            {stepNotes(step, next, t).map((note) => (
               <span key={note} className="max-w-full truncate text-xs" title={note}>
                 {note}
               </span>

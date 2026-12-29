@@ -1,8 +1,7 @@
 import type React from 'react'
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import { ArrowDown, ArrowUp, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
   Select,
@@ -28,45 +27,12 @@ import {
 import { QUIBO_SHELL_THEME_VARS } from './quibo-shell-types'
 import type { QuiboWorkflowStep } from './quibo-workflow-graph'
 import { runsInCloud } from './quibo-workflow-run'
+import { QuiboWorkflowNameField } from './QuiboWorkflowNameField'
+import { QuiboWorkflowWaysFields } from './QuiboWorkflowWaysFields'
 import type { QuiboWorkflowEditor } from './use-quibo-workflow-drafts'
 
 // No name of a step or role has spaces around it, so none can be this one.
 const NONE = ' none '
-
-/** The value a person types counts once they leave the field, so half a name never does. */
-function NameField({
-  id,
-  value,
-  onCommit
-}: {
-  id: string
-  value: string
-  onCommit: (name: string) => void
-}): React.JSX.Element {
-  const [typed, setTyped] = useState(value)
-  const commit = (): void => {
-    const name = typed.trim()
-    setTyped(name || value)
-    if (name && name !== value) {
-      onCommit(name)
-    }
-  }
-  return (
-    <Input
-      id={id}
-      autoComplete="off"
-      maxLength={100}
-      value={typed}
-      onChange={(event) => setTyped(event.target.value)}
-      onBlur={commit}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-          commit()
-        }
-      }}
-    />
-  )
-}
 
 function Choice({
   label,
@@ -136,7 +102,7 @@ export function QuiboWorkflowStepPanel({
       <div className="flex items-end gap-2">
         <div className="min-w-0 flex-1 space-y-1.5">
           <Label htmlFor={`${field}-name`}>{t('quibo.shell.workflows.stepName', 'Name')}</Label>
-          <NameField
+          <QuiboWorkflowNameField
             key={step.name}
             id={`${field}-name`}
             value={step.name}
@@ -152,7 +118,7 @@ export function QuiboWorkflowStepPanel({
           <X />
         </Button>
       </div>
-      {agent ? (
+      {agent || step.decides === 'agent' ? (
         <>
           <div className="space-y-1.5">
             <Label htmlFor={`${field}-role`}>{t('quibo.shell.workflows.doneBy', 'Done by')}</Label>
@@ -171,18 +137,20 @@ export function QuiboWorkflowStepPanel({
               </SelectContent>
             </Select>
           </div>
-          <Choice
-            label={t('quibo.shell.workflows.runsOn', 'Runs on')}
-            value={cloud ? 'cloud' : 'computer'}
-            options={[
-              {
-                value: 'computer',
-                label: t('quibo.shell.workflows.yourComputer', 'Your computer')
-              },
-              { value: 'cloud', label: t('quibo.shell.workflows.claudeCloud', 'Claude cloud') }
-            ]}
-            onChange={(next) => change(placeChange(next === 'cloud'))}
-          />
+          {agent ? (
+            <Choice
+              label={t('quibo.shell.workflows.runsOn', 'Runs on')}
+              value={cloud ? 'cloud' : 'computer'}
+              options={[
+                {
+                  value: 'computer',
+                  label: t('quibo.shell.workflows.yourComputer', 'Your computer')
+                },
+                { value: 'cloud', label: t('quibo.shell.workflows.claudeCloud', 'Claude cloud') }
+              ]}
+              onChange={(next) => change(placeChange(next === 'cloud'))}
+            />
+          ) : null}
           <div className="space-y-1.5">
             <Label htmlFor={`${field}-instructions`}>
               {t('quibo.shell.workflows.instructions', 'Instructions')}
@@ -197,15 +165,17 @@ export function QuiboWorkflowStepPanel({
               }
             />
           </div>
-          <Choice
-            label={t('quibo.shell.workflows.beforeStart', 'Before it starts')}
-            value={step.needsApproval ? 'asks' : 'starts'}
-            options={[
-              { value: 'starts', label: t('quibo.shell.workflows.startsAtOnce', 'Nothing') },
-              { value: 'asks', label: t('quibo.shell.workflows.asksFirst', 'It asks you') }
-            ]}
-            onChange={(next) => change({ needsApproval: next === 'asks' })}
-          />
+          {agent ? (
+            <Choice
+              label={t('quibo.shell.workflows.beforeStart', 'Before it starts')}
+              value={step.needsApproval ? 'asks' : 'starts'}
+              options={[
+                { value: 'starts', label: t('quibo.shell.workflows.startsAtOnce', 'Nothing') },
+                { value: 'asks', label: t('quibo.shell.workflows.asksFirst', 'It asks you') }
+              ]}
+              onChange={(next) => change({ needsApproval: next === 'asks' })}
+            />
+          ) : null}
         </>
       ) : null}
       {step.kind === 'person' ? (
@@ -230,7 +200,8 @@ export function QuiboWorkflowStepPanel({
           )}
         </p>
       ) : null}
-      {cloud ? (
+      <QuiboWorkflowWaysFields entry={{ id, step }} steps={steps} onChange={change} />
+      {step.kind === 'decision' ? null : cloud ? (
         <p className="text-muted-foreground">
           {t(
             'quibo.shell.workflows.cloudStops',

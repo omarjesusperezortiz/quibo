@@ -27,6 +27,17 @@ describe('editing the steps of a workflow', () => {
     expect(plainSteps(removeStep(list, '0')).some((step) => 'returnsTo' in step)).toBe(false)
   })
 
+  it('keeps the ways of a decision with its steps, and finds one that leads nowhere', () => {
+    const decision = { name: 'ok?', kind: 'decision', decides: 'size', goesTo: 'merge' }
+    const { list: more, id } = insertStep(list, 1, decision)
+    const seen = (edited: typeof list) => draftProblems(edited).map(({ kind }) => kind)
+    expect(seen(more)).toEqual([])
+    expect(plainSteps(changeStep(more, '2', { name: 'ship' }))[1].goesTo).toBe('ship')
+    expect(seen(removeStep(more, '2'))).toEqual(['no-way'])
+    expect(seen(moveStep(more, id, 2))).toEqual(['same-way'])
+    expect(seen(changeStep(list, '0', { goesTo: 'merge' }))).toEqual(['unreachable'])
+  })
+
   it('finds a step that would return to a later one, and a name used twice', () => {
     expect(draftProblems(list)).toEqual([])
     expect(draftProblems(moveStep(list, '0', 1))).toEqual([

@@ -103,7 +103,10 @@ export function QuiboWorkflowEditLane({
   }
   return (
     <section aria-label={name} data-testid="quibo-workflow">
-      <div className="relative" style={{ width: graph.width, height: graph.height }}>
+      <div
+        className="relative"
+        style={{ width: graph.width - graph.left, height: graph.height, marginLeft: graph.left }}
+      >
         <QuiboWorkflowWires graph={graph} />
         {/* In the saved order also while one is dragged: moving its element would end the drag. */}
         <ol>
@@ -114,6 +117,7 @@ export function QuiboWorkflowEditLane({
               <QuiboWorkflowStepNode
                 key={id}
                 step={step}
+                next={shown[place + 1]?.step.name ?? ''}
                 y={dragged ? dragged.offset : place * NODE_PITCH}
                 run={null}
                 selected={selected === id}
