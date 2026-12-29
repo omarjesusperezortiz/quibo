@@ -15,8 +15,11 @@ import { QuiboAgentsNote, QuiboAgentsSection } from './QuiboAgentsSection'
 import { QuiboAgentWaitingBadge } from './QuiboAgentWaitingBadge'
 import { QuiboBotOrganisationsDialog } from './QuiboBotOrganisationsDialog'
 import { QuiboBotMemorySheet } from './QuiboBotMemorySheet'
+import { QuiboBotMenu } from './QuiboBotMenu'
+import { QuiboMoveBotDialog } from './QuiboMoveBotDialog'
 import { QuiboNewAgentDialog } from './QuiboNewAgentDialog'
 import { QuiboStandingSessionLook } from './QuiboStandingSessionLook'
+import { botKey } from './quibo-bot-organisations'
 import type { QuiboStandingSession } from './quibo-standing-sessions'
 import { useQuiboStandingBots, type QuiboBotScope } from './use-quibo-standing-bots'
 import { standingRoleName } from './use-quibo-standing-sessions'
@@ -27,7 +30,8 @@ function StandingRow({
   detail,
   status,
   onOpen,
-  onOpenMemory
+  onOpenMemory,
+  menu
 }: {
   avatar: React.ReactNode
   name: string
@@ -35,6 +39,7 @@ function StandingRow({
   status: React.ReactNode
   onOpen: () => void
   onOpenMemory?: () => void
+  menu?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   return (
@@ -65,6 +70,7 @@ function StandingRow({
           <span className="max-sm:hidden">{t('quibo.shell.agents.memory', 'Memory')}</span>
         </Button>
       ) : null}
+      {menu}
     </li>
   )
 }
@@ -111,7 +117,12 @@ const botAvatar = (bot: Bot): React.JSX.Element => (
   <BotAvatar bot={bot} className="size-8 shrink-0 rounded-md text-sm" />
 )
 
-type RowProps = { bot: Bot; onOpen: () => void; onOpenMemory: () => void }
+type RowProps = {
+  bot: Bot
+  onOpen: () => void
+  onOpenMemory: () => void
+  menu: React.ReactNode
+}
 
 function useComputerLabel(bot: Bot): string {
   const t = useTranslate()
@@ -144,7 +155,7 @@ function LoadedBotRow({ bot, home, ...actions }: RowProps & { home: FolderWorksp
 }
 
 /** Its folder is not loaded yet, so nothing is known about what it does; opening it loads it. */
-function UnloadedBotRow({ bot, onOpen }: RowProps): React.JSX.Element {
+function UnloadedBotRow({ bot, onOpen, menu }: RowProps): React.JSX.Element {
   return (
     <StandingRow
       avatar={botAvatar(bot)}
@@ -152,6 +163,7 @@ function UnloadedBotRow({ bot, onOpen }: RowProps): React.JSX.Element {
       detail={useComputerLabel(bot)}
       status={null}
       onOpen={onOpen}
+      menu={menu}
     />
   )
 }
@@ -176,7 +188,10 @@ export function QuiboStandingAgents({
     useQuiboStandingBots(scope, onOpened)
   const [creating, setCreating] = useState(false)
   const [placing, setPlacing] = useState(false)
+  const [movingBot, setMovingBot] = useState<Bot | null>(null)
   const [memoryBot, setMemoryBot] = useState<Bot | null>(null)
+
+  const movingPlace = movingBot && all.find(({ key }) => key === botKey(movingBot))?.place
 
   return (
     <QuiboAgentsSection
@@ -234,8 +249,20 @@ export function QuiboStandingAgents({
           {standing.map((agent) => (
             <SessionRow key={agent.key} agent={agent} onOpen={() => onOpenStanding(agent)} />
           ))}
-          {bots.map(({ key, bot, home }) => {
-            const row = { bot, onOpen: () => open(bot), onOpenMemory: () => setMemoryBot(bot) }
+          {bots.map(({ key, bot, home, old }) => {
+            const row = {
+              bot,
+              onOpen: () => open(bot),
+              onOpenMemory: () => setMemoryBot(bot),
+              menu: (
+                <QuiboBotMenu
+                  bot={bot}
+                  old={old}
+                  onMove={() => setMovingBot(bot)}
+                  onOpenOld={open}
+                />
+              )
+            }
             return home ? (
               <LoadedBotRow key={key} home={home} {...row} />
             ) : (
@@ -284,6 +311,13 @@ export function QuiboStandingAgents({
           bots={all}
           orgNames={scope.orgNames}
           onClose={() => setPlacing(false)}
+        />
+      ) : null}
+      {movingBot ? (
+        <QuiboMoveBotDialog
+          bot={movingBot}
+          orgName={movingPlace?.kind === 'org' ? movingPlace.name : null}
+          onClose={() => setMovingBot(null)}
         />
       ) : null}
       {memoryBot ? (

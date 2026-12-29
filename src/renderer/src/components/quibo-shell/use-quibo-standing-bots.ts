@@ -26,6 +26,7 @@ import { normalizeExecutionHostId } from '../../../../shared/execution-host/exec
 import {
   botKey,
   botPlace,
+  movedBots,
   showsIn,
   useQuiboBotOrganisations,
   type QuiboBotPlace
@@ -51,6 +52,8 @@ export type QuiboStandingBot = {
   /** Null while its folder is not loaded: nothing is known then about what it does. */
   home: FolderWorkspace | null
   place: QuiboBotPlace
+  /** The bot it was before it moved to this computer. */
+  old: Bot | null
 }
 
 /** The selected organisation, and every one that a bot can be in. */
@@ -81,18 +84,20 @@ export function useQuiboStandingBots(
   const pending = useSyncExternalStore(subscribeToBotCatalog, readHasBot) === null
   const unread = useSyncExternalStore(subscribeToBotCatalog, readUnreadHosts)
   const organisations = useQuiboBotOrganisations(catalog.map(({ hostId }) => hostId))
-  const all = useMemo(
-    () =>
-      catalog
-        .map((bot) => ({
-          key: botKey(bot),
-          bot,
-          home: homes.find((folder) => isBotHome(folder, bot)) ?? null,
-          place: botPlace(bot, organisations)
-        }))
-        .sort((a, b) => Number(b.place.kind === 'none') - Number(a.place.kind === 'none')),
-    [catalog, homes, organisations]
-  )
+  const all = useMemo(() => {
+    const oldBots = movedBots(catalog, organisations)
+    const hidden = new Set(oldBots.values())
+    return catalog
+      .filter((bot) => !hidden.has(bot))
+      .map((bot) => ({
+        key: botKey(bot),
+        bot,
+        home: homes.find((folder) => isBotHome(folder, bot)) ?? null,
+        place: botPlace(bot, organisations),
+        old: oldBots.get(bot.id) ?? null
+      }))
+      .sort((a, b) => Number(b.place.kind === 'none') - Number(a.place.kind === 'none'))
+  }, [catalog, homes, organisations])
   const bots = all.filter(({ place }) => showsIn(place, orgName, orgNames))
   return {
     enabled,
