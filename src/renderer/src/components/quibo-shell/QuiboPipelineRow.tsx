@@ -1,7 +1,6 @@
 import type React from 'react'
-import { Cloud, ExternalLink, FileText, GitBranch, Globe, SquareTerminal } from 'lucide-react'
+import { GitBranch } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { QuiboCloudSession } from '../../../../shared/quibo/cloud-session'
@@ -12,7 +11,7 @@ import type { QuiboPipelineRow } from './quibo-pipeline-rows'
 import { TimeAgo } from './QuiboHealthTables'
 import { QuiboPipelineActivity } from './QuiboPipelineActivity'
 import { PipelineGap, WorkflowType } from './QuiboPipelineCells'
-import type { QuiboPipelineListKind } from './QuiboPipelineNotices'
+import { QuiboPipelineRowLinks } from './QuiboPipelineRowLinks'
 import { externalPhaseLabel, QuiboExternalMark } from './QuiboExternalTicket'
 import { QuiboHeldTicketMark } from './QuiboHeldTicketMark'
 import { pipelineRowTone, STATE_TEXT } from './quibo-state-tone'
@@ -105,29 +104,6 @@ function LinkButton({
     <Button variant="link" size="inlineText" className="max-w-full" onClick={() => onOpenUrl(url)}>
       {children}
     </Button>
-  )
-}
-
-function RowAction({
-  label,
-  onClick,
-  children
-}: {
-  label: string
-  onClick: () => void
-  children: React.ReactNode
-}): React.JSX.Element {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button variant="ghost-inset" size="icon-xs" aria-label={label} onClick={onClick}>
-          {children}
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent side="top" sideOffset={4}>
-        {label}
-      </TooltipContent>
-    </Tooltip>
   )
 }
 
@@ -232,7 +208,6 @@ export const pipelineTicketElement = (key: string): HTMLElement | null =>
   document.querySelector(`[data-pipeline-ticket="${CSS.escape(key)}"]`)
 
 export function QuiboPipelineRowView({
-  kind,
   row,
   showComputer,
   selected,
@@ -241,7 +216,6 @@ export function QuiboPipelineRowView({
   onOpenCloudSession,
   onOpenTicket
 }: QuiboPipelineRowActions & {
-  kind: QuiboPipelineListKind
   row: QuiboPipelineRow
   onOpenTicket: (row: QuiboPipelineRow) => void
   showComputer: boolean
@@ -249,22 +223,8 @@ export function QuiboPipelineRowView({
   selected: boolean
 }): React.JSX.Element {
   const t = useTranslate()
-  const { card, workspaceId, cloudSession } = row
-  const run = kind === 'runs' ? row.run : null
-  const places = run ? (run.place ? [run.place] : []) : row.places
-  const links = [
-    {
-      label: t('quibo.shell.factory.openCard', 'Card'),
-      url: row.sourceUrl,
-      icon: <ExternalLink />
-    },
-    { label: t('quibo.shell.factory.openSpec', 'Spec'), url: row.specUrl, icon: <FileText /> },
-    {
-      label: t('quibo.shell.factory.openPreview', 'Preview'),
-      url: row.previewUrl,
-      icon: <Globe />
-    }
-  ]
+  const { card, run, workspaceId } = row
+  const places = run?.place ? [run.place] : []
   const ciStatus = ciCell(card.ci, t)
   const review = reviewCell(card.review, t)
   const ci = ciStatus ? <StatusText cell={ciStatus} /> : <PipelineGap gap={row.gaps.ci} />
@@ -341,9 +301,7 @@ export function QuiboPipelineRowView({
             <QuiboAgentPlaceBadge key={place} place={place} />
           ))}
           {row.external ? <QuiboExternalMark work={row.external} /> : null}
-          {places.length === 0 && !row.external ? (
-            <PipelineGap gap={run ? null : row.gaps.agent} />
-          ) : null}
+          {places.length === 0 && !row.external ? <PipelineGap gap={null} /> : null}
           {row.waiting ? <QuiboAgentWaitingBadge /> : null}
         </span>
       </td>
@@ -382,33 +340,16 @@ export function QuiboPipelineRowView({
         {review ? <StatusText cell={review} /> : <PipelineGap gap={row.gaps.review} />}
       </td>
       <td className="px-2 py-2 whitespace-nowrap">
-        <TimeAgo at={run ? run.startedAt : row.createdAt} />
+        <TimeAgo at={run?.startedAt} />
       </td>
       <td className="px-2 py-2">
         <div className="flex flex-wrap items-center justify-end">
-          {links.map(({ label, url, icon }) =>
-            url ? (
-              <RowAction key={label} label={label} onClick={() => onOpenUrl(url)}>
-                {icon}
-              </RowAction>
-            ) : null
-          )}
-          {workspaceId ? (
-            <RowAction
-              label={t('quibo.shell.factory.openTerminal', 'Terminal')}
-              onClick={() => onOpenWorkspace(workspaceId)}
-            >
-              <SquareTerminal />
-            </RowAction>
-          ) : null}
-          {cloudSession ? (
-            <RowAction
-              label={t('quibo.shell.factory.openCloudSession', 'Cloud session')}
-              onClick={() => onOpenCloudSession(cloudSession)}
-            >
-              <Cloud />
-            </RowAction>
-          ) : null}
+          <QuiboPipelineRowLinks
+            row={row}
+            onOpenUrl={onOpenUrl}
+            onOpenWorkspace={onOpenWorkspace}
+            onOpenCloudSession={onOpenCloudSession}
+          />
         </div>
       </td>
     </tr>

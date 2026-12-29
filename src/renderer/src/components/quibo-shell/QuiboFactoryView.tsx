@@ -7,11 +7,12 @@ import type { QuiboOrgSummary } from '../../../../shared/quibo/control-room-type
 import { QuiboCostsTab } from './QuiboCostsTab'
 import { QuiboEvalsTab } from './QuiboEvalsTab'
 import { QuiboHealthTab } from './QuiboHealthTab'
-import { QuiboPipelineTab, type QuiboPipelineTabProps } from './QuiboPipelineTab'
+import { QuiboPipelineBoard, type QuiboPipelineBoardProps } from './QuiboPipelineBoard'
+import { QuiboPipelineRuns } from './QuiboPipelineRuns'
 import { formatComputerName } from './QuiboTopBar'
 import type { QuiboShellState } from './use-quibo-shell-state'
 
-type FactoryTabProps = QuiboPipelineTabProps & {
+type FactoryTabProps = Omit<QuiboPipelineBoardProps, 'initialSearch'> & {
   /** One organisation on one computer; what a tab remembers belongs to it. */
   scope: string
   pipelineSearch: string
@@ -31,13 +32,13 @@ const FACTORY_TABS: readonly FactoryTab[] = [
     id: BOARD,
     label: (t) => t('quibo.shell.factory.tabBoard', 'Board'),
     render: ({ scope, pipelineSearch, ...props }) => (
-      <QuiboPipelineTab key={scope} kind="board" initialSearch={pipelineSearch} {...props} />
+      <QuiboPipelineBoard key={scope} initialSearch={pipelineSearch} {...props} />
     )
   },
   {
     id: 'runs',
     label: (t) => t('quibo.shell.factory.tabRuns', 'Runs'),
-    render: ({ scope, ...props }) => <QuiboPipelineTab key={scope} kind="runs" {...props} />
+    render: ({ scope, ...props }) => <QuiboPipelineRuns key={scope} {...props} />
   },
   {
     id: 'costs',
@@ -77,11 +78,14 @@ const FACTORY_TABS: readonly FactoryTab[] = [
   }
 ]
 
-export type QuiboFactoryViewProps = Omit<QuiboPipelineTabProps, 'activeOrg' | 'state'> & {
+export type QuiboFactoryViewProps = Omit<
+  QuiboPipelineBoardProps,
+  'activeOrg' | 'state' | 'initialSearch'
+> & {
   activeOrg: QuiboOrgSummary | null
   initialTab?: 'pipeline' | 'costs'
   initialSearch?: string
-  state: QuiboPipelineTabProps['state'] & Pick<QuiboShellState, 'orgsLoading'>
+  state: QuiboPipelineBoardProps['state'] & Pick<QuiboShellState, 'orgsLoading'>
 }
 
 /** The selected organisation's factory, on the selected computer. */

@@ -42,7 +42,7 @@ const TABS = [
     id: 'pipeline',
     name: 'Board',
     data: '[data-testid="quibo-pipeline-row"]',
-    known: ['factory.empty']
+    known: ['factory.empty', 'pipeline.noneOpen']
   },
   {
     id: 'runs',

@@ -97,7 +97,10 @@ function Sample({ computer = studio, fleet, height = 780 }: SampleProps): React.
             physicalComputers: [studio, builder, laptop]
           }),
           orgsLoading: false,
-          refreshAll: async () => {}
+          refreshAll: async () => {},
+          busyActionId: null,
+          actionNotice: null,
+          launchTicket: async () => ({ ok: true })
         }}
         activeOrg={org}
         repos={[]}

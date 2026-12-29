@@ -75,6 +75,7 @@ export function mapOnlineSnapshot(input: {
       status: t.status,
       reason: t.reason ?? null,
       workflowName: t.workflowName ?? null,
+      priority: t.priority ?? undefined,
       ...(t.awaitingLaunch ? { awaitingLaunch: true } : {}),
       ...(t.internal ? { internal: true, assignedTo: t.assignedTo ?? null } : {}),
       ...(t.groupId

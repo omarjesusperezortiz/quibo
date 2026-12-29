@@ -34,6 +34,7 @@ export const EngineTicketsSchema = lazyZodSchema(() =>
       status: z.string(),
       reason: z.string().nullish(),
       workflowName: z.string().nullish(),
+      priority: z.number().nullish().catch(null),
       // Older engines do not send it.
       awaitingLaunch: z.boolean().nullish(),
       internal: z.boolean().nullish(),

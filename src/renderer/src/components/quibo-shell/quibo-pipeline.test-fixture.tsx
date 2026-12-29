@@ -214,6 +214,34 @@ export const seededWithFacts = snapshotWith({
     })
   )
 })
+const FEATURE = ['spec', 'approve-spec', 'implementation', 'verification', 'review', 'merge']
+const LONG = (
+  'brief risk-check spec approve-spec contract build-the-backend build-the-frontend ' +
+  'write-the-tests all-checks visual-check code-review security-review approve-merge merge ' +
+  'staging smoke-test approve-release release watch'
+).split(' ')
+/** The same tickets in workflows of 6 and 19 steps, with a priority and one that waits for Launch. */
+const PLACES = new Map<number, [string[], number]>([
+  [101, [FEATURE, 2]],
+  [102, [LONG, 10]],
+  [103, [LONG, 6]],
+  [105, [FEATURE, 1]]
+])
+export const seededWithSteps = snapshotWith({
+  ...seededWithFacts,
+  tickets: seededWithFacts.tickets.map((entry) => {
+    const [names, index] = PLACES.get(entry.number) ?? []
+    return {
+      ...entry,
+      priority: entry.number === 105 ? 2 : 0,
+      ...(entry.number === 104 ? { awaitingLaunch: true } : {}),
+      ...(names && index !== undefined
+        ? { place: { index, steps: names.map((name) => ({ name })) } }
+        : {})
+    }
+  })
+})
+
 export const offlineSnapshot = snapshotWith({
   org: { ...org, online: false },
   online: false,
@@ -366,7 +394,10 @@ export function PipelineSample({
           fleet,
           workItems,
           orgsLoading: false,
-          refreshAll: async () => {}
+          refreshAll: async () => {},
+          busyActionId: null,
+          actionNotice: null,
+          launchTicket: async () => ({ ok: true })
         }}
         activeOrg={activeOrg}
         repos={[repo]}

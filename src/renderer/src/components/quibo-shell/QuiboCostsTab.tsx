@@ -14,7 +14,7 @@ import { pipelineComputers, type QuiboPipelineComputer } from './quibo-pipeline-
 import type { QuiboClaudeLimits } from './quibo-shell-types'
 import { sortUsage, totalUsage, type QuiboUsagePeriod } from './quibo-usage-totals'
 import { QuiboFactoryOfflineNotice } from './QuiboPipelineNotices'
-import type { QuiboPipelineTabProps } from './QuiboPipelineTab'
+import type { QuiboPipelineTabProps } from './QuiboPipelineRuns'
 import { formatComputerName } from './QuiboTopBar'
 import { QuiboUsageTable, UsageCost, UsageCount, usageGroupingLabel } from './QuiboUsageTable'
 import { useQuiboUsage } from './use-quibo-usage'

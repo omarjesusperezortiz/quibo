@@ -1,6 +1,10 @@
 import { engineTicketSlug } from '../../../../packages/quibo/src/workers/worker-list'
 import type { QuiboCloudSession } from '../../../../shared/quibo/cloud-session'
-import type { QuiboAgentClaim, QuiboOrgSnapshot } from '../../../../shared/quibo/control-room-types'
+import type {
+  QuiboAgentClaim,
+  QuiboEngineTicket,
+  QuiboOrgSnapshot
+} from '../../../../shared/quibo/control-room-types'
 import { claimWaits } from '../../../../shared/quibo/waiting-agents'
 import type { Worktree } from '../../../../shared/worktree/types'
 import { checkedHttpsUrl } from './quibo-https-url'
@@ -16,7 +20,8 @@ import {
 import { COLUMNS, pipelineEntry, type PipelineEntry } from './quibo-pipeline-plugin'
 import { sessionTicketSlug } from './quibo-session-ticket'
 import { pipelineGroup, type PipelineGroup } from './quibo-pipeline-status'
-import { ticketSourceUrl, ticketSpec, type QuiboTicketTarget } from './quibo-ticket-links'
+import { pipelineSection, type PipelineSection } from './quibo-pipeline-track'
+import { encodedPath, specLink, ticketSourceUrl, ticketSpec } from './quibo-ticket-links'
 import { waitReason, waitsForLaunch } from './quibo-held-ticket'
 import {
   externalWork,
@@ -53,6 +58,13 @@ export type QuiboPipelineRow = PipelineEntry & {
   /** Its agent holds the ticket and waits for a person. */
   waiting: boolean
   group: PipelineGroup | null
+  section: PipelineSection
+  /** The step of its workflow it is at; null when the engine does not say. */
+  place: QuiboEngineTicket['place'] | null
+  /** The engine's own scale: 2 is high, 3 is urgent. Null when it does not say. */
+  priority: number | null
+  /** Made in Quibo for the organisation itself. */
+  internal: boolean
   /** The ticket's workflow, such as `feature`; null when it has none. */
   workflowName: string | null
   /** What an empty cell stands for; without it the value is unknown. */
@@ -149,22 +161,6 @@ function claimPlace(
 ): 'local' | 'cloud' | null {
   const kind = claim && snapshot?.machines.find(({ id }) => id === claim.machineId)?.kind
   return kind ? (kind === 'cloud' ? 'cloud' : 'local') : null
-}
-
-const encodedPath = (path: string): string => path.split('/').map(encodeURIComponent).join('/')
-
-/** A file is on the branch while that lives, and on the default branch (HEAD) after. */
-function specLink(
-  spec: QuiboTicketTarget | null,
-  repoUrl: string | null,
-  branch: string | null
-): string | null {
-  if (!spec || 'url' in spec) {
-    return spec && checkedHttpsUrl(spec.url)
-  }
-  return repoUrl
-    ? checkedHttpsUrl(`${repoUrl}/blob/${encodedPath(branch ?? 'HEAD')}/${encodedPath(spec.file)}`)
-    : null
 }
 
 export type QuiboPipelineSources = {
@@ -267,12 +263,32 @@ function buildRow(
       }
     : null
 
+  const kind: TicketKind = {
+    state: stateOfCategory(engineStatusCategory(ticket)),
+    holder: holderOf(ticket)
+  }
+  const held = waitsForLaunch(ticket)
+  const place = ticket.place ?? null
+
   return {
     ...entry,
     card: { ...entry.card, id: ticketName(ticket) },
     external,
     // Nobody here can act on it.
     group: external ? null : pipelineGroup(ticket.status, { prState, card: entry.card, run, gaps }),
+    section: pipelineSection({
+      ...entry,
+      kind,
+      external,
+      held,
+      run,
+      prState,
+      place,
+      cloudSession
+    }),
+    place,
+    priority: ticket.priority ?? null,
+    internal: ticket.internal === true,
     workflowName: ticket.workflowName,
     gaps,
     lastActivityAt: workspace?.lastActivityAt || null,
@@ -280,8 +296,8 @@ function buildRow(
     ticketId: ticket.id,
     computerName: ticket.source?.computerName ?? null,
     cancelled: ticket.status === 'cancelled',
-    kind: { state: stateOfCategory(engineStatusCategory(ticket)), holder: holderOf(ticket) },
-    held: waitsForLaunch(ticket),
+    kind,
+    held,
     waitReason: waitReason(ticket),
     waiting: claim !== undefined && claimWaits(ticket.status),
     places,

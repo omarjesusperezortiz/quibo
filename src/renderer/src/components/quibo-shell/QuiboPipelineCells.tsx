@@ -6,8 +6,13 @@ import { NotKnown } from './QuiboUsageTable'
 
 type Gap = QuiboPipelineGaps[keyof QuiboPipelineGaps]
 
-function gapLabel(gap: Exclude<Gap, 'no-pr' | null>, t: Translate): string {
+/** What an empty value stands for, in words. */
+export function pipelineGapLabel(gap: Gap, t: Translate): string {
   switch (gap) {
+    case null:
+      return t('quibo.shell.factory.notKnown', 'Not known')
+    case 'no-pr':
+      return t('quibo.shell.factory.noPullRequest', 'No pull request')
     case 'none':
       return t('quibo.shell.factory.none', 'None')
     case 'no-checks':
@@ -41,7 +46,7 @@ export function PipelineGap({ gap }: { gap: Gap }): React.JSX.Element {
     return <NotKnown />
   }
   if (gap === 'no-pr') {
-    const label = t('quibo.shell.factory.noPullRequest', 'No pull request')
+    const label = pipelineGapLabel(gap, t)
     return (
       <span className="text-muted-foreground" title={label}>
         <span aria-hidden>—</span>
@@ -49,10 +54,10 @@ export function PipelineGap({ gap }: { gap: Gap }): React.JSX.Element {
       </span>
     )
   }
-  return <span className="text-muted-foreground">{gapLabel(gap, t)}</span>
+  return <span className="text-muted-foreground">{pipelineGapLabel(gap, t)}</span>
 }
 
-function workflowLabel(name: string, t: Translate): string {
+export function workflowLabel(name: string, t: Translate): string {
   switch (name) {
     case 'feature':
       return t('quibo.shell.factory.typeFeature', 'Feature')

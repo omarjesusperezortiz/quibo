@@ -77,3 +77,20 @@ export function ticketSourceUrl(body: string): string | null {
   const target = only(labelled(body, SOURCE, false))
   return target && 'url' in target ? target.url : null
 }
+
+export const encodedPath = (path: string): string =>
+  path.split('/').map(encodeURIComponent).join('/')
+
+/** A file is on the branch while that lives, and on the default branch (HEAD) after. */
+export function specLink(
+  spec: QuiboTicketTarget | null,
+  repoUrl: string | null,
+  branch: string | null
+): string | null {
+  if (!spec || 'url' in spec) {
+    return spec && checkedHttpsUrl(spec.url)
+  }
+  return repoUrl
+    ? checkedHttpsUrl(`${repoUrl}/blob/${encodedPath(branch ?? 'HEAD')}/${encodedPath(spec.file)}`)
+    : null
+}

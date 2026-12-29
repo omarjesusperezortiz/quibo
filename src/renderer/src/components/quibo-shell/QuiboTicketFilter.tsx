@@ -40,13 +40,16 @@ const toggled = <T,>(all: readonly T[], value: T): T[] =>
 export function QuiboTicketFilter({
   counts,
   hidden,
-  onChange
+  onChange,
+  holdersOnly = false
 }: {
   /** Of every ticket the filter could hide or show. */
   counts: TicketKindCounts
   hidden: HiddenTickets
   onChange: (hidden: HiddenTickets) => void
-}): React.JSX.Element {
+  /** For a list that has its own places for open and finished tickets. */
+  holdersOnly?: boolean
+}): React.JSX.Element | null {
   const t = useTranslate()
   const states = stateLabels(t)
   const holders = holderLabels(t)
@@ -55,7 +58,8 @@ export function QuiboTicketFilter({
     TICKET_HOLDERS.some((holder) => holder !== 'quibo' && counts.holders[holder] > 0)
   // Finished tickets are hidden at first and have their own button, so they are not a filter in use.
   const active =
-    hidden.holders.length + hidden.states.filter((state) => state !== 'finished').length
+    hidden.holders.length +
+    (holdersOnly ? 0 : hidden.states.filter((state) => state !== 'finished').length)
   const finishedShown = showsFinished(hidden)
   const option = (key: string, label: string, count: number, next: HiddenTickets, on: boolean) => (
     <DropdownMenuCheckboxItem
@@ -68,6 +72,9 @@ export function QuiboTicketFilter({
     </DropdownMenuCheckboxItem>
   )
 
+  if (holdersOnly && !synced) {
+    return null
+  }
   return (
     <>
       <DropdownMenu>
@@ -75,19 +82,25 @@ export function QuiboTicketFilter({
           <RailPageFilterButton activeCount={active} data-testid="quibo-ticket-filter" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-52">
-          <DropdownMenuLabel>{t('quibo.shell.ticketFilter.status', 'Status')}</DropdownMenuLabel>
-          {TICKET_STATES.map((state) =>
-            option(
-              state,
-              states[state],
-              counts.states[state],
-              { ...hidden, states: toggled(hidden.states, state) },
-              !hidden.states.includes(state)
-            )
+          {holdersOnly ? null : (
+            <>
+              <DropdownMenuLabel>
+                {t('quibo.shell.ticketFilter.status', 'Status')}
+              </DropdownMenuLabel>
+              {TICKET_STATES.map((state) =>
+                option(
+                  state,
+                  states[state],
+                  counts.states[state],
+                  { ...hidden, states: toggled(hidden.states, state) },
+                  !hidden.states.includes(state)
+                )
+              )}
+            </>
           )}
           {synced ? (
             <>
-              <DropdownMenuSeparator />
+              {holdersOnly ? null : <DropdownMenuSeparator />}
               <DropdownMenuLabel>
                 {t('quibo.shell.ticketFilter.holder', 'Who has it')}
               </DropdownMenuLabel>
@@ -104,7 +117,7 @@ export function QuiboTicketFilter({
           ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
-      {counts.states.finished > 0 ? (
+      {counts.states.finished > 0 && !holdersOnly ? (
         <Button
           type="button"
           variant="ghost"
