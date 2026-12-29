@@ -5845,6 +5845,24 @@
         "decisionPage": "Open the decision page",
         "documents": "Documents of the ticket",
         "otherComputer": "{{computer}} does not have this ticket’s documents. They are in {{folder}} on the computer that works on it."
+      },
+      "newOrg": {
+        "noEngine": "This computer has no Quibo engine installed as a service, and the new organisation needs one. The guide “Set up the Quibo engine” (docs/quibo/ENGINE-SETUP.md) says how to install it.",
+        "needsUpdate": "The Quibo engine on this computer needs a newer version to create organisations.",
+        "failed": "It was not created: {{reason}}",
+        "notSaved": "It was created, but Quibo could not save it here. Add it with “Add an organisation…”: its address is {{address}} and its token file is {{file}}.",
+        "created": "Created on this computer. You are its owner.",
+        "ready": "{{name}} is ready",
+        "creating": "Creating {{name}}",
+        "title": "Create a new organisation",
+        "creatingDescription": "Its engine, its own database and you as its owner. This can take a minute.",
+        "description": "It starts empty, with its own tickets, members and bots. Your other organisations don’t see it.",
+        "close": "Close",
+        "open": "Open {{name}}",
+        "runsOn": "Runs on",
+        "runsOnHint": "It works while this computer is on.",
+        "create": "Create organisation",
+        "menu": "Create a new organisation…"
       }
     },
     "ticket": {

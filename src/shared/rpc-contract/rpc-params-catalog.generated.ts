@@ -996,6 +996,7 @@ import {
   QuiboSetSecretParams,
   QuiboStartEvaluationParams
 } from './quibo/control-room-params'
+import { QuiboCreateOrganisationParams } from './quibo/create-organisation-params'
 import {
   QuiboAskWorkflowChangeParams,
   QuiboSaveWorkflowParams,
@@ -2495,6 +2496,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'quibo.answerTicket': QuiboAnswerTicketParams,
   'quibo.askWorkflowChange': QuiboAskWorkflowChangeParams,
   'quibo.cancelTicket': QuiboCancelTicketParams,
+  'quibo.createOrganisation': QuiboCreateOrganisationParams,
   'quibo.createTicket': QuiboCreateTicketParams,
   'quibo.decideApproval': QuiboDecideApprovalParams,
   'quibo.deleteSecret': QuiboDeleteSecretParams,

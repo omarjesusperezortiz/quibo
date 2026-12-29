@@ -10,12 +10,14 @@ import type { QuiboShellState } from './use-quibo-shell-state'
 export type QuiboAddActions = {
   /** Absent where organisations cannot be edited from here, such as on a remote computer. */
   connectOrganisation?: (trigger: HTMLElement | null) => void
+  /** Absent in the same places. */
+  createOrganisation?: (trigger: HTMLElement | null) => void
   connectComputer: (trigger: HTMLElement | null) => void
   /** The setup was started and left before its end. */
   setupStarted: boolean
 }
 
-export type QuiboAddFlow = 'organisation' | 'computer'
+export type QuiboAddFlow = 'organisation' | 'new-organisation' | 'computer'
 
 const EMPTY_DRAFT: OrganisationDraft = { name: '', engineUrl: '', engineTokenFile: '' }
 
@@ -82,7 +84,12 @@ export function useQuiboAddOrganisation(
     return {
       setupStarted,
       connectComputer: (trigger) => start('computer', trigger),
-      ...(editable ? { connectOrganisation: (trigger) => start('organisation', trigger) } : {})
+      ...(editable
+        ? {
+            connectOrganisation: (trigger) => start('organisation', trigger),
+            createOrganisation: (trigger) => start('new-organisation', trigger)
+          }
+        : {})
     }
   }, [editable, setupStarted])
 
