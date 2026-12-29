@@ -144,7 +144,7 @@ export function QuiboAnsweredList({
                 cardId={item.approval.cardId}
                 title={item.approval.ticketTitle}
                 detail={[
-                  stepName(item.approval.step),
+                  item.approval.step ? stepName(item.approval.step) : null,
                   item.at ? relativeAge(t, item.at) : null,
                   item.approval.note
                 ]}
