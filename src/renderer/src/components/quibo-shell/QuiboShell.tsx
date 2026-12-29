@@ -363,7 +363,7 @@ export function QuiboShell({
               onNewSession={handleNewSession}
               onNavigate={goToSection}
               drawer={drawer}
-              visible={agentsVisible}
+              visit={agentsVisible ? visit : null}
               sessionOpen={sessionOpen}
               onShowSession={showSession}
               onShowList={showList}

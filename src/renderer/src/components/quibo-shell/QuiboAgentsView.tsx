@@ -71,8 +71,8 @@ type QuiboAgentsViewProps = {
   /** The sidebar's and the status bar's own numbers. */
   runningAgentsCount: number
   waitingAgentsCount: number
-  /** The Agents screen is on, whichever of its two panes shows. */
-  visible: boolean
+  /** Changes each time the person goes to a section, which starts at its root; null while hidden. */
+  visit: number | null
   /** One agent's terminal or chat instead of the lists. */
   sessionOpen: boolean
   onShowSession: () => void
@@ -109,7 +109,7 @@ export function QuiboAgentsView({
   cardTitles,
   runningAgentsCount,
   waitingAgentsCount,
-  visible,
+  visit,
   sessionOpen,
   onShowSession,
   onShowList,
@@ -125,6 +125,7 @@ export function QuiboAgentsView({
   terminalSlot
 }: QuiboAgentsViewProps): React.JSX.Element {
   const t = useTranslate()
+  const visible = visit !== null
   const activeWorktreeId = useAppStoreKey('activeWorktreeId')
   const bot = botOfHomeWorkspace(useBots(useBotsEnabled()), activeWorktreeId)
   const activeTabId = useAppStoreKey('activeTabId')
@@ -137,7 +138,9 @@ export function QuiboAgentsView({
   const [visited, setVisited] = useState(false)
   const [tab, setTab] = useState<QuiboSessionTabId>('open')
   const [openedKey, setOpenedKey] = useState<string | null>(null)
-  if (!visible && openedKey) {
+  const [openedIn, setOpenedIn] = useState(visit)
+  if (openedIn !== visit) {
+    setOpenedIn(visit)
     setOpenedKey(null)
   }
   if (visible && !visited) {
