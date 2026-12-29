@@ -2,7 +2,7 @@ import { z } from 'zod'
 import type { QuiboActionResult } from '../../shared/quibo/control-room-types'
 import type { QuiboAnswerTicketArgs } from '../../shared/rpc-contract/quibo/control-room-params'
 import { friendlyEngineError, launchQuiboTicket, resolveOrg } from './control-room-service'
-import { engineRpc } from './engine-http-client'
+import { EngineClientError, engineRpc } from './engine-http-client'
 import { readOrgEngineToken } from './org-registry'
 import { getQuiboTicketComments } from './ticket-comments'
 
@@ -21,7 +21,15 @@ export async function answerQuiboTicket(
   const posted = read.status === 'ready' && read.comments.at(-1)?.text === text
   if (!posted) {
     try {
-      await engineRpc(org.engineUrl, token, 'tickets.comment', z.unknown(), [ticketId, text])
+      const post = (method: string): Promise<unknown> =>
+        engineRpc(org.engineUrl, token, method, z.unknown(), [ticketId, text])
+      await post('tickets.answer').catch((error: unknown) => {
+        if (error instanceof EngineClientError && error.code === 'not-found') {
+          // An engine without that call: the agent reads a comment just the same.
+          return post('tickets.comment')
+        }
+        throw error
+      })
     } catch (error) {
       return { ok: false, error: friendlyEngineError(error) }
     }

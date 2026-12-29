@@ -1283,6 +1283,7 @@
     "quibo.getPullRequestPreviews",
     "quibo.getRepeatedFailures",
     "quibo.getRunAgents",
+    "quibo.getTicketAnswers",
     "quibo.getTicketChanges",
     "quibo.getTicketComments",
     "quibo.getTicketDiagrams",

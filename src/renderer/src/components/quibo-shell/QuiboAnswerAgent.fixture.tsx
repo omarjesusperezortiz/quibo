@@ -42,6 +42,7 @@ export const inNeedsYou = defineFixture({
   render: () => (
     <div style={QUIBO_SHELL_THEME_VARS} className="dark flex h-96">
       <QuiboNeedsYouView
+        environmentIds={[null]}
         activeOrg={null}
         snapshot={null}
         workItems={{

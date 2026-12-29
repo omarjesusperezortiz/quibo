@@ -21,6 +21,8 @@ const OPERATIONS: { [G in keyof EngineOperations]: Record<keyof EngineOperations
     mirror: [1, 1],
     comment: [2, 2],
     comments: [1, 1],
+    answer: [2, 2],
+    answers: [0, 0],
     history: [1, 1],
     outcomes: [0, 1],
     repeatedFailures: [1, 1]
@@ -183,7 +185,7 @@ export async function callOperation(
   if (name !== 'setOverride' && name !== 'link' && values.slice(0, required).includes(null)) {
     throw new EngineError('invalid', `A required argument of ${group}.${name} is null`)
   }
-  if (group === 'tickets' && (name === 'update' || name === 'comment')) {
+  if (group === 'tickets' && (name === 'update' || name === 'comment' || name === 'answer')) {
     await requireStillHeld(context, actor, String(values[0]))
   }
   if (group === 'tickets' && name === 'update') {

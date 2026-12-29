@@ -6,6 +6,7 @@ import type { QuiboOrgSummary } from '../../../../shared/quibo/control-room-type
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { dropOrgItems, dropSnapshotItems, healthForOrg } from './quibo-computer-readings'
 import { UNKNOWN_CLAUDE_LIMITS } from './quibo-claude-limits'
+import { environmentOf } from './quibo-conversations'
 import { LOCAL_ID, pickDefaultOrg, readFleetView, startComputerId } from './quibo-fleet-view'
 import { hasConfirmedNoOrganisation } from './quibo-no-organisation'
 import { getQuiboOrgSnapshotRpc, listQuiboOrgsRpc } from './quibo-runtime-client'
@@ -244,6 +245,13 @@ export function useQuiboShellState() {
   const targetEntry = fleet.find(({ computer }) => computer.id === targetId)
 
   return {
+    /** The computers that have the organisation shown; null for this one. */
+    shownEnvironmentIds: fleet.flatMap(({ computer, orgs: found }) =>
+      (allMachines || computer.id === selectedHostId) &&
+      found.some(({ name }) => name === activeOrg?.name)
+        ? [environmentOf(computer.target)]
+        : []
+    ),
     computers,
     activeComputer,
     target,

@@ -4595,8 +4595,8 @@
       "needsYou": {
         "filter": "Show",
         "answered": "Answered",
-        "answeredNone": "No approval was answered yet.",
-        "answeredUnread": "Could not read the answers. That computer may need a newer version of Quibo.",
+        "answeredNone": "You have not answered anything yet.",
+        "answeredUnread": "Could not read the approvals. That computer may need a newer version of Quibo.",
         "approved": "Approved",
         "rejected": "Rejected",
         "subtitle": "Approvals, spec reviews, and agent questions for {{organisation}}",
@@ -4613,7 +4613,9 @@
         "openPullRequest": "Open pull request",
         "rejectNote": "What has to change? (optional)",
         "cancelReject": "Cancel",
-        "confirmReject": "Reject step"
+        "confirmReject": "Reject step",
+        "answersNeedUpdate": "Update Quibo’s engine to also see what you answered to agents’ questions.",
+        "answersUnread": "What you answered to agents’ questions could not be read."
       },
       "orca": {
         "label": "Orca bots and automations for {{org}}",

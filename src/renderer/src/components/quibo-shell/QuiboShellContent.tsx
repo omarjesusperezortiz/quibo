@@ -122,6 +122,7 @@ export function QuiboShellContent({
       activeOrg={state.activeOrg}
       snapshot={state.snapshot}
       workItems={state.workItems}
+      environmentIds={state.shownEnvironmentIds}
       showComputer={severalComputers}
       busyActionId={state.busyActionId}
       actionNotice={state.actionNotice}
