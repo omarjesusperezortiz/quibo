@@ -5991,7 +5991,8 @@
         "readingLines": "Reading the lines…",
         "linesOf": "What changed in {{path}}",
         "onGitHub": "See it on GitHub",
-        "worthCount": "Worth reading: {{lines}} of them."
+        "worthCount": "Worth reading: {{lines}} of them.",
+        "pullRequest": "Pull request"
       },
       "tabOverview": "Overview",
       "waitsHere": "Something waits for you here",

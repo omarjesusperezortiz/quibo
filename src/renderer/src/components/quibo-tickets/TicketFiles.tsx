@@ -13,14 +13,12 @@ import {
 } from '../../../../shared/quibo/ticket-file-kinds'
 import { DiffLineCounts } from '../right-sidebar/source-control/listing/diff-line-counts'
 import { TicketFileLines, TicketFileRow, type TicketFileReader } from './TicketFileRow'
+import { useReadingMarks } from './ticket-reading-marks'
 
 /** Fewer files than this are listed as they are. */
 const MIN_GROUPED_FILES = 9
 
 type Place = NonNullable<QuiboTicketDiagrams['places']>[number]
-
-/** What a person already read, until the app closes. */
-const seenPlaces = new Set<string>()
 
 function kindLabel(kind: TicketFileKind, t: Translate): string {
   switch (kind) {
@@ -110,17 +108,15 @@ function WorthReading({
 }): React.JSX.Element {
   const t = useTranslate()
   const [open, setOpen] = useState<string | null>(null)
-  const [, redraw] = useState(0)
+  const { marks, mark } = useReadingMarks()
   const keyOf = (path: string): string => `${scope} ${path}`
-  const seen = (path: string): boolean => seenPlaces.has(keyOf(path))
-  const mark = (path: string): void => {
-    if (seen(path)) {
-      seenPlaces.delete(keyOf(path))
-    } else {
-      seenPlaces.add(keyOf(path))
-      setOpen(places.find((place) => !seen(place.path))?.path ?? null)
+  const seen = (path: string): boolean => marks.has(keyOf(path))
+  const toggle = (path: string): void => {
+    const nowSeen = !seen(path)
+    mark(keyOf(path), nowSeen)
+    if (nowSeen) {
+      setOpen(places.find((place) => place.path !== path && !seen(place.path))?.path ?? null)
     }
-    redraw((count) => count + 1)
   }
   return (
     <section className="flex flex-col gap-2">
@@ -176,7 +172,7 @@ function WorthReading({
                     variant={seen(path) ? 'outline' : 'default'}
                     size="xs"
                     className="self-end"
-                    onClick={() => mark(path)}
+                    onClick={() => toggle(path)}
                   >
                     {seen(path)
                       ? t('quibo.ticket.changes.notSeen', 'Not seen yet')

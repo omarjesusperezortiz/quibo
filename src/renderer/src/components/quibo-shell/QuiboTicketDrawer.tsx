@@ -251,7 +251,7 @@ function OpenTicket({
           {
             id: 'changes' as const,
             label: t('quibo.ticket.tabChanges', 'Changes'),
-            content: <QuiboTicketChanges question={question} onOpenUrl={openExternal} />
+            content: <QuiboTicketChanges question={question} row={row} onOpenUrl={openExternal} />
           }
         ]
       : []),
