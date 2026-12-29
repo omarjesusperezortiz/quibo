@@ -362,6 +362,7 @@ export function QuiboShell({
               onSelectSession={handleSelectSession}
               onNewSession={handleNewSession}
               onNavigate={goToSection}
+              drawer={drawer}
               visible={agentsVisible}
               sessionOpen={sessionOpen}
               onShowSession={showSession}

@@ -1268,6 +1268,7 @@
     "quibo.deleteSecret",
     "quibo.editTicket",
     "quibo.getAgentSecretSwitch",
+    "quibo.getAgentSessions",
     "quibo.getAutoStart",
     "quibo.getCloudRun",
     "quibo.getCloudStatusSetup",

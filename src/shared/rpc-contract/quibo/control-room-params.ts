@@ -148,6 +148,11 @@ export const QuiboGetTicketCommentsParams = lazyZodSchema(() =>
   z.object({ orgName: z.string().min(1), ticketId: z.string().min(1) })
 )
 
+/** Without a ticket, the whole organisation's. */
+export const QuiboGetAgentSessionsParams = lazyZodSchema(() =>
+  z.object({ orgName: z.string().min(1), ticketId: z.string().min(1).optional() })
+)
+
 export const QuiboGetAgentSecretSwitchParams = lazyZodSchema(() =>
   z.object({ orgName: z.string().min(1) })
 )
@@ -220,6 +225,7 @@ export type QuiboLaunchTicketArgs = z.infer<typeof QuiboLaunchTicketParams>
 export type QuiboStartEvaluationArgs = z.infer<typeof QuiboStartEvaluationParams>
 export type QuiboGetTicketStepsArgs = z.infer<typeof QuiboGetTicketStepsParams>
 export type QuiboGetTicketCommentsArgs = z.infer<typeof QuiboGetTicketCommentsParams>
+export type QuiboGetAgentSessionsArgs = z.infer<typeof QuiboGetAgentSessionsParams>
 export type QuiboGetUsageArgs = z.infer<typeof QuiboGetUsageParams>
 
 export const MAX_PREVIEW_PULL_REQUESTS = 40

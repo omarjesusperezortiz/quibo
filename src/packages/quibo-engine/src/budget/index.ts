@@ -12,6 +12,7 @@ import {
 } from '../contracts'
 import { forbid, requireRead } from '../tickets/access'
 import { addSessionUsage, runUsageSchema } from './session-usage'
+import { recordedSessions } from './recorded-sessions'
 import { usageTotals } from './usage-totals'
 
 const amount = z.number().nonnegative().max(1e12)
@@ -45,6 +46,11 @@ const usageQuerySchema = z.object({
   ticketId: id.optional(),
   from: z.iso.datetime().optional(),
   to: z.iso.datetime().optional()
+})
+
+const sessionsQuerySchema = z.object({
+  ticketId: id.optional(),
+  limit: z.number().int().min(1).max(500).optional()
 })
 
 function parse<T>(schema: z.ZodType<T>, value: unknown): T {
@@ -249,6 +255,17 @@ export function createBudgetService(context: EngineContext): BudgetService {
       }
       const totals = await usageTotals(context.db, { by, ticketId, from, to })
       return { currency: 'USD', by, totals }
+    },
+
+    async sessions(actor, query = {}) {
+      const { ticketId, limit = 200 } = parse(sessionsQuerySchema, query)
+      if (actor.role === 'cloud-runner') {
+        if (!ticketId) {
+          forbid('A cloud runner only sees its own tickets')
+        }
+        await requireRead(context.db, actor, ticketId, context.clock.now())
+      }
+      return recordedSessions(context.db, { ticketId, limit })
     },
 
     async mayClaim(actor, ticketId, machineId) {

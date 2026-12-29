@@ -120,6 +120,19 @@ describe.skipIf(!process.env[TEST_DSN_ENV])('session usage', () => {
     ])
   })
 
+  it('lists each finished session once, newest first', async () => {
+    await record('t', session('2026-01-04T10:00:00Z', known('b', 1, 0.1), known('a', 1, 0.1)))
+    await record('u', session('2026-01-05T10:00:00Z', lost))
+
+    const sessions = await budget.sessions(viewer)
+    expect(sessions).toMatchObject([
+      { ticketId: 'u', models: [], endedAt: '2026-01-05T10:00:00.000Z' },
+      { ticketId: 't', ticketTitle: 'T', machineName: 'Box', step: 'run', models: ['a', 'b'] }
+    ])
+    expect(await budget.sessions(viewer, { ticketId: 't' })).toHaveLength(1)
+    await expect(budget.sessions(cloud)).rejects.toMatchObject({ code: 'forbidden' })
+  })
+
   it('shows a cloud runner only the ticket it holds', async () => {
     await record('t', session(null, known('a', 1, 0.25)))
     await record('u', session(null, known('a', 1, 9)))

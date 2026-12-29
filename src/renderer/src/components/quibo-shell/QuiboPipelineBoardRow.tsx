@@ -37,7 +37,9 @@ function priorityLabel(priority: number | null, t: Translate): string | null {
   if (priority === 2) {
     return t('quibo.shell.pipeline.priorityHigh', 'High')
   }
-  return priority === 3 ? t('quibo.shell.pipeline.priorityUrgent', 'Urgent') : null
+  return priority !== null && priority >= 3
+    ? t('quibo.shell.pipeline.priorityUrgent', 'Urgent')
+    : null
 }
 
 /** What the ticket waits for, or who works on it and what they do now. */

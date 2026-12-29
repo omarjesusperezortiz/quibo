@@ -296,6 +296,7 @@ function view(
           onSelectSession={none}
           onNewSession={none}
           onNavigate={none}
+          drawer={{ openIn: none }}
           terminalSlot={<div className="p-3 font-mono text-xs text-muted-foreground">$ claude</div>}
           {...overrides}
         />

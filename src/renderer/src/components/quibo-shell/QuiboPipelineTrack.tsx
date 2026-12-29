@@ -4,6 +4,7 @@ import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { QuiboPipelineRow } from './quibo-pipeline-rows'
 import { pipelineTrack, type PipelineTrackStep } from './quibo-pipeline-track'
+import { stepName } from './quibo-step-name'
 import { pipelineRowTone, STATE_TEXT, type QuiboStateTone } from './quibo-state-tone'
 import { pipelinePhaseLabel } from './QuiboPipelineRow'
 import { NotKnown } from './QuiboUsageTable'
@@ -11,13 +12,11 @@ import { NotKnown } from './QuiboUsageTable'
 /** More finished steps than this become one tick with their number. */
 const MAX_TICKS = 5
 
-/** Workflows name steps like `approve-spec`; a name someone wrote out stays as it is. */
 function stepLabel({ kind, name }: PipelineTrackStep, t: Translate): string {
   if (kind === 'phase') {
     return pipelinePhaseLabel(name, t)
   }
-  const words = /^[a-z0-9-]+$/.test(name) ? name.replaceAll('-', ' ') : name
-  return words.charAt(0).toUpperCase() + words.slice(1)
+  return stepName(name)
 }
 
 export function pipelineTrackTone(row: QuiboPipelineRow): QuiboStateTone {

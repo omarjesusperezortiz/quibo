@@ -16,7 +16,7 @@ import { QuiboTicketActions, QuiboTicketApproval } from './QuiboTicketActions'
 import { QuiboTicketMenu } from './QuiboTicketMenu'
 import { QuiboTicketChanges } from './QuiboTicketChanges'
 import { drawerWidthStyle, QuiboTicketDrawerResizeHandle } from './QuiboTicketDrawerResizeHandle'
-import { QuiboTicketAgents, type QuiboStandingAgents } from './QuiboTicketAgents'
+import type { QuiboStandingAgents } from './QuiboTicketAgents'
 import { QuiboTicketDrawerHeader, QuiboTicketExpandHint } from './QuiboTicketDrawerHeader'
 import { QuiboTicketSpec, QuiboTicketSpecCard } from './QuiboTicketSpec'
 import { QuiboAnswerAgent } from './QuiboAnswerAgent'
@@ -35,6 +35,7 @@ import { useQuiboTicketComments, useQuiboTicketSteps } from './use-quibo-ticket-
 import type { QuiboPipelineData } from './use-quibo-pipeline-rows'
 import type { QuiboShellState } from './use-quibo-shell-state'
 import type { QuiboTicketDrawerState, QuiboTicketTab } from './use-quibo-ticket-drawer'
+import { useQuiboTicketConversations } from './use-quibo-ticket-conversations'
 import { useQuiboSpecChoice } from './use-quibo-spec-choice'
 import { useTicketChangesQuestion } from './use-ticket-changes-question'
 
@@ -94,6 +95,11 @@ function OpenTicket({
   const { expanded, full } = opened
   const question = useTicketChangesQuestion(ticket, row?.prUrl ?? null)
   const spec = useQuiboSpecChoice(question, detail, state.computers)
+  const talks = useQuiboTicketConversations(detail, messages, {
+    onOpenSession: data.onOpenWorkspace,
+    onOpenCloudSession: data.onOpenCloudSession,
+    onTeleport: data.onTeleport
+  })
 
   useEffect(() => {
     panelRef.current?.focus({ preventScroll: true })
@@ -180,13 +186,6 @@ function OpenTicket({
       ) : null}
     </>
   )
-  const conversations = (
-    <>
-      <QuiboTicketAgents detail={detail} agents={agents} {...actions} />
-      {cloudSessionsSection}
-      <QuiboTicketMessages messages={messages} all />
-    </>
-  )
   const { tab: wanted } = opened
   const selectTab = (tab: QuiboTicketTab): void => drawer.change({ tab })
   const pending = detail.approvals[0]
@@ -261,10 +260,8 @@ function OpenTicket({
           {
             id: 'conversations' as const,
             label: t('quibo.ticket.tabConversations', 'Conversations'),
-            count:
-              (row?.cloudSessions.length ?? 0) +
-              (messages?.status === 'ready' ? messages.comments.length : 0),
-            content: conversations
+            count: talks.count,
+            content: talks.content
           }
         ]
       : [])
