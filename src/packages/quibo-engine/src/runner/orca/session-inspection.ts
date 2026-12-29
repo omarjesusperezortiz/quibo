@@ -28,9 +28,13 @@ export async function probeTerminal(
   return stateOf(terminal)
 }
 
+/** When this engine first saw each open terminal without a sign of life, by session. */
+export type SilentSince = Map<string, number>
+
 async function progressOf(
-  cli: ReturnType<typeof createOrcaCli>,
-  record: SessionRecord
+  cli: Pick<ReturnType<typeof createOrcaCli>, 'terminals' | 'agents'>,
+  record: SessionRecord,
+  silentSince: SilentSince
 ): Promise<string | null> {
   // A finished run has nothing left to progress.
   if (record.result || record.closed) {
@@ -46,16 +50,24 @@ async function progressOf(
   const seen = [terminal?.lastOutputAt, agent?.updatedAt].filter(
     (value): value is number => typeof value === 'number' && value > 0
   )
-  return seen.length > 0 ? new Date(Math.max(...seen)).toISOString() : null
+  if (seen.length > 0 || !terminal) {
+    silentSince.delete(record.id)
+    return seen.length > 0 ? new Date(Math.max(...seen)).toISOString() : null
+  }
+  // An app restart forgets both times, so an agent that died before it would never count as stuck.
+  const since = silentSince.get(record.id) ?? Date.now()
+  silentSince.set(record.id, since)
+  return new Date(since).toISOString()
 }
 
 export async function inspect(
-  cli: ReturnType<typeof createOrcaCli>,
-  record: SessionRecord
+  cli: Pick<ReturnType<typeof createOrcaCli>, 'terminals' | 'agents'>,
+  record: SessionRecord,
+  silentSince: SilentSince
 ): Promise<SessionInspection> {
   return {
     workspace: await workspaceOf(record.workspacePath),
-    lastProgressAt: await progressOf(cli, record)
+    lastProgressAt: await progressOf(cli, record, silentSince)
   }
 }
 
