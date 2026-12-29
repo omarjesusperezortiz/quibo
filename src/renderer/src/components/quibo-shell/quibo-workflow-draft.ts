@@ -1,4 +1,5 @@
 import { createNonSecureContextUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
+import type { QuiboProposedStep } from '../../../../shared/quibo/workflow-request'
 import type { QuiboWorkflowStep } from './quibo-workflow-graph'
 import { runsInCloud } from './quibo-workflow-run'
 
@@ -27,6 +28,16 @@ export const plainSteps = (list: readonly QuiboDraftStep[]): QuiboWorkflowStep[]
     }
     return plain
   })
+
+/** A proposal as a draft: a step that was there keeps its id, so it stays selected. */
+export const proposedSteps = (
+  list: readonly QuiboDraftStep[],
+  proposed: readonly QuiboProposedStep[]
+): QuiboDraftStep[] =>
+  proposed.map(({ from, step }) => ({
+    id: (from === null ? undefined : list[from]?.id) ?? createNonSecureContextUuid(),
+    step
+  }))
 
 export function insertStep(
   list: readonly QuiboDraftStep[],
