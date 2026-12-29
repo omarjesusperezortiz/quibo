@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { z } from 'zod'
 import { githubSlug } from '../../reconciler/github'
 import type { RunOutcome, WorkflowStep } from '../../contracts'
+import { withoutVerdictLine } from '../../dispatcher/verdict'
 import type { Exec } from './orca-cli'
 import { headCommit, pushBranch } from './git-workspace'
 
@@ -173,7 +174,7 @@ async function openPullRequest(
 }
 
 function bodyOf(summary: string, notes: string[]): string {
-  const text = summary.trim() || 'The engine run finished without a summary.'
+  const text = withoutVerdictLine(summary).trim() || 'The engine run finished without a summary.'
   const body = notes.length ? `${text}\n\n${notes.map((note) => `- ${note}`).join('\n')}` : text
   return body.slice(0, MAX_BODY)
 }

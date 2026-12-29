@@ -53,8 +53,12 @@ export function QuiboConversationState({
 
 type Line = { text: string; code?: boolean; muted?: boolean } | null
 
-// One line shows no Markdown, so its marks would only be noise.
-const plain = (text: string): string => text.replace(/[*`#]+/g, '').trim()
+// One line shows no Markdown, so its marks would only be noise, like the line a check ends with.
+const plain = (text: string): string =>
+  text
+    .replace(/^\s*VERDICT [0-9a-f]{12}: (?:PASS|FAIL)\s*$/gm, '')
+    .replace(/[*`#]+/g, '')
+    .trim()
 
 function useLastLine(conversation: QuiboConversation): Line {
   const t = useTranslate()
@@ -83,8 +87,10 @@ function useLastLine(conversation: QuiboConversation): Line {
     if (entry.state === 'working' && doing) {
       return { text: doing, code: true }
     }
-    if (entry.state === 'blocked' && entry.toolInput) {
-      return asks(entry.toolInput)
+    if ((entry.state === 'blocked' || entry.state === 'waiting') && entry.toolInput) {
+      return entry.toolName === 'AskUserQuestion'
+        ? { text: entry.toolInput }
+        : asks(entry.toolInput)
     }
     const said = entry.lastAssistantMessageIsToolOutput ? null : entry.lastAssistantMessage
     if (said) {

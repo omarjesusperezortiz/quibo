@@ -2,6 +2,7 @@ import type { Actor, EngineContext, RunOutcome, RunSession } from '../contracts'
 import { stripControls } from '../tickets/access'
 import { outputOf, stopReport } from './stop-report'
 import { usageLimitPause } from './usage-limit'
+import { withoutVerdictLine } from './verdict'
 
 export type RunResult = {
   /** Null when the agent finished. */
@@ -21,7 +22,7 @@ export async function resultOf(
   budgetStop: string | null
 ): Promise<RunResult> {
   if (outcome.kind === 'done') {
-    return { failed: null, notes: stripControls(outcome.summary) }
+    return { failed: null, notes: withoutVerdictLine(stripControls(outcome.summary)) }
   }
   const readable = !stoppedByUs && outcome.kind !== 'usage-limit'
   const report = stopReport(outcome, readable ? await outputOf(context.runner, session) : null)

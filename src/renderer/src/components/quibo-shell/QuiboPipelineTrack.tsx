@@ -21,7 +21,8 @@ function stepLabel({ kind, name }: PipelineTrackStep, t: Translate): string {
 
 export function pipelineTrackTone(row: QuiboPipelineRow): QuiboStateTone {
   if (row.section === 'needs-you') {
-    return row.group === 'stuck' ? 'problem' : 'waiting'
+    // A question keeps its run; only one that ended is a problem.
+    return row.group === 'stuck' && !row.waiting ? 'problem' : 'waiting'
   }
   const inCloud = row.places.length === 1 && row.places[0] === 'cloud'
   const tone = pipelineRowTone(row)

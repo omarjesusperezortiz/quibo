@@ -90,6 +90,8 @@ export const isAsking = (outcome: RunOutcome): boolean =>
 export type AnswerState = 'waiting' | 'moved-on' | 'gone'
 
 export type RunnerHost = {
+  /** False only while the app that starts agents here is surely closed. Never throws. */
+  canStart?: () => Promise<boolean>
   start: (request: RunRequest) => Promise<RunSession>
   /** Takes back the agent an earlier engine run started for this request, or null. */
   adopt?: (request: RunRequest) => Promise<RunSession | null>

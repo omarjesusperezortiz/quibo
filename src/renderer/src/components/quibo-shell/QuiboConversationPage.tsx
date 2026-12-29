@@ -13,7 +13,7 @@ import type { QuiboConversation } from './quibo-conversations'
 import { STATE_TEXT } from './quibo-state-tone'
 import { bringLabel } from './QuiboCloudSessionActions'
 import { QuiboConversationMessages } from './QuiboConversationMessages'
-import { QuiboConversationState } from './QuiboConversationParts'
+import { QuiboConversationLastLine, QuiboConversationState } from './QuiboConversationParts'
 import { QuiboConversationReply } from './QuiboConversationReply'
 import { TimeAgo } from './QuiboHealthTables'
 import type { QuiboSessionActions } from './QuiboSessions'
@@ -72,11 +72,8 @@ function CloudBody({
   )
 }
 
-function TranscriptBody({
-  conversation: { agent, record, workspaceId, environmentId, computerName, waiting }
-}: {
-  conversation: QuiboConversation
-}): React.JSX.Element {
+function TranscriptBody({ conversation }: { conversation: QuiboConversation }): React.JSX.Element {
+  const { agent, record, workspaceId, environmentId, computerName, waiting } = conversation
   const t = useTranslate()
   const live = useQuiboWorkspaceAgent(workspaceId)
   const session = live?.entry.providerSession
@@ -134,6 +131,9 @@ function TranscriptBody({
           <span aria-hidden className="size-1.5 rounded-full bg-[#34d399]" />
           {t('quibo.shell.sessions.isWorking', '{{agent}} is working…', { agent })}
         </p>
+      ) : null}
+      {waiting && live && live.entry.state !== 'done' ? (
+        <QuiboConversationLastLine conversation={conversation} />
       ) : null}
       {pane && workspaceId && !live.entry.structuredHostOwned ? (
         <QuiboConversationReply

@@ -8,7 +8,7 @@ import type {
   QuiboRepeatedFailure
 } from '../../../../shared/quibo/control-room-types'
 import { claimWaits } from '../../../../shared/quibo/waiting-agents'
-import { waitsForLaunch } from './quibo-held-ticket'
+import { readableReason, waitsForLaunch } from './quibo-held-ticket'
 import { pipelineComputers, type QuiboPipelineComputer } from './quibo-pipeline-computers'
 import type { QuiboComputerOption, QuiboMachineOverview } from './quibo-shell-types'
 
@@ -165,7 +165,7 @@ export function agentSlots(rows: readonly HealthRow[]): { used: number; total: n
 // The engine writes these reasons; one this list misses is still shown in its own words.
 const BUDGET_REASON = /budget is used up/
 const COMPUTER_REASON =
-  /is blocked: |stopped claiming: | is offline$|^Run agents is off|has no machine to run agents/
+  /is blocked: |stopped claiming: | is offline$|^Run agents is off|^Waits until Quibo is open|has no machine to run agents/
 
 const QUEUED = new Set(['open', 'waiting', 'needs-approval'])
 
@@ -197,7 +197,10 @@ export function waitingTickets<T extends QuiboEngineTicket>(
   return tickets
     .filter((ticket) => QUEUED.has(ticket.status) && !ticket.heldBy && !waitsForLaunch(ticket))
     .sort((a, b) => a.number - b.number)
-    .map((ticket) => ({ ticket, cause: causeOf(ticket) }))
+    .map((ticket) => ({
+      ticket: { ...ticket, reason: ticket.reason && readableReason(ticket.reason) },
+      cause: causeOf(ticket)
+    }))
 }
 
 /** Computers that share a database report the same tickets. */

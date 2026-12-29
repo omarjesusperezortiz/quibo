@@ -58,11 +58,15 @@ export function pipelineSection({
   run,
   prState,
   place,
-  cloudSession
+  cloudSession,
+  ranBefore
 }: Pick<
   QuiboPipelineRow,
   'kind' | 'external' | 'card' | 'held' | 'phase' | 'run' | 'prState' | 'place' | 'cloudSession'
->): PipelineSection {
+> & {
+  /** An agent already worked on it, so a pause does not make it new again. */
+  ranBefore: boolean
+}): PipelineSection {
   if (kind.state === 'finished') {
     return 'finished'
   }
@@ -80,5 +84,5 @@ export function pipelineSection({
   }
   // The engine also calls a ticket queued while it waits for GitHub halfway its workflow.
   const queued = COLUMNS[phase].id === 'queued' && !run && prState === null && !place?.index
-  return queued ? 'not-started' : 'working'
+  return queued && !ranBefore ? 'not-started' : 'working'
 }

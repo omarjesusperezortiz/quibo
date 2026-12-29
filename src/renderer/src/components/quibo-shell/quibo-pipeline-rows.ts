@@ -273,7 +273,8 @@ function buildRow(
       run,
       prState,
       place,
-      cloudSession
+      cloudSession,
+      ranBefore: lastRun !== null
     }),
     place,
     priority: ticket.priority ?? null,

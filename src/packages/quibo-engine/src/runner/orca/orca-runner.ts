@@ -5,6 +5,7 @@ import { keepResult } from '../session-usage'
 import { askOwner, endWaits, recordCalls } from '../waiting-agent'
 import { answerOf } from './agent-answer'
 import { cleanupSession } from './cleanup-session'
+import { createAppCheck } from './app-open'
 import type { Exec } from './orca-cli'
 import { rememberPaneSession, type FindPaneSession } from './pane-session'
 import { launchTicket } from './launch-ticket'
@@ -83,6 +84,8 @@ export function createOrcaRunnerWith(
   }
 
   return {
+    canStart: createAppCheck(() => setup().cli),
+
     async start(request) {
       const { records } = setup()
       if (!(await request.holdsClaim())) {

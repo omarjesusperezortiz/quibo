@@ -162,6 +162,12 @@ export function createDispatcher(
       }
       steps = (await context.workflows.get(actor, picked.workflowName)).steps
     }
+    // Claimed now, its launch would fail and ask a person about an app that only restarts.
+    const local = steps.every(({ runsOn }) => !runsOn)
+    if (local && (await context.runner.canStart?.()) === false) {
+      await hold('waiting', `Waits until Quibo is open on ${host.name}`)
+      return
+    }
     const claim = await context.claims.claim(actor, ticket.id, host.id)
     if (!claim) {
       return 'held'
