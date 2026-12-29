@@ -5,10 +5,11 @@ import { z } from 'zod'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import type { QuiboBotOrganisations } from '../../shared/quibo/bot-organisations'
 import type { QuiboSetBotOrganisationsArgs } from '../../shared/rpc-contract/quibo/bot-organisation-params'
+import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 
 const defaultFile = (): string =>
   join(getAppEnvironment().getPath('userData'), 'quibo-bot-organisations.json')
-const stored = z.record(z.string(), z.string())
+const stored = lazyZodSchema(() => z.record(z.string(), z.string()))
 
 const unavailable = (error: unknown): QuiboBotOrganisations => ({
   status: 'unavailable',
