@@ -144,9 +144,10 @@ export function QuiboNewOrganisationDialog({
   const [failure, setFailure] = useState<Failure | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
   const field = useFieldError(nameProblem(failure, t))
-  const hosts = computers.filter(({ isAllMachines }) => !isAllMachines)
+  // This one and those paired by hand: never the SSH hosts, so the list stays short.
+  const physicalComputers = computers.filter(({ isAllMachines }) => !isAllMachines)
   const [pickedId, setPickedId] = useState<string | null>(null)
-  const host = hosts.find(({ id }) => id === pickedId) ?? hosts[0]
+  const host = physicalComputers.find(({ id }) => id === pickedId) ?? physicalComputers[0]
   const where = host.isLocal ? null : host.label
   const problem = describeFailure(failure, where, t)
   const online = orgs.some((org) => org.name === saved && org.online)
@@ -251,7 +252,7 @@ export function QuiboNewOrganisationDialog({
               </Label>
               <Select
                 value={host.id}
-                disabled={creating || hosts.length === 1}
+                disabled={creating || physicalComputers.length === 1}
                 onValueChange={(id) => {
                   setFailure(null)
                   setPickedId(id)
@@ -261,7 +262,7 @@ export function QuiboNewOrganisationDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="dark" style={{ ...QUIBO_SHELL_THEME_VARS }}>
-                  {hosts.map(({ id, label, online: on }) => (
+                  {physicalComputers.map(({ id, label, online: on }) => (
                     <SelectItem key={id} value={id} disabled={!on}>
                       {on
                         ? label
