@@ -45,7 +45,7 @@ function stepNotes(step: QuiboWorkflowStep, next: string, t: Translate): string[
   const passes =
     step.passesOn === 'merge'
       ? t('quibo.shell.workflows.passesOnMerge', 'Passes when merged')
-      : step.verdict && !waitsForApproval(step)
+      : step.verdict && !waitsForApproval(step) && !(step.team && step.returnsTo)
         ? t('quibo.shell.workflows.verdict', 'Ends with pass or fail')
         : null
   const back = !step.returnsTo
