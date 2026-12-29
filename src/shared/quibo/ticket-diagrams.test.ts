@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { parseQuiboPullRequestUrl } from './ticket-changes'
-import { changeDiagramsComment, filesByAreaDiagram } from './ticket-diagrams'
+import { changeDiagramsComment, filesByAreaDiagram, parseChangeDiagrams } from './ticket-diagrams'
 
 it('keeps a file name from ending its label or adding Mermaid syntax', () => {
   const path = 'src/a"]\n  click f0 "javascript:x" <b>;%%.ts'
@@ -42,4 +42,26 @@ it('accepts only github.com pull requests', () => {
   ]) {
     expect(parseQuiboPullRequestUrl(url)).toBeNull()
   }
+})
+
+it('reads the reading list, and only files of the change', () => {
+  const files = [{ path: 'src/access.ts', added: 1, removed: 0 }]
+  const drawn = '=== SEQUENCE ===\nsequenceDiagram\n=== BEFORE AFTER ===\nflowchart LR'
+  expect(parseChangeDiagrams(drawn, files)).toEqual({
+    sequence: 'sequenceDiagram',
+    beforeAfter: 'flowchart LR'
+  })
+  const listed = `${drawn}
+=== IN SHORT ===
+Only the owner can edit.
+=== WORTH READING ===
+/etc/passwd | Not in the change | No.
+- \`src/access.ts\` | Who may edit | Others get an error.
+src/access.ts | Twice | No.`
+  expect(parseChangeDiagrams(listed, files)).toEqual({
+    sequence: 'sequenceDiagram',
+    beforeAfter: 'flowchart LR',
+    summary: 'Only the owner can edit.',
+    places: [{ path: 'src/access.ts', title: 'Who may edit', detail: 'Others get an error.' }]
+  })
 })

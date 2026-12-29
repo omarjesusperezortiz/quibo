@@ -40,8 +40,23 @@ export const QuiboTicketDiagramsSchema = lazyZodSchema(() =>
     /** Kept so a posted comment describes one commit throughout. */
     files: z.array(QuiboChangedFileSchema),
     sequence: z.string(),
-    beforeAfter: z.string()
+    beforeAfter: z.string(),
+    /** What the change does, in one sentence. Diagrams made before this lack these two. */
+    summary: z.string().optional(),
+    /** The files that decide something, in the order to read them. */
+    places: z
+      .array(z.object({ path: z.string(), title: z.string(), detail: z.string() }))
+      .optional()
   })
+)
+
+export const QuiboTicketFilePatchSchema = lazyZodSchema(() =>
+  z.discriminatedUnion('status', [
+    /** Null for a binary file, or one too large to show. */
+    z.object({ status: z.literal('ready'), patch: z.string().nullable() }),
+    z.object({ status: z.literal('needs-update') }),
+    z.object({ status: z.literal('unavailable'), error: z.string() })
+  ])
 )
 
 export const QuiboTicketDiagramsStateSchema = lazyZodSchema(() =>
@@ -65,6 +80,7 @@ export const QuiboPostDiagramsResultSchema = lazyZodSchema(() =>
 export type QuiboChangedFile = z.infer<typeof QuiboChangedFileSchema>
 export type QuiboTicketChanges = z.infer<typeof QuiboTicketChangesSchema>
 export type QuiboTicketDiagrams = z.infer<typeof QuiboTicketDiagramsSchema>
+export type QuiboTicketFilePatch = z.infer<typeof QuiboTicketFilePatchSchema>
 export type QuiboTicketDiagramsState = z.infer<typeof QuiboTicketDiagramsStateSchema>
 export type QuiboPostDiagramsResult = z.infer<typeof QuiboPostDiagramsResultSchema>
 

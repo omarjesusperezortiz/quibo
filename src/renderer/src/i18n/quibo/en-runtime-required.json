@@ -519,6 +519,16 @@
         "agents_one": "{{count}} agent",
         "agents_other": "{{count}} agents"
       }
+    },
+    "ticket": {
+      "changes": {
+        "fileCount_one": "{{count}} file",
+        "fileCount_other": "{{count}} files",
+        "inFiles_one": "in {{count}} file",
+        "inFiles_other": "in {{count}} files",
+        "lines_one": "{{count}} line",
+        "lines_other": "{{count}} lines"
+      }
     }
   },
   "runtime": {

@@ -232,6 +232,12 @@ const changeSource = () => ({
 })
 
 export const QuiboGetTicketChangesParams = lazyZodSchema(() => z.object(changeSource()))
+export const QuiboGetTicketFilePatchParams = lazyZodSchema(() =>
+  z.object({
+    ...changeSource(),
+    path: z.string().max(4000).refine(isRepositoryPath, 'Invalid path')
+  })
+)
 export const QuiboGetTicketSpecParams = lazyZodSchema(() =>
   z.object({
     ...changeSource(),
@@ -255,6 +261,7 @@ export const QuiboPostTicketDiagramsParams = lazyZodSchema(() =>
 )
 
 export type QuiboGetTicketChangesArgs = z.infer<typeof QuiboGetTicketChangesParams>
+export type QuiboGetTicketFilePatchArgs = z.infer<typeof QuiboGetTicketFilePatchParams>
 export type QuiboGetTicketSpecArgs = z.infer<typeof QuiboGetTicketSpecParams>
 export type QuiboGetTicketDiagramsArgs = z.infer<typeof QuiboGetTicketDiagramsParams>
 export type QuiboMakeTicketDiagramsArgs = z.infer<typeof QuiboMakeTicketDiagramsParams>
