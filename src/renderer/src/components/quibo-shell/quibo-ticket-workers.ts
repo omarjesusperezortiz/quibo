@@ -11,7 +11,7 @@ import type {
 import { claimWaits } from '../../../../shared/quibo/waiting-agents'
 import type { QuiboSessionTab } from './QuiboAgentsView'
 import { isEngineCardId, isFinishedCloudSession, type QuiboAgentOwner } from './quibo-agent-owner'
-import { sourceCardId } from './quibo-pipeline-rows'
+import { sourceCardId } from './quibo-ticket-card-id'
 import { ticketForSession } from './quibo-session-ticket'
 import type { QuiboComputerOption } from './quibo-shell-types'
 

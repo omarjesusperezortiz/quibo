@@ -222,6 +222,7 @@ export type QuiboGetTicketStepsArgs = z.infer<typeof QuiboGetTicketStepsParams>
 export type QuiboGetTicketCommentsArgs = z.infer<typeof QuiboGetTicketCommentsParams>
 export type QuiboGetUsageArgs = z.infer<typeof QuiboGetUsageParams>
 
+export const MAX_PREVIEW_PULL_REQUESTS = 40
 const ticketRef = () => ({ orgName: z.string().min(1), ticketId: z.string().min(1) })
 const changeSource = () => ({
   /** The ticket's open workspace on this computer. */
@@ -262,6 +263,9 @@ export const QuiboGetTicketDocumentsParams = lazyZodSchema(() =>
     name: z.string().max(500).refine(isRepositoryPath, 'Invalid name').nullable()
   })
 )
+export const QuiboGetPullRequestPreviewsParams = lazyZodSchema(() =>
+  z.object({ prUrls: z.array(z.string().max(500)).max(MAX_PREVIEW_PULL_REQUESTS) })
+)
 export const QuiboGetTicketDiagramsParams = lazyZodSchema(() => z.object(ticketRef()))
 export const QuiboMakeTicketDiagramsParams = lazyZodSchema(() =>
   z.object({ ...ticketRef(), ...changeSource(), title: z.string().max(1000) })
@@ -274,6 +278,7 @@ export type QuiboGetTicketChangesArgs = z.infer<typeof QuiboGetTicketChangesPara
 export type QuiboGetTicketFilePatchArgs = z.infer<typeof QuiboGetTicketFilePatchParams>
 export type QuiboGetTicketSpecArgs = z.infer<typeof QuiboGetTicketSpecParams>
 export type QuiboGetTicketDocumentsArgs = z.infer<typeof QuiboGetTicketDocumentsParams>
+export type QuiboGetPullRequestPreviewsArgs = z.infer<typeof QuiboGetPullRequestPreviewsParams>
 export type QuiboGetTicketDiagramsArgs = z.infer<typeof QuiboGetTicketDiagramsParams>
 export type QuiboMakeTicketDiagramsArgs = z.infer<typeof QuiboMakeTicketDiagramsParams>
 export type QuiboPostTicketDiagramsArgs = z.infer<typeof QuiboPostTicketDiagramsParams>

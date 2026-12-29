@@ -7,7 +7,7 @@ import {
 } from '../../../../packages/quibo/src/workers/worker-org'
 import type { QuiboCloudSessionStatus } from '../../../../shared/quibo/cloud-session'
 import type { QuiboOrgSnapshot } from '../../../../shared/quibo/control-room-types'
-import { sourceCardId } from './quibo-pipeline-rows'
+import { sourceCardId } from './quibo-ticket-card-id'
 
 /** `unknown` when nothing settles it: such an agent stays listed, but as nobody's. */
 export type QuiboAgentOwner = 'org' | 'other' | 'unknown'
