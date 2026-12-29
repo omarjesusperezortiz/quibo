@@ -54,21 +54,6 @@ export async function saveOrganisation(
   return 'problem' in next ? { ok: false, problem: next.problem } : writeOrganisations(next.value)
 }
 
-/** Whether a new organisation may have this name, asked before it is made. */
-export async function checkNewOrganisationName(
-  name: string
-): Promise<OrganisationDraftProblem | 'unavailable' | null> {
-  const values = await readFactorySettingValues()
-  if (!values) {
-    return 'unavailable'
-  }
-  const saved = { organisations: values.organisations, engineUrl: values.engineUrl }
-  // An address and a file that no organisation has, so that only the name can be the problem.
-  const draft = { name, engineUrl: 'http://new-organisation.invalid', engineTokenFile: '~/new' }
-  const next = saveOrganisationEntry(saved, draft)
-  return 'problem' in next ? next.problem : null
-}
-
 export async function removeOrganisation(name: string): Promise<SaveOrganisationResult> {
   const values = await readFactorySettingValues()
   const next = values && removeOrganisationEntry(values.organisations, name)

@@ -64,7 +64,7 @@ node src/packages/quibo-engine/dist/service/main.js uninstall
 
 #### Another organisation on the same computer
 
-Once the engine runs as a macOS service, choose **Create a new organisation…** under **+** in Quibo, or run:
+Once the engine runs as a macOS service, choose **Create a new organisation…** under **+** in Quibo. **Runs on** can also be another connected computer that has the engine as a service and an up-to-date Quibo; that computer keeps the organisation in its own list. Or run:
 
 ```sh
 node src/packages/quibo-engine/dist/service/main.js create-organisation --name "Olive Kitchen"

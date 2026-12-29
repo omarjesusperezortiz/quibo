@@ -14,12 +14,22 @@ import { useFieldError } from '@/components/ui/field-error'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
+import { orgIdFromName } from '../../../../shared/quibo/organisation-entries'
 import { createOrganisation, type NewOrganisationResult } from './quibo-create-organisation-client'
-import { QUIBO_SHELL_THEME_VARS } from './quibo-shell-types'
+import { ALL_MACHINES_ID, QUIBO_SHELL_THEME_VARS } from './quibo-shell-types'
 import type { QuiboShellState } from './use-quibo-shell-state'
 
 type Failure = Exclude<NewOrganisationResult, { status: 'saved' }>
+// Its label is the person's own name for the computer; null is the one in front of them.
+type Where = string | null
 
 function nameProblem(failure: Failure | null, t: Translate): string | null {
   if (failure?.status !== 'refused') {
@@ -30,10 +40,7 @@ function nameProblem(failure: Failure | null, t: Translate): string | null {
     return t('quibo.shell.onboarding.nameMissing', 'Enter the name of the organisation.')
   }
   if (problem === 'name-taken') {
-    return t(
-      'quibo.shell.onboarding.nameTaken',
-      'This computer already has an organisation with this name.'
-    )
+    return t('quibo.shell.newOrg.nameTaken', 'You already have an organisation with this name.')
   }
   return problem === 'list-unreadable'
     ? t(
@@ -46,35 +53,52 @@ function nameProblem(failure: Failure | null, t: Translate): string | null {
       )
 }
 
-function describeFailure(failure: Failure | null, t: Translate): string | null {
+function describeFailure(failure: Failure | null, where: Where, t: Translate): string | null {
   if (!failure || failure.status === 'refused') {
     return null
   }
+  const computer = where ?? t('quibo.shell.computers.thisComputer', 'This computer')
   switch (failure.status) {
+    case 'old-quibo':
+      return t(
+        'quibo.shell.newOrg.oldQuibo',
+        'Quibo on {{computer}} needs a newer version to create organisations.',
+        { computer }
+      )
     case 'no-engine':
       return t(
         'quibo.shell.newOrg.noEngine',
-        'This computer has no Quibo engine installed as a service, and the new organisation needs one. The guide “Set up the Quibo engine” (docs/quibo/ENGINE-SETUP.md) says how to install it.'
+        '{{computer}} has no Quibo engine installed as a service, and the new organisation needs one. The guide “Set up the Quibo engine” (docs/quibo/ENGINE-SETUP.md) says how to install it.',
+        { computer }
       )
     case 'needs-update':
       return t(
         'quibo.shell.newOrg.needsUpdate',
-        'The Quibo engine on this computer needs a newer version to create organisations.'
+        'The Quibo engine needs a newer version to create organisations. Computer: {{computer}}.',
+        { computer }
       )
     case 'failed':
       return t('quibo.shell.newOrg.failed', 'It was not created: {{reason}}', {
         reason: failure.error
       })
-    case 'not-saved':
+    case 'created':
       return t(
         'quibo.shell.newOrg.notSaved',
-        'It was created, but Quibo could not save it here. Add it with “Add an organisation…”: its address is {{address}} and its token file is {{file}}.',
-        { address: failure.engineUrl, file: failure.engineTokenFile }
+        'It was created, but not added to the list of organisations. Add it in Quibo on the computer it runs on ({{computer}}), with “Add an organisation…”: its address is {{address}} and its token file is {{file}}.',
+        { computer, address: failure.engineUrl, file: failure.engineTokenFile }
       )
   }
 }
 
-function ReadyRow({ name, online }: { name: string; online: boolean }): React.JSX.Element {
+function ReadyRow({
+  name,
+  where,
+  online
+}: {
+  name: string
+  where: Where
+  online: boolean
+}): React.JSX.Element {
   const t = useTranslate()
   return (
     <div className="flex items-center gap-3 rounded-lg border border-border px-3 py-2.5">
@@ -83,7 +107,11 @@ function ReadyRow({ name, online }: { name: string; online: boolean }): React.JS
         <span className="block truncate text-[13px] font-medium">{name}</span>
         <span className="block text-xs text-muted-foreground">
           {online
-            ? t('quibo.shell.newOrg.created', 'Created on this computer. You are its owner.')
+            ? where
+              ? t('quibo.shell.newOrg.createdOn', 'Created on {{computer}}. You are its owner.', {
+                  computer: where
+                })
+              : t('quibo.shell.newOrg.created', 'Created on this computer. You are its owner.')
             : t('quibo.shell.engine.checking', 'Checking…')}
         </span>
       </span>
@@ -91,13 +119,22 @@ function ReadyRow({ name, online }: { name: string; online: boolean }): React.JS
   )
 }
 
-/** Makes a new, empty organisation on this computer, with an engine and a database of its own. */
+/** Makes a new, empty organisation on one of the person's computers, with an engine and a database of its own. */
 export function QuiboNewOrganisationDialog({
-  state: { orgs, selectOrg },
+  state: { orgs, fleet, computers, activeComputer, selectComputer, selectOrg, refreshAll },
   onClose,
   onCloseAutoFocus
 }: {
-  state: Pick<QuiboShellState, 'orgs' | 'selectOrg'>
+  state: Pick<
+    QuiboShellState,
+    | 'orgs'
+    | 'fleet'
+    | 'computers'
+    | 'activeComputer'
+    | 'selectComputer'
+    | 'selectOrg'
+    | 'refreshAll'
+  >
   onClose: () => void
   onCloseAutoFocus: (event: Event) => void
 }): React.JSX.Element {
@@ -107,17 +144,35 @@ export function QuiboNewOrganisationDialog({
   const [failure, setFailure] = useState<Failure | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
   const field = useFieldError(nameProblem(failure, t))
-  const problem = describeFailure(failure, t)
+  const hosts = computers.filter(({ isAllMachines }) => !isAllMachines)
+  const [pickedId, setPickedId] = useState<string | null>(null)
+  const host = hosts.find(({ id }) => id === pickedId) ?? hosts[0]
+  const where = host.isLocal ? null : host.label
+  const problem = describeFailure(failure, where, t)
   const online = orgs.some((org) => org.name === saved && org.online)
 
   const submit = async (event: React.FormEvent): Promise<void> => {
     event.preventDefault()
-    setCreating(true)
     setFailure(null)
-    const result = await createOrganisation(name.trim())
+    // Two computers' organisations with one name would be shown as one.
+    const taken = [...orgs, ...fleet.flatMap((other) => other.orgs)].some(
+      (org) => orgIdFromName(org.name) === orgIdFromName(name)
+    )
+    if (taken && name.trim()) {
+      setFailure({ status: 'refused', problem: 'name-taken' })
+      return
+    }
+    setCreating(true)
+    const result = await createOrganisation(host.target, name.trim())
     setCreating(false)
     if (result.status === 'saved') {
       setSaved(name.trim())
+      if (!activeComputer.isAllMachines && activeComputer.id !== host.id) {
+        // The computer on screen does not have it.
+        selectComputer(ALL_MACHINES_ID)
+      } else {
+        void refreshAll()
+      }
     } else {
       setFailure(result)
     }
@@ -152,7 +207,7 @@ export function QuiboNewOrganisationDialog({
         </DialogHeader>
         {saved ? (
           <>
-            <ReadyRow name={saved} online={online} />
+            <ReadyRow name={saved} where={where} online={online} />
             <DialogFooter>
               <Button size="sm" variant="ghost" onClick={onClose}>
                 {t('quibo.shell.newOrg.close', 'Close')}
@@ -191,12 +246,38 @@ export function QuiboNewOrganisationDialog({
               {field.hint}
             </div>
             <div className="space-y-1.5">
-              <p className="text-sm leading-none font-medium">
+              <Label htmlFor="quibo-new-organisation-computer">
                 {t('quibo.shell.newOrg.runsOn', 'Runs on')}
-              </p>
-              <p className="text-sm">{t('quibo.shell.computers.thisComputer', 'This computer')}</p>
+              </Label>
+              <Select
+                value={host.id}
+                disabled={creating || hosts.length === 1}
+                onValueChange={(id) => {
+                  setFailure(null)
+                  setPickedId(id)
+                }}
+              >
+                <SelectTrigger id="quibo-new-organisation-computer" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="dark" style={{ ...QUIBO_SHELL_THEME_VARS }}>
+                  {hosts.map(({ id, label, online: on }) => (
+                    <SelectItem key={id} value={id} disabled={!on}>
+                      {on
+                        ? label
+                        : t('quibo.shell.newOrg.computerOff', '{{computer}} (off)', {
+                            computer: label
+                          })}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <p className="text-xs text-muted-foreground">
-                {t('quibo.shell.newOrg.runsOnHint', 'It works while this computer is on.')}
+                {where
+                  ? t('quibo.shell.newOrg.runsOnOther', 'It works while {{computer}} is on.', {
+                      computer: where
+                    })
+                  : t('quibo.shell.newOrg.runsOnHint', 'It works while this computer is on.')}
               </p>
             </div>
             {problem ? (
@@ -208,11 +289,7 @@ export function QuiboNewOrganisationDialog({
               <Button type="button" size="sm" variant="ghost" disabled={creating} onClick={onClose}>
                 {t('quibo.shell.onboarding.cancel', 'Cancel')}
               </Button>
-              <Button
-                type="submit"
-                size="sm"
-                disabled={creating || failure?.status === 'not-saved'}
-              >
+              <Button type="submit" size="sm" disabled={creating || failure?.status === 'created'}>
                 {creating ? <LoadingSpinner className="size-3.5" /> : null}
                 {t('quibo.shell.newOrg.create', 'Create organisation')}
               </Button>
