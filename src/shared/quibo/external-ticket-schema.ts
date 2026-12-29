@@ -14,6 +14,14 @@ export const EXTERNAL_PHASES = [
   'unknown'
 ] as const
 
+/** The same pull request can be listed twice, once with the repository's short name. */
+function withoutShortNames<T extends { repo: string; number: number }>(pulls: T[]): T[] {
+  return pulls.filter(
+    ({ repo, number }) =>
+      !pulls.some((other) => other.number === number && other.repo.endsWith(`-${repo}`))
+  )
+}
+
 /** What another tool says of a ticket it keeps too. A value a newer engine adds reads as unknown. */
 export const QuiboExternalTicketSchema = lazyZodSchema(() =>
   z.object({
@@ -33,6 +41,7 @@ export const QuiboExternalTicketSchema = lazyZodSchema(() =>
           review: known(z.enum(['approved', 'changes', 'pending', 'none']))
         })
       )
+      .transform(withoutShortNames)
       .catch([])
   })
 )

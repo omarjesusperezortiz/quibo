@@ -13,6 +13,7 @@ import { ghExecFileAsync } from '../git/command-runner/hosted-cli/gh-exec-file'
 const GH_TIMEOUT_MS = 20_000
 
 const FIELDS = `fragment preview on PullRequest {
+  state
   body
   commits(last: 1) { nodes { commit { deployments(last: 20) {
     nodes { environment latestStatus { state environmentUrl } }
@@ -21,6 +22,7 @@ const FIELDS = `fragment preview on PullRequest {
 
 const PullRequestSchema = lazyZodSchema(() =>
   z.object({
+    state: z.string(),
     body: z.string(),
     commits: z.object({
       nodes: z.array(
@@ -51,7 +53,11 @@ const ReplySchema = lazyZodSchema(() =>
   })
 )
 
-function previewsOf({ body, commits }: z.infer<typeof PullRequestSchema>): QuiboPreview[] {
+function previewsOf({ state, body, commits }: z.infer<typeof PullRequestSchema>): QuiboPreview[] {
+  // The ticket may still say open, and a preview goes away with its pull request.
+  if (state !== 'OPEN') {
+    return []
+  }
   const deployed = commits.nodes
     .flatMap(({ commit }) => commit.deployments.nodes)
     .filter(

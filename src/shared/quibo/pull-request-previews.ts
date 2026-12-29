@@ -17,7 +17,8 @@ export const QuiboPullRequestPreviewsSchema = lazyZodSchema(() =>
 export type QuiboPullRequestPreviews = z.infer<typeof QuiboPullRequestPreviewsSchema>
 export type QuiboPreview = QuiboPullRequestPreviews[string][number]
 
-const MAX_PREVIEWS = 12
+// A monorepo lists one per app.
+const MAX_PREVIEWS = 60
 const MARKED = /<!--\s*([\w-]*preview[\w-]*)\s*-->([\s\S]*?)<!--\s*\/\s*\1\s*-->/gi
 const HEADING = /^(#{1,6})\s+(.*)$/
 const LINK = /\[([^[\]]*)\]\((https:\/\/[^\s()]+)\)|(https:\/\/[^\s<>()[\]`"']+)/g
