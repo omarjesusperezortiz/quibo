@@ -105,6 +105,7 @@ export function decidesText(decides: string | undefined, t: Translate): string {
       return t('quibo.shell.workflows.decidesReview', 'The code review approved it')
     case 'size':
       return t('quibo.shell.workflows.decidesSize', 'Less than 100 lines changed')
+    case undefined:
     default:
       return t('quibo.shell.workflows.decidesAgent', 'An agent reads it and decides')
   }
