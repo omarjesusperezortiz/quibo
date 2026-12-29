@@ -4,6 +4,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import type { QuiboAnsweredApproval } from '../../../../shared/quibo/control-room-types'
 import type { QuiboTicketAnswer } from '../../../../shared/quibo/ticket-answers'
 import { relativeAge } from './quibo-relative-age'
+import { stepName } from './quibo-step-name'
 import { QuiboStatePill } from './QuiboStatePill'
 import { useQuiboTicketAnswers, type QuiboReadAnswers } from './use-quibo-ticket-answers'
 
@@ -143,7 +144,7 @@ export function QuiboAnsweredList({
                 cardId={item.approval.cardId}
                 title={item.approval.ticketTitle}
                 detail={[
-                  item.approval.step,
+                  stepName(item.approval.step),
                   item.at ? relativeAge(t, item.at) : null,
                   item.approval.note
                 ]}
