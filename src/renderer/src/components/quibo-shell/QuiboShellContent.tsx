@@ -16,6 +16,7 @@ type HomeProps = React.ComponentProps<typeof QuiboControlRoomHome>
 
 type QuiboShellContentProps = {
   state: QuiboShellState
+  onOpenInPipeline: React.ComponentProps<typeof QuiboTasks>['onOpenInPipeline']
   needsYouRequest: QuiboNeedsYouRequest | null
   addActions: QuiboAddActions
   notion: ReturnType<typeof useQuiboOrgNotion>
@@ -23,7 +24,6 @@ type QuiboShellContentProps = {
   drawer: QuiboTicketDrawer
   standingAgents: QuiboStandingAgentsReading
   onOpenIntegrations: () => void
-  onOpenInPipeline: React.ComponentProps<typeof QuiboTasks>['onOpenInPipeline']
   sprintCounts: HomeProps['sprintCounts']
   notionCards: React.ComponentProps<typeof QuiboTasks>['notionCards']
   runningSessions: HomeProps['runningSessions']
@@ -49,6 +49,7 @@ const ORGANISATION_SECTIONS: ReadonlySet<QuiboSectionId> = new Set([
 /** The active section's view. Agents renders nothing here: QuiboShell keeps its terminal mounted. */
 export function QuiboShellContent({
   state,
+  onOpenInPipeline,
   needsYouRequest,
   addActions,
   notion,
@@ -56,7 +57,6 @@ export function QuiboShellContent({
   drawer,
   standingAgents,
   onOpenIntegrations,
-  onOpenInPipeline,
   sprintCounts,
   notionCards,
   runningSessions,

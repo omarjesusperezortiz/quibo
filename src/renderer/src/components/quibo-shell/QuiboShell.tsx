@@ -173,21 +173,13 @@ export function QuiboShell({
 
   const { runningAgentsCount, waitingAgentsCount } = liveAgentCounts(state.activeOrg, ownTabs)
 
-  const {
-    attention,
-    factoryRequest,
-    needsYouRequest,
-    openFactory,
-    openInPipeline,
-    openItem,
-    forgetFactoryRequest
-  } = useQuiboAttention(state, drawer)
+  const { attention, factory, needsYouRequest, openItem } = useQuiboAttention(state, drawer)
   const [workflowTicket, setWorkflowTicket] = useState<string | null>(null)
   const { visit, goToSection } = useQuiboSectionRoot(setSection, [
     drawer.list.close,
     openApp.close,
     showList,
-    forgetFactoryRequest,
+    factory.forgetRequest,
     () => setWorkflowTicket(null)
   ])
   const { selectOrg, orgSwitchState } = useQuiboOrgSwitch(state, goToSection)
@@ -277,13 +269,13 @@ export function QuiboShell({
             <QuiboShellContent
               key={visit}
               state={state}
+              onOpenInPipeline={factory.openTicket}
               needsYouRequest={needsYouRequest}
               addActions={addOrganisation.actions}
               notion={orgNotion}
               attention={attention}
               drawer={drawer.list}
               standingAgents={{ standing: standingAgents.standing, readings: sessionsReadings }}
-              onOpenInPipeline={openInPipeline}
               onOpenIntegrations={() => openOrgPage('integrations')}
               {...taskData}
               runningSessions={runningSessionsForHome}
@@ -293,9 +285,9 @@ export function QuiboShell({
               computerAgents={computerAgents}
               factorySlot={
                 <QuiboFactoryView
-                  key={factoryRequest.id}
-                  initialTab={factoryRequest.tab}
-                  initialSearch={factoryRequest.search}
+                  key={factory.request.id}
+                  initialTab={factory.request.tab}
+                  initialSearch={factory.request.search}
                   state={state}
                   drawer={drawer.list}
                   activeOrg={state.activeOrg}
@@ -413,7 +405,7 @@ export function QuiboShell({
         apps={orgApps}
         signOut={signOut}
         onOpenAppSecrets={openApp.openSecrets}
-        onOpenCosts={() => openFactory('costs')}
+        onOpenCosts={() => factory.open('costs')}
       />
       <QuiboSignOutDialog signOut={signOut} />
     </div>

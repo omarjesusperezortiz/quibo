@@ -75,6 +75,7 @@ function engineStatusLabel(ticket: QuiboEngineTicket): string {
   return map[ticket.status] ?? ticket.status
 }
 
+// The engine takes any whole number, so anything above urgent is urgent too.
 const PRIORITIES: readonly (string | null)[] = [null, 'Medium', 'High', 'Urgent']
 
 function engineTicketToNormalized(ticket: QuiboEngineTicket): NormalizedTaskItem {
@@ -85,7 +86,7 @@ function engineTicketToNormalized(ticket: QuiboEngineTicket): NormalizedTaskItem
     url: '',
     status: engineStatusLabel(ticket),
     category: engineStatusCategory(ticket),
-    priority: PRIORITIES[ticket.priority ?? 0] ?? null,
+    priority: PRIORITIES[Math.min(ticket.priority ?? 0, 3)] ?? null,
     assignees: [],
     editedAt: ticket.updatedAt
   }

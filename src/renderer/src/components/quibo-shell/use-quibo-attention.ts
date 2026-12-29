@@ -63,11 +63,13 @@ export function useQuiboAttention(state: QuiboShellState, drawer: QuiboTicketDra
   }
   return {
     attention,
-    factoryRequest,
+    factory: {
+      request: factoryRequest,
+      open: openFactory,
+      openTicket: openInPipeline,
+      forgetRequest: () => setFactoryRequest(NO_FACTORY_REQUEST)
+    },
     needsYouRequest,
-    openFactory,
-    openInPipeline,
-    openItem,
-    forgetFactoryRequest: () => setFactoryRequest(NO_FACTORY_REQUEST)
+    openItem
   }
 }
