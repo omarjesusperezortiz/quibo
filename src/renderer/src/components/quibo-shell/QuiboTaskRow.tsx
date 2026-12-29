@@ -1,27 +1,19 @@
 import type React from 'react'
 import { memo } from 'react'
-import { CircleAlert, Workflow } from 'lucide-react'
+import { CircleAlert } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { formatCompactRelativeTime } from '../task-page/split-list/task-split-list-model'
-import { priorityBadgeClass, statusDotClass } from '../task-page/split-list/TaskPreviewPane'
+import { statusDotClass } from '../task-page/split-list/TaskPreviewPane'
 import type { NormalizedTaskItem } from '../task-page/split-list/types'
 import { externalPullRequestText, QuiboExternalMark } from './QuiboExternalTicket'
 import { QuiboHeldTicketMark } from './QuiboHeldTicketMark'
 import type { QuiboTaskAttention } from './quibo-task-attention'
 import type { QuiboTaskFacts } from './quibo-task-facts'
-import { QuiboInternalMark, QuiboTaskAgentsCell, QuiboTaskStageCell } from './QuiboTaskFactsCells'
-
-const TASK_COLUMNS =
-  'grid grid-cols-[minmax(0,1fr)_56px] items-center gap-3 px-4 @lg:grid-cols-[minmax(0,1fr)_88px_132px_56px] @4xl:grid-cols-[minmax(0,1fr)_136px_140px_88px_132px_56px]'
-/** Without Stage and Agents, for the tickets of another task manager. */
-const PLAIN_COLUMNS =
-  'grid grid-cols-[minmax(0,1fr)_56px] items-center gap-3 px-4 @lg:grid-cols-[minmax(0,1fr)_88px_132px_56px]'
-export const taskColumns = (plain: boolean): string => (plain ? PLAIN_COLUMNS : TASK_COLUMNS)
-/** The columns a narrow list has no room for. */
-export const WIDE_COLUMN = 'hidden @lg:block'
-/** Stage and Agents, the first to go. */
-export const WIDEST_COLUMN = 'hidden @4xl:block'
+import { columnClass, type QuiboTaskGrid } from './quibo-task-columns'
+import type { QuiboTaskDetails } from './quibo-task-details'
+import { QuiboPriorityPill, QuiboTaskCell } from './QuiboTaskCell'
+import { QuiboInternalMark } from './QuiboTaskFactsCells'
 
 export type QuiboTaskButtonProps = {
   item: NormalizedTaskItem
@@ -32,10 +24,12 @@ export type QuiboTaskButtonProps = {
   /** The one row Tab reaches; the arrows reach the others. */
   tabbable: boolean
   compact: boolean
-  /** Leaves out Stage and Agents, and marks what the Pipeline has. */
-  plain: boolean
-  /** The Launch button of a ticket that waits for it. */
-  launch: React.ReactNode
+  grid: QuiboTaskGrid
+  details: QuiboTaskDetails | undefined
+  /** Its ticket waits for Launch, and `action` is that button. */
+  held: boolean
+  /** What can be done with it from the list. */
+  action: React.ReactNode
   onOpen: (id: string) => void
 }
 
@@ -51,35 +45,6 @@ function AttentionMark({ attention }: { attention: QuiboTaskAttention }): React.
   )
 }
 
-/** Quibo has started this ticket and it is not over. */
-function inPipeline(facts: QuiboTaskFacts | null | undefined): boolean {
-  const stage = facts?.stage
-  return stage?.kind === 'phase' && stage.id !== 'done' && !facts?.external
-}
-
-function PipelineMark(): React.JSX.Element {
-  const t = useTranslate()
-  return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-2xs text-muted-foreground">
-      <Workflow className="size-3" aria-hidden />
-      {t('quibo.shell.tasks.inPipeline', 'In Pipeline')}
-    </span>
-  )
-}
-
-export function QuiboPriorityPill({ value }: { value: string }): React.JSX.Element {
-  return (
-    <span
-      className={cn(
-        'inline-flex max-w-full items-center rounded-full border px-1.5 py-0.5 text-2xs font-medium',
-        priorityBadgeClass(value)
-      )}
-    >
-      <span className="truncate">{value}</span>
-    </span>
-  )
-}
-
 const BUTTON =
   'w-full text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
 
@@ -90,11 +55,14 @@ export const QuiboTaskRow = memo(function QuiboTaskRow({
   selected,
   tabbable,
   compact,
-  plain,
-  launch,
+  grid,
+  details,
+  held,
+  action,
   onOpen
 }: QuiboTaskButtonProps): React.JSX.Element {
   const t = useTranslate()
+  const { plain, custom } = grid
   const pullRequests = facts?.externalPullRequests
     .map((pullRequest) => externalPullRequestText(pullRequest, t))
     .join(', ')
@@ -114,16 +82,22 @@ export const QuiboTaskRow = memo(function QuiboTaskRow({
         aria-selected={selected}
         tabIndex={tabbable ? 0 : -1}
         onClick={() => onOpen(item.id)}
+        style={custom ? { gridTemplateColumns: custom.template } : undefined}
         className={cn(
           BUTTON,
-          taskColumns(plain),
+          grid.className,
           'border-b border-border/35',
           compact ? 'py-1.5 text-xs' : 'py-2.5 text-sm',
           attention && 'shadow-[inset_2px_0_0_var(--destructive)]',
           selected ? 'bg-accent/70' : 'hover:bg-muted/40'
         )}
       >
-        <span className={cn('flex min-w-0 items-center gap-2', launch && 'pr-26 @lg:pr-30')}>
+        <span
+          className={cn(
+            'flex min-w-0 items-center gap-2',
+            action && (held ? 'pr-26 @lg:pr-30' : 'pr-34')
+          )}
+        >
           <span
             className={cn(
               'size-1.5 shrink-0 rounded-full',
@@ -133,7 +107,7 @@ export const QuiboTaskRow = memo(function QuiboTaskRow({
           <span
             className={cn(
               'flex min-w-0 gap-2',
-              launch || facts?.internal || facts?.external
+              held || facts?.internal || facts?.external
                 ? 'flex-col items-start gap-1 @4xl:flex-row @4xl:items-center'
                 : 'items-center'
             )}
@@ -163,47 +137,36 @@ export const QuiboTaskRow = memo(function QuiboTaskRow({
                 <QuiboInternalMark assignedTo={facts.assignedTo} whoClassName="@4xl:hidden" />
               </span>
             ) : null}
-            {plain && inPipeline(facts) ? <PipelineMark /> : null}
-            {launch ? (
+            {held ? (
               <span className={cn(!plain && '@4xl:hidden', facts?.internal && '@max-4xl:hidden')}>
                 <QuiboHeldTicketMark />
               </span>
             ) : null}
           </span>
         </span>
-        {plain ? null : (
-          <>
-            <span className={cn(WIDEST_COLUMN, 'min-w-0 truncate text-xs text-muted-foreground')}>
-              <QuiboTaskStageCell facts={facts} />
-            </span>
-            <span className={cn(WIDEST_COLUMN, 'min-w-0 truncate text-xs text-muted-foreground')}>
-              <QuiboTaskAgentsCell facts={facts} />
-            </span>
-          </>
-        )}
-        <span className={cn(WIDE_COLUMN, 'min-w-0')}>
-          {item.priority ? (
-            <QuiboPriorityPill value={item.priority} />
-          ) : (
-            <span className="text-2xs text-muted-foreground">—</span>
-          )}
-        </span>
-        <span className={cn(WIDE_COLUMN, 'truncate text-xs text-muted-foreground')}>
-          {item.assignees[0] ?? '—'}
-        </span>
-        <span className="text-right text-2xs text-muted-foreground tabular-nums">
-          {formatCompactRelativeTime(item.editedAt)}
-        </span>
+        {grid.columns.map((id) => (
+          <QuiboTaskCell
+            key={id}
+            id={id}
+            item={item}
+            facts={facts}
+            details={details}
+            className={columnClass(id, grid)}
+          />
+        ))}
       </button>
       {/* Over the end of the title column: a button cannot hold another. */}
-      {launch ? (
+      {action ? (
         <div
+          style={custom ? { right: custom.actionRight } : undefined}
           className={cn(
-            'absolute inset-y-0 right-21 flex items-center @lg:right-82 @max-lg:[&_button]:w-24',
-            !plain && '@4xl:right-157'
+            'absolute inset-y-0 flex items-center',
+            held && '@max-lg:[&_button]:w-24',
+            !custom && 'right-21 @lg:right-82',
+            !custom && !plain && '@4xl:right-157'
           )}
         >
-          {launch}
+          {action}
         </div>
       ) : null}
     </div>
@@ -217,10 +180,10 @@ export const QuiboTaskCard = memo(function QuiboTaskCard({
   selected,
   tabbable,
   compact,
-  plain,
-  launch,
+  held,
+  action,
   onOpen
-}: QuiboTaskButtonProps): React.JSX.Element {
+}: Omit<QuiboTaskButtonProps, 'grid' | 'details'>): React.JSX.Element {
   return (
     <li
       data-activity-inbox-key={item.id}
@@ -237,7 +200,7 @@ export const QuiboTaskCard = memo(function QuiboTaskCard({
           BUTTON,
           'flex flex-col gap-1.5 rounded-md border bg-card px-2.5 text-sm',
           compact ? 'py-1.5' : 'py-2.5',
-          launch && 'pb-11',
+          action && 'pb-11',
           attention ? 'border-destructive/60' : 'border-border',
           selected ? 'bg-accent' : 'hover:bg-accent/50'
         )}
@@ -252,8 +215,7 @@ export const QuiboTaskCard = memo(function QuiboTaskCard({
           {attention ? <AttentionMark attention={attention} /> : null}
           {facts?.internal ? <QuiboInternalMark assignedTo={facts.assignedTo} /> : null}
           {facts?.external ? <QuiboExternalMark work={facts.external} withPhase /> : null}
-          {plain && inPipeline(facts) ? <PipelineMark /> : null}
-          {launch ? <QuiboHeldTicketMark /> : null}
+          {held ? <QuiboHeldTicketMark /> : null}
           {item.priority ? <QuiboPriorityPill value={item.priority} /> : null}
           <span className="truncate">{item.assignees[0]}</span>
           <span className="ml-auto shrink-0 tabular-nums">
@@ -261,7 +223,7 @@ export const QuiboTaskCard = memo(function QuiboTaskCard({
           </span>
         </span>
       </button>
-      {launch ? <div className="absolute bottom-2 left-2.5">{launch}</div> : null}
+      {action ? <div className="absolute bottom-2 left-2.5">{action}</div> : null}
     </li>
   )
 })
