@@ -47,7 +47,12 @@ test('Organisation switch shows the section root of the new organisation, and th
 
     await test.step('A plain terminal of the organisation is open, but is no agent', async () => {
       await page.getByTestId('quibo-nav-agents').click()
-      await agentsList.getByRole('button', { name: 'Open terminal' }).click()
+      await page
+        .getByTestId('quibo-sessions-idle')
+        .getByTestId('quibo-session')
+        .filter({ hasText: /^main/ })
+        .getByRole('button')
+        .click()
       await expect(page.locator('[data-agent-owner="org"][data-agent-live]')).toBeVisible()
       await expect(page.locator('[data-agent-running]')).toHaveCount(0)
       await agentsBack.click()
