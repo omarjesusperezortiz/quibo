@@ -13,6 +13,7 @@ import type { QuiboOrgSnapshot, QuiboOrgSummary } from '../../../../shared/quibo
 import type { QuiboAgentOwner } from './quibo-agent-owner'
 import { QuiboAgentComputers } from './QuiboAgentComputers'
 import { QuiboAgentSession } from './QuiboAgentSession'
+import { knownOrgNames } from './quibo-org-hosts'
 import { QuiboStandingAgents } from './QuiboStandingAgents'
 import { QuiboSessions, QuiboSessionTabs } from './QuiboSessions'
 import { entryConversation, environmentOf } from './quibo-conversations'
@@ -267,6 +268,10 @@ export function QuiboAgentsView({
           />
           {visited ? (
             <QuiboStandingAgents
+              scope={{
+                orgName: activeOrg?.name ?? null,
+                orgNames: knownOrgNames(fleet, activeOrg)
+              }}
               standing={standing}
               onOpenStanding={onOpenStanding}
               onOpened={onShowSession}

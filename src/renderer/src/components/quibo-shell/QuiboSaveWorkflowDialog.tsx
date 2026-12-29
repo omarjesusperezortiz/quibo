@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dialog'
 import { useTranslate } from '@/i18n/use-translate'
 import { ticketName } from './quibo-external-ticket'
+import { QUIBO_SHELL_THEME_VARS } from './quibo-shell-types'
 import type { QuiboWorkflowRun } from './quibo-workflow-run'
 import type { QuiboWorkflowDraft } from './use-quibo-workflow-drafts'
 
@@ -53,7 +54,7 @@ export function QuiboSaveWorkflowDialog({
   const t = useTranslate()
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent scrollable>
+      <DialogContent scrollable className="dark" style={{ ...QUIBO_SHELL_THEME_VARS }}>
         <DialogHeader>
           <DialogTitle>{t('quibo.shell.workflows.confirmSave', 'Save these changes?')}</DialogTitle>
           <DialogDescription>

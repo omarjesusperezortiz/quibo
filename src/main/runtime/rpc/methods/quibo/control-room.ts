@@ -65,6 +65,7 @@ import { QUIBO_CLOUD_SESSION_METHODS } from './cloud-sessions'
 import { QUIBO_GITHUB_METHODS } from './github'
 import { QUIBO_SECRET_METHODS } from './secrets'
 import { QUIBO_TICKET_CHANGE_METHODS } from './ticket-changes'
+import { QUIBO_BOT_ORGANISATION_METHODS } from './bot-organisations'
 
 /** Open until the app stops listening or its connection ends. */
 async function watchOrg(
@@ -265,6 +266,7 @@ export const QUIBO_CONTROL_ROOM_METHODS = [
     handler: async (params) => getQuiboTicketComments(params)
   }),
   ...QUIBO_TICKET_CHANGE_METHODS,
+  ...QUIBO_BOT_ORGANISATION_METHODS,
   ...QUIBO_CLOUD_SESSION_METHODS,
   ...QUIBO_GITHUB_METHODS,
   defineMethod({

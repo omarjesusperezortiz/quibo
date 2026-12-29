@@ -19,7 +19,7 @@ import { QuiboSidebarBlock, QuiboSidebarGap, QuiboSidebarRow } from './QuiboSide
 import { QuiboStandingSessionLook } from './QuiboStandingSessionLook'
 import type { QuiboSessionsReading } from './quibo-computer-sessions'
 import type { QuiboStandingSession } from './quibo-standing-sessions'
-import { useQuiboStandingBots } from './use-quibo-standing-bots'
+import { useQuiboStandingBots, type QuiboBotScope } from './use-quibo-standing-bots'
 import { standingRoleName } from './use-quibo-standing-sessions'
 
 function AgentRow({
@@ -110,6 +110,7 @@ function BotRow({
 
 /** The agents that Agents lists under "Your agents", one click away from any screen. */
 export function QuiboSidebarAgents({
+  scope,
   standing,
   sessionsReadings,
   sessionVisible,
@@ -117,6 +118,7 @@ export function QuiboSidebarAgents({
   onBotOpened,
   onOpenAgents
 }: {
+  scope: QuiboBotScope
   standing: readonly QuiboStandingSession[]
   /** The computers whose sessions are not known, or not yet. */
   sessionsReadings: readonly QuiboSessionsReading[]
@@ -127,7 +129,10 @@ export function QuiboSidebarAgents({
   onOpenAgents: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const { enabled, bots, pending, unreadNames, open } = useQuiboStandingBots(onBotOpened)
+  const { enabled, bots, unplacedCount, pending, unreadNames, open } = useQuiboStandingBots(
+    scope,
+    onBotOpened
+  )
   const activeWorktreeId = useAppStoreKey('activeWorktreeId')
   const activeTabId = useAppStoreKey('activeTabId')
   const [creating, setCreating] = useState(false)
@@ -161,6 +166,14 @@ export function QuiboSidebarAgents({
           onOpen={() => open(bot)}
         />
       ))}
+      {unplacedCount > 0 ? (
+        <QuiboSidebarGap
+          label={t('quibo.shell.sidebar.agentsUnplaced', '{{number}} without an organisation', {
+            number: unplacedCount
+          })}
+          onOpen={onOpenAgents}
+        />
+      ) : null}
       {unread ? (
         <QuiboSidebarGap
           warning
@@ -179,7 +192,9 @@ export function QuiboSidebarAgents({
           {t('quibo.shell.sidebar.newAgent', 'New agent')}
         </QuiboSidebarRow>
       ) : null}
-      {creating ? <QuiboNewAgentDialog onClose={() => setCreating(false)} /> : null}
+      {creating ? (
+        <QuiboNewAgentDialog orgName={scope.orgName} onClose={() => setCreating(false)} />
+      ) : null}
     </QuiboSidebarBlock>
   )
 }

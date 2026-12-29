@@ -39,3 +39,15 @@ export function quiboOrgHosts(input: {
     )
   }
 }
+
+/** Every organisation that a connected computer has, by name. */
+export const knownOrgNames = (
+  fleet: readonly QuiboMachineOverview[],
+  activeOrg: QuiboOrgSummary | null
+): string[] =>
+  [
+    ...new Set([
+      ...(activeOrg ? [activeOrg.name] : []),
+      ...fleet.flatMap(({ orgs }) => orgs.map(({ name }) => name))
+    ])
+  ].sort((a, b) => a.localeCompare(b))

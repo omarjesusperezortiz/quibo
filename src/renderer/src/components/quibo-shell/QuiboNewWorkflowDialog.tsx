@@ -20,6 +20,7 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { useTranslate } from '@/i18n/use-translate'
+import { QUIBO_SHELL_THEME_VARS } from './quibo-shell-types'
 import type { QuiboWorkflow, QuiboWorkflowStep } from './quibo-workflow-graph'
 import { newStep } from './quibo-workflow-step-text'
 
@@ -64,7 +65,11 @@ export function QuiboNewWorkflowDialog({
   }
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent data-testid="quibo-new-workflow">
+      <DialogContent
+        data-testid="quibo-new-workflow"
+        className="dark"
+        style={{ ...QUIBO_SHELL_THEME_VARS }}
+      >
         <DialogHeader>
           <DialogTitle>{t('quibo.shell.workflows.new', 'New workflow')}</DialogTitle>
           <DialogDescription>
