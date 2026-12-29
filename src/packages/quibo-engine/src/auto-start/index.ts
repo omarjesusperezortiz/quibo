@@ -14,6 +14,15 @@ export async function readAutoStart(db: Queryable): Promise<boolean> {
   return row?.enabled ?? false
 }
 
+/** A workflow's own switch goes before the organisation's. */
+export async function startsAlone(db: Queryable, workflowName: string | null): Promise<boolean> {
+  const [row] = await db.query<{ auto_start: boolean | null }>(
+    'SELECT auto_start FROM workflows WHERE name = $1',
+    [workflowName]
+  )
+  return row?.auto_start ?? readAutoStart(db)
+}
+
 export function createAutoStartService(context: EngineContext): AutoStartService {
   return {
     get: async () => ({ enabled: await readAutoStart(context.db) }),

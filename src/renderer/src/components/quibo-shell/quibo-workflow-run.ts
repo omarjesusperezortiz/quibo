@@ -33,7 +33,11 @@ function placeIn(
   sessions: readonly QuiboTicketCloudSession[]
 ): number {
   if (place) {
-    return steps[place.index]?.name === place.steps[place.index]?.name ? place.index : -1
+    const at = place.steps[place.index]?.name
+    // The workflow may have changed since, and the ticket is still at the same step.
+    return steps[place.index]?.name === at
+      ? place.index
+      : steps.findIndex(({ name }) => name === at)
   }
   const newest = sessions.find(({ session }) =>
     steps.some((step) => runsInCloud(step) && step.name === session.title)

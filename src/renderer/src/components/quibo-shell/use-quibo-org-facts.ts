@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { QuiboOrgDirectory } from '../../../../shared/quibo/control-room-types'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { QuiboPipelineComputer } from './quibo-pipeline-computers'
@@ -17,16 +17,18 @@ export type QuiboOrgFacts = {
 
 const NOTHING: QuiboOrgFacts = { directory: null, accounts: null }
 
-/** Read each time `enabled` turns on, never polled. */
+/** Read each time `enabled` turns on and on `reload`, never polled. */
 export function useQuiboOrgFacts(
   entry: QuiboPipelineComputer | null,
   orgName: string | null,
   enabled: boolean
-): QuiboOrgFacts {
+): QuiboOrgFacts & { reload: () => void } {
   const target = entry?.computer.target
   const environmentId = target?.kind === 'environment' ? target.environmentId : null
   const connected = enabled && entry?.computer.connection === 'connected'
   const engineOnline = connected && entry.state !== 'offline'
+  const [reads, setReads] = useState(0)
+  const reload = useCallback(() => setReads((count) => count + 1), [])
   const question = useMemo(() => ({ environmentId, orgName }), [environmentId, orgName])
   const [answer, setAnswer] = useState<QuiboOrgFacts & { question: object }>({
     question,
@@ -63,7 +65,7 @@ export function useQuiboOrgFacts(
     return () => {
       current = false
     }
-  }, [question, connected, engineOnline])
+  }, [question, connected, engineOnline, reads])
 
-  return answer.question === question ? answer : NOTHING
+  return { ...(answer.question === question ? answer : NOTHING), reload }
 }

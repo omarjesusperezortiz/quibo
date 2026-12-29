@@ -64,7 +64,16 @@ export const list = defineFixture({
   width: 1100,
   render: () => (
     <div className="dark bg-background p-5 text-foreground" style={QUIBO_SHELL_THEME_VARS}>
-      <QuiboWorkflowList workflows={workflows} runsOf={() => []} onOpen={() => {}} />
+      <QuiboWorkflowList
+        workflows={workflows}
+        drafts={[]}
+        runsOf={() => []}
+        startsAlone={({ name }) => name === 'feature'}
+        locked={false}
+        saving={null}
+        onStartsAlone={() => {}}
+        onOpen={() => {}}
+      />
     </div>
   )
 })

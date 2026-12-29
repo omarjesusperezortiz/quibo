@@ -1,7 +1,5 @@
-import {
-  QuiboOrgMembersSchema,
-  QuiboOrgWorkflowsSchema
-} from '../../shared/quibo/control-room-schemas'
+import { QuiboOrgMembersSchema } from '../../shared/quibo/control-room-schemas'
+import { QuiboOrgWorkflowsSchema } from '../../shared/quibo/org-workflows'
 import type { QuiboOrgDirectory } from '../../shared/quibo/control-room-types'
 import { friendlyEngineError, resolveOrg } from './control-room-service'
 import { engineConnect, engineRpc } from './engine-http-client'

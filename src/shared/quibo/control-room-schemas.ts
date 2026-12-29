@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
+import { QuiboOrgWorkflowsSchema } from './org-workflows'
 import { QuiboAnsweredApprovalSchema } from './answered-approval-schema'
 import { externalTicketFields } from './external-ticket-schema'
 import { STANDING_ROLES } from './standing-roles'
@@ -310,30 +311,6 @@ export const QuiboFailureReportSchema = lazyZodSchema(() =>
 
 export const QuiboOrgMembersSchema = lazyZodSchema(() =>
   z.array(z.object({ id: z.string(), name: z.string(), role: z.string() }))
-)
-
-export const QuiboOrgWorkflowsSchema = lazyZodSchema(() =>
-  z.array(
-    z.object({
-      name: z.string(),
-      disabled: z.boolean().optional(),
-      steps: z.array(
-        z.object({
-          name: z.string(),
-          // A step without a kind is an agent's.
-          kind: z.string().optional(),
-          needsApproval: z.boolean().optional(),
-          role: z.string().optional(),
-          // The earlier step a rejected or failed one goes back to.
-          returnsTo: z.string().optional(),
-          verdict: z.boolean().optional(),
-          passesOn: z.string().optional(),
-          // 'claude-cloud' for a Claude cloud session, else this computer.
-          runsOn: z.string().optional()
-        })
-      )
-    })
-  )
 )
 
 /** Who and what an engine knows, read-only. A null part could not be read or may not be seen. */

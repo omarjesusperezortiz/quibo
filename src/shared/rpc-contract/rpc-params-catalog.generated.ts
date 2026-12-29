@@ -995,6 +995,7 @@ import {
   QuiboSetSecretParams,
   QuiboStartEvaluationParams
 } from './quibo/control-room-params'
+import { QuiboSaveWorkflowParams, QuiboSetWorkflowOptionsParams } from './quibo/workflow-params'
 import { ReferenceFind, ReferenceList } from './references/reference-params'
 import { BrowserTarget, ExpectUrlBrowserTarget } from './rpc-param-primitives'
 import { OpenFileTab } from './session-tabs/session-tab-open-file-params'
@@ -2527,10 +2528,12 @@ export const RPC_PARAMS_BY_METHOD = {
   'quibo.proposeCloudStatusSetup': QuiboCloudProjectParams,
   'quibo.relaunchCloudSession': QuiboCloudSessionIdParams,
   'quibo.runBrokered': QuiboRunBrokeredParams,
+  'quibo.saveWorkflow': QuiboSaveWorkflowParams,
   'quibo.setAgentSecretSwitch': QuiboSetAgentSecretSwitchParams,
   'quibo.setAutoStart': QuiboSetAutoStartParams,
   'quibo.setRunAgents': QuiboSetRunAgentsParams,
   'quibo.setSecret': QuiboSetSecretParams,
+  'quibo.setWorkflowOptions': QuiboSetWorkflowOptionsParams,
   'quibo.startEvaluation': QuiboStartEvaluationParams,
   'quibo.watchOrg': QuiboGetOrgSnapshotParams,
   'quibo.withdrawForgottenSecrets': null,

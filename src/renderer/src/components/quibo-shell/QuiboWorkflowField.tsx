@@ -39,6 +39,7 @@ export function useQuiboWorkflowField(target: RuntimeClientTarget, orgName: stri
   const workflows = (listed ?? []).filter(({ disabled }) => !disabled)
   const value = chosen || (workflows.length === 1 ? workflows[0].name : '')
   const required = useRequiredField(value)
+  const picked = workflows.find(({ name }) => name === value)
   return {
     loading: directory === null,
     unread: directory !== null && listed === null,
@@ -47,7 +48,12 @@ export function useQuiboWorkflowField(target: RuntimeClientTarget, orgName: stri
     setValue: setChosen,
     required,
     /** Undefined when the ticket gets none. */
-    workflowName: workflows.find(({ name }) => name === value)?.name,
+    workflowName: picked?.name,
+    /** The workflow's own switch, null when it follows the organisation's. */
+    autoStart:
+      typeof picked?.autoStart === 'boolean'
+        ? ({ status: 'ready', enabled: picked.autoStart } as const)
+        : null,
     validate: () => workflows.length === 0 || required.validate()
   }
 }

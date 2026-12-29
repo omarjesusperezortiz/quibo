@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { QuiboOrgWorkflowsSchema } from '../../shared/quibo/control-room-schemas'
+import { QuiboOrgWorkflowsSchema } from '../../shared/quibo/org-workflows'
 import type { QuiboTicketSteps } from '../../shared/quibo/ticket-steps'
 import type { QuiboGetTicketStepsArgs } from '../../shared/rpc-contract/quibo/control-room-params'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'

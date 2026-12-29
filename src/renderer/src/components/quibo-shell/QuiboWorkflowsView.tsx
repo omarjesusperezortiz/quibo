@@ -1,7 +1,6 @@
 import type React from 'react'
 import { useMemo, useState } from 'react'
-import { ArrowLeft } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
+import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { QuiboOrgSummary } from '../../../../shared/quibo/control-room-types'
@@ -9,18 +8,18 @@ import { pipelineComputers } from './quibo-pipeline-computers'
 import { QuiboOrgDirectoryPage } from './QuiboOrgDirectoryPage'
 import { formatComputerName } from './QuiboTopBar'
 import type { QuiboCloudSessionHandlers } from './QuiboCloudSessionActions'
-import { QuiboCloudSessionPanel } from './QuiboCloudSessionPanel'
-import { ticketName } from './quibo-external-ticket'
 import { cloudSessionsByTicketId } from './quibo-pipeline-rows'
-import { ticketCloudSessions } from './quibo-ticket-card-id'
-import { runsInCloud, stepSession, workflowRuns } from './quibo-workflow-run'
+import { runsInCloud, workflowRuns } from './quibo-workflow-run'
 import type { QuiboWorkflow } from './quibo-workflow-graph'
-import { QuiboWorkflowCanvas } from './QuiboWorkflowCanvas'
-import { QuiboWorkflowInfo } from './QuiboWorkflowInfo'
+import { QuiboNewWorkflowDialog } from './QuiboNewWorkflowDialog'
 import { QuiboWorkflowList } from './QuiboWorkflowList'
+import { QuiboWorkflowPage } from './QuiboWorkflowPage'
+import { useQuiboAutoStart } from './use-quibo-auto-start'
 import type { QuiboCloudSessionsByComputer } from './use-quibo-cloud-sessions'
 import { useQuiboOrgFacts } from './use-quibo-org-facts'
 import type { QuiboShellState } from './use-quibo-shell-state'
+import { useQuiboWorkflowChanges, workflowsLocked } from './use-quibo-workflow-changes'
+import { startWorkflowDraft, useQuiboWorkflowDrafts } from './use-quibo-workflow-drafts'
 
 type WorkflowsState = Pick<
   QuiboShellState,
@@ -32,6 +31,19 @@ type WorkflowsProps = {
   /** The key of the ticket a link came from. */
   focusedTicket: string | null
 } & QuiboCloudSessionHandlers
+
+const NO_WORKFLOWS: QuiboWorkflow[] = []
+
+/** Each role the workflows use, with its instructions, and the usual ones without. */
+function knownRoles(workflows: readonly QuiboWorkflow[]): Map<string, string> {
+  const roles = new Map(['architect', 'worker', 'tester', 'reviewer'].map((role) => [role, '']))
+  for (const { role, instructions, kind } of workflows.flatMap(({ steps }) => steps)) {
+    if (role && kind !== 'person' && !roles.get(role)) {
+      roles.set(role, instructions ?? '')
+    }
+  }
+  return roles
+}
 
 function OrgWorkflows({
   state: { activeComputer, snapshot, fleet, workItems },
@@ -46,7 +58,18 @@ function OrgWorkflows({
     [activeComputer, org, snapshot, fleet]
   )
   const entry = computers.find((computer) => computer.state === 'ready') ?? computers[0]
-  const { directory } = useQuiboOrgFacts(entry, org.name, true)
+  const { target } = entry.computer
+  const { directory, reload } = useQuiboOrgFacts(entry, org.name, true)
+  const { saved: autoStart } = useQuiboAutoStart(target, org.name, entry.state === 'ready')
+  const ready = directory?.status === 'ready' ? directory : null
+  const changes = useQuiboWorkflowChanges(
+    target,
+    org.name,
+    ready?.workflows ?? NO_WORKFLOWS,
+    reload
+  )
+  const { workflows } = changes
+  const drafts = useQuiboWorkflowDrafts(org.name)
   const tickets = useMemo(
     () => workItems.tickets.filter(({ source }) => source?.orgName === org.name),
     [workItems, org.name]
@@ -57,35 +80,34 @@ function OrgWorkflows({
   )
   // Undefined until the person picks: a link's ticket opens its workflow, also when it loads late.
   const [picked, setPicked] = useState<string | null>()
-  const shownName =
+  const [creating, setCreating] = useState(false)
+  const shownId =
     picked === undefined ? tickets.find(({ key }) => key === focusedTicket)?.workflowName : picked
-  const shown =
-    directory?.status === 'ready'
-      ? directory.workflows?.find(({ name }) => name === shownName)
-      : undefined
+  const shown = workflows.find(({ name }) => name === shownId)
+  const locked = ready ? workflowsLocked(ready, t) : null
+  const startsAlone = (workflow: QuiboWorkflow | undefined): boolean =>
+    workflow?.autoStart ?? (autoStart?.status === 'ready' && autoStart.enabled)
   const runsOf = (workflow: QuiboWorkflow): ReturnType<typeof workflowRuns> =>
     workflowRuns(workflow, tickets, cloudByTicket)
-  const runs = shown ? runsOf(shown) : []
-  // Null shows the workflow without a ticket.
-  const [shownTicket, setShownTicket] = useState<string | null>()
-  const ticketKey = shownTicket === undefined ? focusedTicket : shownTicket
-  const run =
-    shownTicket === null
-      ? null
-      : (runs.find(({ ticket }) => ticket.key === ticketKey) ?? runs[0] ?? null)
-  // The step, not its session: a relaunch or the next round shows here at once.
-  const [opened, setOpened] = useState<{ ticketKey: string; stepName: string } | null>(null)
-  const openedTicket = opened && tickets.find(({ key }) => key === opened.ticketKey)
-  const openedSession =
-    openedTicket &&
-    stepSession(
-      { name: opened.stepName, runsOn: 'claude-cloud' },
-      ticketCloudSessions(openedTicket, cloudByTicket)
+  if (shownId && (shown || drafts.some(({ id }) => id === shownId))) {
+    return (
+      <QuiboWorkflowPage
+        key={shownId}
+        orgName={org.name}
+        id={shownId}
+        workflow={shown}
+        runs={shown ? runsOf(shown) : []}
+        focusedTicket={focusedTicket}
+        changes={changes}
+        locked={locked}
+        startsAlone={startsAlone(shown)}
+        roles={knownRoles(workflows)}
+        onOpen={setPicked}
+        {...handlers}
+      />
     )
-  const inCloud =
-    directory?.status === 'ready' &&
-    directory.workflows?.some(({ steps }) => steps.some(runsInCloud))
-  const place = inCloud
+  }
+  const place = workflows.some(({ steps }) => steps.some(runsInCloud))
     ? t('quibo.shell.workflows.andCloud', '{{computer}} and Claude cloud', {
         computer: formatComputerName(entry.name)
       })
@@ -93,69 +115,56 @@ function OrgWorkflows({
   return (
     <>
       <header className="flex items-center gap-3 border-b border-border px-5 py-4">
-        {shown ? (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            data-testid="quibo-workflows-back"
-            aria-label={t('quibo.shell.workflows.back', 'All workflows')}
-            onClick={() => {
-              setPicked(null)
-              setShownTicket(undefined)
-              setOpened(null)
-            }}
-          >
-            <ArrowLeft />
-          </Button>
-        ) : null}
-        <div className="min-w-0">
-          <h1 className="flex items-center gap-2 text-lg font-semibold">
-            <span className="truncate">
-              {shown?.name ?? t('quibo.shell.nav.workflows', 'Workflows')}
-            </span>
-            {shown?.disabled ? (
-              <Badge variant="outline">{t('quibo.shell.orgPages.workflowOff', 'Off')}</Badge>
-            ) : null}
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-lg font-semibold">
+            {t('quibo.shell.nav.workflows', 'Workflows')}
           </h1>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            {`${org.name} · ${place} · ${t('quibo.shell.workflows.readOnly', 'Read-only')}`}
+            {`${org.name} · ${place} · ${
+              locked ??
+              t('quibo.shell.workflows.openHint', 'Open one to see it as a graph and change it')
+            }`}
           </p>
         </div>
+        {ready?.workflows && !locked ? (
+          <Button size="sm" onClick={() => setCreating(true)}>
+            <Plus />
+            {t('quibo.shell.workflows.new', 'New workflow')}
+          </Button>
+        ) : null}
       </header>
-      {shown ? (
-        <div className="flex min-h-0 flex-1">
-          <QuiboWorkflowCanvas
-            key={shown.name}
-            workflow={shown}
-            run={run}
-            onOpenSession={({ ticket }, stepName) => setOpened({ ticketKey: ticket.key, stepName })}
-          />
-          {openedTicket && openedSession ? (
-            <QuiboCloudSessionPanel
-              key={openedSession.session.id}
-              cloud={openedSession}
-              ticketName={ticketName(openedTicket)}
-              onClose={() => setOpened(null)}
-              {...handlers}
-            />
-          ) : (
-            <QuiboWorkflowInfo
-              workflow={shown}
-              runs={runs}
-              shown={run}
-              onShow={(next) => setShownTicket(next?.ticket.key ?? null)}
+      {changes.problem ? (
+        <p role="alert" className="border-b border-border px-5 py-2 text-xs text-destructive">
+          {changes.problem.text}
+        </p>
+      ) : null}
+      <div className="min-h-0 flex-1 overflow-y-auto p-5 scrollbar-sleek">
+        <QuiboOrgDirectoryPage entry={entry} directory={directory} part="workflows">
+          {() => (
+            <QuiboWorkflowList
+              workflows={workflows}
+              drafts={drafts}
+              runsOf={runsOf}
+              startsAlone={startsAlone}
+              locked={locked !== null}
+              saving={changes.saving}
+              onStartsAlone={(name, on) => void changes.setOptions(name, { autoStart: on })}
+              onOpen={setPicked}
             />
           )}
-        </div>
-      ) : (
-        <div className="min-h-0 flex-1 overflow-y-auto p-5 scrollbar-sleek">
-          <QuiboOrgDirectoryPage entry={entry} directory={directory} part="workflows">
-            {(workflows) => (
-              <QuiboWorkflowList workflows={workflows} runsOf={runsOf} onOpen={setPicked} />
-            )}
-          </QuiboOrgDirectoryPage>
-        </div>
-      )}
+        </QuiboOrgDirectoryPage>
+      </div>
+      {creating ? (
+        <QuiboNewWorkflowDialog
+          workflows={workflows}
+          takenNames={[...workflows, ...drafts].map(({ name }) => name)}
+          onCreate={(name, steps) => {
+            setCreating(false)
+            setPicked(startWorkflowDraft(org.name, name, steps))
+          }}
+          onClose={() => setCreating(false)}
+        />
+      ) : null}
     </>
   )
 }

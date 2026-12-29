@@ -1,12 +1,13 @@
-import type { QuiboOrgDirectory } from '../../../../shared/quibo/control-room-types'
+import type { QuiboOrgWorkflow } from '../../../../shared/quibo/org-workflows'
 
-type ReadyDirectory = Extract<QuiboOrgDirectory, { status: 'ready' }>
-export type QuiboWorkflow = NonNullable<ReadyDirectory['workflows']>[number]
+export type QuiboWorkflow = QuiboOrgWorkflow
 export type QuiboWorkflowStep = QuiboWorkflow['steps'][number]
 
 export const NODE_WIDTH = 240
 export const NODE_HEIGHT = 108
 const GAP = 40
+/** From the top of one step to the top of the next. */
+export const NODE_PITCH = NODE_HEIGHT + GAP
 const ARC_STEP = 20
 
 export type QuiboWorkflowGraph = {
@@ -20,7 +21,7 @@ export type QuiboWorkflowGraph = {
 
 /** The steps from top to bottom, with the way back of each step beside them. */
 export function quiboWorkflowGraph(steps: readonly QuiboWorkflowStep[]): QuiboWorkflowGraph {
-  const y = (index: number): number => index * (NODE_HEIGHT + GAP)
+  const y = (index: number): number => index * NODE_PITCH
   const middle = NODE_WIDTH / 2
   const back = steps
     .map((step, from) => ({ from, to: steps.findIndex(({ name }) => name === step.returnsTo) }))

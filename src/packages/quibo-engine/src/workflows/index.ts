@@ -68,7 +68,9 @@ const workflowSchema = z.object({
     }),
   runner: runnerRuleSchema,
   requiredSecrets: z.array(nameSchema).transform((names) => [...new Set(names)]),
-  disabled: z.boolean().optional()
+  disabled: z.boolean().optional(),
+  autoStart: z.boolean().nullable().optional(),
+  editedHere: z.boolean().optional()
 })
 
 type WorkflowRow = {
@@ -77,6 +79,8 @@ type WorkflowRow = {
   runner: RunnerRule
   required_secrets: string[]
   disabled: boolean
+  auto_start: boolean | null
+  edited_here: boolean
 }
 
 type MachineRow = {
@@ -94,7 +98,9 @@ const toWorkflow = (row: WorkflowRow): Workflow => ({
   steps: row.steps,
   runner: row.runner,
   requiredSecrets: row.required_secrets,
-  disabled: row.disabled
+  disabled: row.disabled,
+  autoStart: row.auto_start,
+  editedHere: row.edited_here
 })
 
 function parse<T>(schema: z.ZodType<T>, value: unknown): T {
@@ -158,18 +164,24 @@ export function createWorkflowService(context: EngineContext): WorkflowService {
       return context.db.transaction(async (tx) => {
         await requireMachine(tx, workflow.runner)
         const [row] = await tx.query<WorkflowRow>(
-          `INSERT INTO workflows (name, steps, runner, required_secrets, disabled)
-           VALUES ($1, $2, $3, $4, coalesce($5::boolean, false))
+          `INSERT INTO workflows
+             (name, steps, runner, required_secrets, disabled, auto_start, edited_here)
+           VALUES ($1, $2, $3, $4, coalesce($5::boolean, false), $6, coalesce($7::boolean, false))
            ON CONFLICT (name) DO UPDATE SET steps = excluded.steps, runner = excluded.runner,
              required_secrets = excluded.required_secrets,
-             disabled = coalesce($5::boolean, workflows.disabled)
+             disabled = coalesce($5::boolean, workflows.disabled),
+             auto_start = CASE WHEN $8 THEN excluded.auto_start ELSE workflows.auto_start END,
+             edited_here = coalesce($7::boolean, workflows.edited_here)
            RETURNING *`,
           [
             workflow.name,
             JSON.stringify(workflow.steps),
             JSON.stringify(workflow.runner),
             workflow.requiredSecrets,
-            workflow.disabled ?? null
+            workflow.disabled ?? null,
+            workflow.autoStart ?? null,
+            workflow.editedHere ?? null,
+            workflow.autoStart !== undefined
           ]
         )
         const saved = toWorkflow(row)

@@ -16,7 +16,7 @@ import {
   type TicketFacts,
   type TicketService
 } from '../contracts'
-import { readAutoStart } from '../auto-start'
+import { startsAlone } from '../auto-start'
 import { redactSecrets } from '../redaction'
 import {
   forbid,
@@ -125,7 +125,7 @@ export function createTicketService(context: EngineContext): TicketService {
     return context.db.transaction(async (tx) => {
       await checkFields(tx, ticket)
       const at = now()
-      const awaitingLaunch = !(await readAutoStart(tx))
+      const awaitingLaunch = !(await startsAlone(tx, ticket.workflowName ?? null))
       const [row] = await tx.query<TicketRow>(
         `INSERT INTO tickets
            (id, project_id, title, body, priority, workflow_name, created_at, updated_at,
