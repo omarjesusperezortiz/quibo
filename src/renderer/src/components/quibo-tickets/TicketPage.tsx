@@ -6,6 +6,7 @@ import CommentMarkdown from '@/components/comment-markdown/CommentMarkdown'
 import { useTranslate } from '@/i18n/use-translate'
 import { QuiboStatePill } from '../quibo-shell/QuiboStatePill'
 import type { QuiboStateTone } from '../quibo-shell/quibo-state-tone'
+import { TicketTabList, type TicketTabItem } from './TicketTabList'
 import type {
   InsightsSpan,
   InsightsTrace
@@ -24,14 +25,15 @@ export type TicketPageData = {
   timeline?: TicketTimelineEntry[]
 }
 
-export type TicketTab = 'overview' | 'changes' | 'timeline' | 'trace'
+type TicketTab = 'overview' | 'timeline' | 'trace'
 
-const TABS: { id: TicketTab; label?: string }[] = [
+const TABS: { id: TicketTab; label: string }[] = [
   { id: 'overview', label: 'Overview' },
-  { id: 'changes' },
   { id: 'timeline', label: 'Timeline' },
   { id: 'trace', label: 'Trace' }
 ]
+
+export type TicketPane<Id extends string> = TicketTabItem<Id> & { content: React.ReactNode }
 
 const seconds = (ms: number): string => `${(ms / 1000).toFixed(1)}s`
 const stamp = (ms: number): string => new Date(ms).toISOString().replace('T', ' ').slice(0, 16)
@@ -117,37 +119,21 @@ function TraceView({ traces }: { traces: InsightsTrace[] }): React.JSX.Element {
   )
 }
 
-export function TicketPage({
+/** A ticket's header and tabs on a whole page. */
+export function TicketFullPage<Id extends string>({
   ticket,
-  traces,
-  overview,
-  changes,
-  initialTab = 'overview',
+  panes,
+  selected,
+  onSelect,
   onBack
 }: {
-  ticket: TicketPageData
-  traces?: InsightsTrace[]
-  /** Shown in place of the description alone. */
-  overview?: React.ReactNode
-  changes?: React.ReactNode
-  initialTab?: TicketTab
+  ticket: Pick<TicketPageData, 'id' | 'title' | 'status' | 'statusTone'>
+  panes: readonly TicketPane<Id>[]
+  selected: Id
+  onSelect: (id: Id) => void
   onBack?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const [tab, setTab] = useState<TicketTab>(initialTab)
-  const ticketTraces = useMemo(
-    () =>
-      (traces ?? []).filter(
-        (trace) => trace.sessionId !== null && ticket.sessionIds?.includes(trace.sessionId)
-      ),
-    [traces, ticket.sessionIds]
-  )
-  const known: Record<TicketTab, boolean> = {
-    overview: true,
-    changes: changes !== undefined,
-    timeline: ticket.timeline !== undefined,
-    trace: traces !== undefined
-  }
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background text-foreground">
       <header className="flex min-w-0 items-center gap-2 px-4 pt-3">
@@ -167,30 +153,46 @@ export function TicketPage({
           <Badge variant="secondary">{ticket.status}</Badge>
         )}
       </header>
-      <div role="tablist" className="flex shrink-0 gap-1 border-b border-border/50 px-3 pt-2">
-        {TABS.filter(({ id }) => known[id]).map(({ id, label }) => (
-          <button
-            key={id}
-            role="tab"
-            aria-selected={tab === id}
-            onClick={() => setTab(id)}
-            className={cn(
-              'rounded-t-md px-3 py-1.5 text-sm',
-              tab === id
-                ? 'border-b-2 border-foreground font-medium'
-                : 'text-muted-foreground hover:text-foreground'
-            )}
-          >
-            {label ?? t('quibo.ticket.tabChanges', 'Changes')}
-          </button>
-        ))}
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto scrollbar-sleek">
-        {tab === 'overview' ? (overview ?? <Overview ticket={ticket} />) : null}
-        {tab === 'changes' ? changes : null}
-        {tab === 'timeline' ? <Timeline entries={ticket.timeline ?? []} /> : null}
-        {tab === 'trace' ? <TraceView traces={ticketTraces} /> : null}
+      <TicketTabList tabs={panes} selected={selected} onSelect={onSelect} />
+      <div key={selected} className="min-h-0 flex-1 overflow-y-auto scrollbar-sleek">
+        {panes.find(({ id }) => id === selected)?.content}
       </div>
     </div>
+  )
+}
+
+/** The page of a ticket whose sessions and traces are known. */
+export function TicketPage({
+  ticket,
+  traces,
+  initialTab = 'overview'
+}: {
+  ticket: TicketPageData
+  traces?: InsightsTrace[]
+  initialTab?: TicketTab
+}): React.JSX.Element {
+  const [tab, setTab] = useState<TicketTab>(initialTab)
+  const ticketTraces = useMemo(
+    () =>
+      (traces ?? []).filter(
+        (trace) => trace.sessionId !== null && ticket.sessionIds?.includes(trace.sessionId)
+      ),
+    [traces, ticket.sessionIds]
+  )
+  const content: Record<TicketTab, React.ReactNode> = {
+    overview: <Overview ticket={ticket} />,
+    timeline: ticket.timeline && <Timeline entries={ticket.timeline} />,
+    trace: traces && <TraceView traces={ticketTraces} />
+  }
+  return (
+    <TicketFullPage
+      ticket={ticket}
+      panes={TABS.filter(({ id }) => content[id]).map((item) => ({
+        ...item,
+        content: content[item.id]
+      }))}
+      selected={tab}
+      onSelect={setTab}
+    />
   )
 }

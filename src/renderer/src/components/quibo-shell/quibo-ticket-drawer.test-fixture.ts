@@ -227,6 +227,7 @@ export function pipelineTicket(
       'quibo.getUsage': USAGE,
       'quibo.getEvals': EVALS,
       'quibo.getTicketChanges': CHANGES,
+      'quibo.getTicketSpec': { status: 'none' },
       'quibo.getTicketSteps': stepsAt(place),
       'quibo.getTicketComments': { status: 'ready', comments: [] },
       ...answers

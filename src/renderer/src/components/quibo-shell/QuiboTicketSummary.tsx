@@ -1,9 +1,11 @@
 import type React from 'react'
+import { Globe } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { QuiboTicketSteps } from '../../../../shared/quibo/ticket-steps'
 import { QuiboLinkedTickets } from './QuiboLinkedTickets'
 import { PipelineGap } from './QuiboPipelineCells'
+import { checksLabel } from './QuiboPipelinePullRequestMenu'
 import {
   ciCell,
   mergedCell,
@@ -26,6 +28,7 @@ function PullRequests({
 }: { detail: QuiboDrawerTicket } & Pick<QuiboPipelineRowActions, 'onOpenUrl'>): React.JSX.Element {
   const t = useTranslate()
   const pr = row?.card.pr
+  const previewUrl = row?.previewUrl
   const repo = GITHUB_REPO.exec(row?.prUrl ?? '')?.[1]
   const link = (url: string | null, content: React.ReactNode): React.ReactNode =>
     url ? (
@@ -44,7 +47,7 @@ function PullRequests({
     >
       {row && pr ? (
         <QuiboTicketCard>
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+          <div className="flex min-w-0 flex-1 basis-48 flex-wrap items-center gap-x-2 gap-y-1">
             <span className="font-mono font-medium">{link(row.prUrl, pr.label)}</span>
             {repo ? <span className="truncate text-muted-foreground">{repo}</span> : null}
           </div>
@@ -64,7 +67,11 @@ function PullRequests({
               </span>
               {link(
                 row.checksUrl,
-                ci ? <StatusText cell={ci} /> : <PipelineGap gap={row.gaps.ci} />
+                ci ? (
+                  <StatusText cell={{ ...ci, label: checksLabel(row, t) ?? ci.label }} />
+                ) : (
+                  <PipelineGap gap={row.gaps.ci} />
+                )
               )}
             </QuiboTicketPill>
             <QuiboTicketPill>
@@ -73,6 +80,12 @@ function PullRequests({
               </span>
               {review ? <StatusText cell={review} /> : <PipelineGap gap={row.gaps.review} />}
             </QuiboTicketPill>
+            {previewUrl ? (
+              <Button variant="outline" size="xs" onClick={() => onOpenUrl(previewUrl)}>
+                <Globe />
+                {t('quibo.shell.factory.openPreview', 'Preview')}
+              </Button>
+            ) : null}
           </div>
         </QuiboTicketCard>
       ) : (
@@ -88,6 +101,7 @@ export function QuiboTicketSummary({
   steps,
   messages,
   cloudSessions,
+  spec,
   card,
   agents,
   onOpenTicket,
@@ -98,6 +112,7 @@ export function QuiboTicketSummary({
   steps: QuiboTicketSteps | null
   messages: React.ReactNode
   cloudSessions: React.ReactNode
+  spec: React.ReactNode
   card: QuiboNotionCard | null
   agents: QuiboStandingAgents
   onOpenTicket: (ticket: QuiboSourcedTicket) => void
@@ -105,6 +120,7 @@ export function QuiboTicketSummary({
 } & QuiboPipelineRowActions): React.JSX.Element {
   return (
     <>
+      {spec}
       <QuiboTicketStage
         detail={detail}
         steps={steps}
@@ -114,14 +130,14 @@ export function QuiboTicketSummary({
       {detail.ticket ? (
         <>
           {messages}
-          <QuiboTicketAgents detail={detail} agents={agents} {...actions} />
-          {cloudSessions}
           <PullRequests detail={detail} onOpenUrl={actions.onOpenUrl} />
           <QuiboLinkedTickets
             linked={detail.linked}
             onOpenTicket={onOpenTicket}
             onOpenUrl={actions.onOpenUrl}
           />
+          <QuiboTicketAgents detail={detail} agents={agents} {...actions} />
+          {cloudSessions}
         </>
       ) : null}
     </>
