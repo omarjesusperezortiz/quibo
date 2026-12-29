@@ -1,4 +1,5 @@
 import type React from 'react'
+import { useState } from 'react'
 import {
   Check,
   CircleHelp,
@@ -10,11 +11,20 @@ import {
   X
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { QuiboPipelineRow } from './quibo-pipeline-rows'
-import { rowPullRequests } from './quibo-row-pull-requests'
+import { mergeablePullRequests, rowPullRequests } from './quibo-row-pull-requests'
 import { STATE_TEXT, type QuiboStateTone } from './quibo-state-tone'
+import { QuiboMergeDialog, type QuiboMergeTarget } from './QuiboMergeDialog'
+import { QUIBO_SHELL_THEME_VARS } from './quibo-shell-types'
 import { pipelineGapLabel } from './QuiboPipelineCells'
 import { checksLabel, QuiboPipelinePullRequestMenu } from './QuiboPipelinePullRequestMenu'
 import { ciCell, mergedCell, reviewCell } from './QuiboPipelineRow'
@@ -129,6 +139,60 @@ function merged({ prState, card }: QuiboPipelineRow, t: Translate): Checkpoint {
 
 const READ = { pr: pullRequest, checks, review, merged }
 
+/** Opens how the pull request merges, after asking which when there are several. */
+function MergeMark({
+  pulls,
+  onOpenUrl,
+  children
+}: {
+  pulls: readonly QuiboMergeTarget[]
+  onOpenUrl: (url: string) => void
+  children: React.ReactNode
+}): React.JSX.Element {
+  const t = useTranslate()
+  const [picked, setPicked] = useState<QuiboMergeTarget | null>(null)
+  const heading = t('quibo.shell.merge.how', 'How it merges')
+  const button = (onClick?: () => void): React.JSX.Element => (
+    <Button
+      variant="link-quiet"
+      size="inlineInherit"
+      className="min-w-0"
+      title={heading}
+      onClick={onClick}
+    >
+      {children}
+      <span className="sr-only">{heading}</span>
+    </Button>
+  )
+  return (
+    <>
+      {pulls.length === 1 ? (
+        button(() => setPicked(pulls[0]))
+      ) : (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>{button()}</DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="center"
+            className="dark w-64"
+            style={{ ...QUIBO_SHELL_THEME_VARS }}
+          >
+            <DropdownMenuLabel>{heading}</DropdownMenuLabel>
+            {pulls.map((pull) => (
+              <DropdownMenuItem key={pull.url} onSelect={() => setPicked(pull)}>
+                <span className="font-mono">{pull.label}</span>
+                <span className="truncate text-muted-foreground">{pull.repo}</span>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+      {picked ? (
+        <QuiboMergeDialog target={picked} onOpenUrl={onOpenUrl} onClose={() => setPicked(null)} />
+      ) : null}
+    </>
+  )
+}
+
 function CheckpointMark({
   id,
   row,
@@ -165,6 +229,15 @@ function CheckpointMark({
       <span className="sr-only">{`${heading}: ${said}`}</span>
     </span>
   )
+  const toMerge =
+    id === 'merged' ? mergeablePullRequests([row, ...row.linked].flatMap(rowPullRequests)) : []
+  if (toMerge.length > 0) {
+    return (
+      <MergeMark pulls={toMerge} onOpenUrl={onOpenUrl}>
+        {content}
+      </MergeMark>
+    )
+  }
   return known ? (
     <QuiboPipelinePullRequestMenu
       row={row}

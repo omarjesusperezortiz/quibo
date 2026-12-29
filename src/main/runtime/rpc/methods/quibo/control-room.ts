@@ -64,6 +64,7 @@ import { bindStructuredAgentSessionStream } from '../structured-sessions/subscri
 import { QUIBO_CLOUD_SESSION_METHODS } from './cloud-sessions'
 import { QUIBO_GITHUB_METHODS } from './github'
 import { QUIBO_SECRET_METHODS } from './secrets'
+import { QUIBO_MERGE_METHODS } from './merge'
 import { QUIBO_TICKET_CHANGE_METHODS } from './ticket-changes'
 import { QUIBO_BOT_MOVE_METHODS } from './bot-move'
 import { QUIBO_BOT_ORGANISATION_METHODS } from './bot-organisations'
@@ -267,6 +268,7 @@ export const QUIBO_CONTROL_ROOM_METHODS = [
     params: QuiboGetTicketCommentsParams,
     handler: async (params) => getQuiboTicketComments(params)
   }),
+  ...QUIBO_MERGE_METHODS,
   ...QUIBO_TICKET_CHANGE_METHODS,
   ...QUIBO_BOT_MOVE_METHODS,
   ...QUIBO_BOT_ORGANISATION_METHODS,

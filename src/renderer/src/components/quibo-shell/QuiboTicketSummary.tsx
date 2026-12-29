@@ -1,9 +1,11 @@
 import type React from 'react'
-import { Globe } from 'lucide-react'
+import { useState } from 'react'
+import { GitMerge, Globe } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { QuiboTicketSteps } from '../../../../shared/quibo/ticket-steps'
 import { QuiboLinkedTickets } from './QuiboLinkedTickets'
+import { QuiboMergeDialog } from './QuiboMergeDialog'
 import { PipelineGap } from './QuiboPipelineCells'
 import { checksLabel } from './QuiboPipelinePullRequestMenu'
 import {
@@ -18,12 +20,16 @@ import type { QuiboNotionCard } from './QuiboTicketDescription'
 import { QuiboTicketCard, QuiboTicketPill, QuiboTicketSection } from './QuiboTicketSection'
 import { QuiboTicketStage } from './QuiboTicketStage'
 import type { QuiboPipelineRow } from './quibo-pipeline-rows'
-import { rowPullRequests, type QuiboRowPullRequest } from './quibo-row-pull-requests'
+import {
+  mergeablePullRequests,
+  rowPullRequests,
+  type QuiboRowPullRequest
+} from './quibo-row-pull-requests'
 import type { QuiboSourcedTicket } from './quibo-work-items'
 import type { QuiboDrawerTicket } from './use-quibo-drawer-ticket'
 
 function PullRequestCard({
-  pull: { label, repo, url, checksUrl, state, ci, checks, review, previews },
+  pull,
   gaps,
   onOpenUrl
 }: {
@@ -31,7 +37,10 @@ function PullRequestCard({
   gaps: QuiboPipelineRow['gaps'] | null
   onOpenUrl: (url: string) => void
 }): React.JSX.Element {
+  const { label, repo, url, checksUrl, state, ci, checks, review, previews } = pull
   const t = useTranslate()
+  const [merging, setMerging] = useState(false)
+  const [toMerge] = mergeablePullRequests([pull])
   const link = (target: string | null, content: React.ReactNode): React.ReactNode =>
     target ? (
       <Button variant="link" size="inlineText" onClick={() => onOpenUrl(target)}>
@@ -98,6 +107,19 @@ function PullRequestCard({
             </span>
           </Button>
         ))}
+        {toMerge ? (
+          <Button variant="outline" size="xs" onClick={() => setMerging(true)}>
+            <GitMerge />
+            {t('quibo.shell.merge.how', 'How it merges')}
+          </Button>
+        ) : null}
+        {toMerge && merging ? (
+          <QuiboMergeDialog
+            target={toMerge}
+            onOpenUrl={onOpenUrl}
+            onClose={() => setMerging(false)}
+          />
+        ) : null}
       </div>
     </QuiboTicketCard>
   )

@@ -2,6 +2,7 @@ import type { QuiboEngineTicket } from '../../../../shared/quibo/control-room-ty
 import type { QuiboExternalPullRequest } from '../../../../shared/quibo/external-ticket-schema'
 import type { QuiboPreview } from '../../../../shared/quibo/pull-request-previews'
 import { checkedHttpsUrl } from './quibo-https-url'
+import type { QuiboMergeTarget } from './QuiboMergeDialog'
 import type { QuiboPipelineRow } from './quibo-pipeline-rows'
 
 /** One pull request of a ticket, wherever it was read. */
@@ -71,6 +72,12 @@ export function rowPullRequests(row: QuiboPipelineRow): QuiboRowPullRequest[] {
       ]
     : [...others]
 }
+
+/** Those on GitHub that somebody can still merge. */
+export const mergeablePullRequests = (pulls: readonly QuiboRowPullRequest[]): QuiboMergeTarget[] =>
+  pulls.flatMap(({ url, label, repo, state }) =>
+    url && REPO.test(url) && isLive(state) ? [{ url, label, repo }] : []
+  )
 
 /** The pull requests that can have a preview now. */
 export const previewablePullRequests = (rows: readonly QuiboPipelineRow[]): string[] =>

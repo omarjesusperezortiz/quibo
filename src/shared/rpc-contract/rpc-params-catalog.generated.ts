@@ -1004,6 +1004,7 @@ import {
   QuiboStartEvaluationParams
 } from './quibo/control-room-params'
 import { QuiboCreateOrganisationParams } from './quibo/create-organisation-params'
+import { QuiboGetMergeStateParams, QuiboMergePullRequestParams } from './quibo/merge-params'
 import {
   QuiboAskWorkflowChangeParams,
   QuiboSaveWorkflowParams,
@@ -2517,6 +2518,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'quibo.getEvals': QuiboGetUsageParams,
   'quibo.getGithubRepositoryFacts': QuiboGetGithubRepositoryFactsParams,
   'quibo.getMachineHealth': null,
+  'quibo.getMergeState': QuiboGetMergeStateParams,
   'quibo.getOrgDirectory': QuiboGetOrgDirectoryParams,
   'quibo.getOrgSnapshot': QuiboGetOrgSnapshotParams,
   'quibo.getPullRequestPreviews': QuiboGetPullRequestPreviewsParams,
@@ -2541,6 +2543,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'quibo.listOwnPullRequests': QuiboListOwnPullRequestsParams,
   'quibo.listSecrets': QuiboListSecretsParams,
   'quibo.makeTicketDiagrams': QuiboMakeTicketDiagramsParams,
+  'quibo.mergePullRequest': QuiboMergePullRequestParams,
   'quibo.messageCloudSession': QuiboMessageCloudSessionParams,
   'quibo.packBot': QuiboPackBotParams,
   'quibo.postTicketDiagrams': QuiboPostTicketDiagramsParams,
