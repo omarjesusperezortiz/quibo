@@ -13,6 +13,7 @@ import {
   QuiboGetTicketChangesParams,
   QuiboGetTicketCommentsParams,
   QuiboGetTicketDiagramsParams,
+  QuiboGetTicketSpecParams,
   QuiboGetTicketStepsParams,
   QuiboGetUsageParams,
   QuiboInviteMemberParams,
@@ -49,6 +50,7 @@ import {
   makeQuiboTicketDiagrams,
   postQuiboTicketDiagrams
 } from '../../../../quibo-control-room/ticket-changes/ticket-changes-service'
+import { getQuiboTicketSpec } from '../../../../quibo-control-room/ticket-changes/read-ticket-spec'
 import { answerQuiboTicket } from '../../../../quibo-control-room/answer-ticket'
 import { editQuiboTicket } from '../../../../quibo-control-room/edit-ticket'
 import { getQuiboTicketComments } from '../../../../quibo-control-room/ticket-comments'
@@ -234,6 +236,13 @@ export const QUIBO_CONTROL_ROOM_METHODS = [
     share: 'not-shared',
     params: QuiboGetTicketChangesParams,
     handler: async (params, { runtime }) => getQuiboTicketChanges(params, runtime)
+  }),
+  defineMethod({
+    name: 'quibo.getTicketSpec',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: QuiboGetTicketSpecParams,
+    handler: async (params, { runtime }) => getQuiboTicketSpec(params, runtime)
   }),
   defineMethod({
     name: 'quibo.getTicketSteps',

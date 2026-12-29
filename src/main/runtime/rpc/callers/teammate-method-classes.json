@@ -1281,6 +1281,7 @@
     "quibo.getTicketChanges",
     "quibo.getTicketComments",
     "quibo.getTicketDiagrams",
+    "quibo.getTicketSpec",
     "quibo.getTicketSteps",
     "quibo.getUsage",
     "quibo.inviteMember",

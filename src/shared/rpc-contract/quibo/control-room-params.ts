@@ -1,7 +1,9 @@
 import { z } from 'zod'
+import { GITHUB_REPO } from '../../quibo/cloud-session'
 import { QUIBO_KEPT_ENVIRONMENTS } from '../../quibo/organisation-secrets'
 import { QUIBO_INVITE_ROLES } from '../../quibo/invite-member'
 import { STANDING_ROLES } from '../../quibo/standing-roles'
+import { isRepositoryPath } from '../../quibo/ticket-spec'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 
 export const QuiboGetOrgSnapshotParams = lazyZodSchema(() =>
@@ -228,6 +230,20 @@ const changeSource = () => ({
 })
 
 export const QuiboGetTicketChangesParams = lazyZodSchema(() => z.object(changeSource()))
+export const QuiboGetTicketSpecParams = lazyZodSchema(() =>
+  z.object({
+    ...changeSource(),
+    /** Where to look when there is no pull request yet. */
+    branch: z
+      .object({
+        repo: z.string().regex(GITHUB_REPO).refine(isRepositoryPath),
+        name: z.string().min(1).max(300)
+      })
+      .nullable(),
+    /** The file the ticket names; null finds it among the changed files. */
+    file: z.string().max(1000).refine(isRepositoryPath, 'Invalid path').nullable()
+  })
+)
 export const QuiboGetTicketDiagramsParams = lazyZodSchema(() => z.object(ticketRef()))
 export const QuiboMakeTicketDiagramsParams = lazyZodSchema(() =>
   z.object({ ...ticketRef(), ...changeSource(), title: z.string().max(1000) })
@@ -237,6 +253,7 @@ export const QuiboPostTicketDiagramsParams = lazyZodSchema(() =>
 )
 
 export type QuiboGetTicketChangesArgs = z.infer<typeof QuiboGetTicketChangesParams>
+export type QuiboGetTicketSpecArgs = z.infer<typeof QuiboGetTicketSpecParams>
 export type QuiboGetTicketDiagramsArgs = z.infer<typeof QuiboGetTicketDiagramsParams>
 export type QuiboMakeTicketDiagramsArgs = z.infer<typeof QuiboMakeTicketDiagramsParams>
 export type QuiboPostTicketDiagramsArgs = z.infer<typeof QuiboPostTicketDiagramsParams>

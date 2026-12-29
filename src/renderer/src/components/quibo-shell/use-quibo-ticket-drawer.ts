@@ -30,6 +30,8 @@ export type QuiboTicketDrawer = {
   reload: () => void
 }
 
+export type QuiboTicketTab = 'overview' | 'spec' | 'changes' | 'conversations'
+
 type Opened = {
   ticket: QuiboTicketRef
   findRow: () => HTMLElement | null
@@ -39,6 +41,7 @@ type Opened = {
   id: number
   expanded: boolean
   full: boolean
+  tab: QuiboTicketTab
   reloads: number
 }
 
@@ -76,10 +79,11 @@ export function useQuiboTicketDrawer(at: DrawerScope) {
       id,
       expanded: last?.expanded ?? false,
       full: false,
+      tab: 'overview',
       reloads: 0
     }))
   }
-  const change = (next: Partial<Pick<Opened, 'ticket' | 'expanded' | 'full'>>): void =>
+  const change = (next: Partial<Pick<Opened, 'ticket' | 'expanded' | 'full' | 'tab'>>): void =>
     setOpened((last) => last && { ...last, ...next })
 
   const close = (): void => {

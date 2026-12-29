@@ -24,7 +24,8 @@ import {
   pause,
   pipelineTicket,
   pressLabel,
-  scrolledTo
+  scrolledTo,
+  type DrawerFixture
 } from './quibo-ticket-drawer.test-fixture'
 
 export const compact = pipelineTicket('Checkout page', [], { place: 2 })
@@ -44,6 +45,29 @@ export const rejecting = pipelineTicket('Search by order number', ['Reject'], { 
 export const needsOwner = pipelineTicket('Retry failed payments', [], { place: 1 })
 export const question = pipelineTicket('Retry failed payments', [], ASKED)
 export const open = pipelineTicket('Export invoices')
+const spec = (path: string, content: string) => ({
+  'quibo.getTicketSpec': { status: 'ready', path, content, headOid: 'c6e898910000', url: null }
+})
+const TEXT = spec(
+  'docs/spec-T-105.md',
+  '# Search by order number\n\nPeople can find an order by its number.\n\n1. A search box on the orders page\n2. One request for each search\n\n## The screen\n\nThe box sits above the list.\n\n## What we save\n\n| Field | Why |\n| --- | --- |\n| number | To find it again |\n\n## Still to decide\n\nHow many results fit on a page?'
+)
+const PAGE = spec(
+  'docs/spec-T-105.html',
+  '<h2>Search</h2><p id="n">0 results</p><button onclick="n.textContent=1+parseInt(n.textContent)+\' results\'">Search</button><script>n.textContent="2 results"</script>'
+)
+const WITH_PR: QuiboOrgSnapshot = {
+  ...SEEDED,
+  tickets: SEEDED.tickets.map((ticket) =>
+    ticket.id === AGENT_TICKETS[2].id ? { ...ticket, facts: SEEDED.tickets[0].facts } : ticket
+  )
+}
+const specTicket = (answers: DrawerFixture['answers'], labels: readonly string[]) =>
+  pipelineTicket('Search by order number', labels, { place: 4, snapshot: WITH_PR, answers })
+export const specInOverview = specTicket(TEXT, [])
+export const specTab = specTicket(TEXT, ['Spec'])
+export const specFull = specTicket(TEXT, ['Open full view', 'Spec'])
+export const specPage = specTicket(PAGE, ['Spec'])
 const HELD: QuiboOrgSnapshot = {
   ...SEEDED,
   tickets: SEEDED.tickets.map((ticket) =>

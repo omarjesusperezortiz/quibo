@@ -1,23 +1,24 @@
 import type React from 'react'
 import { useEffect, useRef, useState } from 'react'
-import { ExternalLink, Maximize2, Minimize2, SquareArrowOutUpRight, X } from 'lucide-react'
-import { NotionIcon } from '@/components/icons/NotionIcon'
-import { Badge } from '@/components/ui/badge'
+import { ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import type { QuiboOrgSummary } from '../../../../shared/quibo/control-room-types'
-import { TicketPage } from '../quibo-tickets/TicketPage'
+import { cn } from '@/lib/class-names'
+import { TicketFullPage, type TicketPane } from '../quibo-tickets/TicketPage'
+import { TicketTabList } from '../quibo-tickets/TicketTabList'
 import { useNotionCard } from './use-notion-card'
 import { checkedHttpsUrl } from './quibo-https-url'
 import type { QuiboPipelineRowActions } from './QuiboPipelineRow'
 import { pipelineRowTone } from './quibo-state-tone'
-import { QuiboTicketActions } from './QuiboTicketActions'
+import { QuiboTicketActions, QuiboTicketApproval } from './QuiboTicketActions'
 import { QuiboTicketMenu } from './QuiboTicketMenu'
 import { QuiboTicketChanges } from './QuiboTicketChanges'
 import { drawerWidthStyle, QuiboTicketDrawerResizeHandle } from './QuiboTicketDrawerResizeHandle'
-import type { QuiboStandingAgents } from './QuiboTicketAgents'
+import { QuiboTicketAgents, type QuiboStandingAgents } from './QuiboTicketAgents'
+import { QuiboTicketDrawerHeader, QuiboTicketExpandHint } from './QuiboTicketDrawerHeader'
+import { QuiboTicketSpec, QuiboTicketSpecCard } from './QuiboTicketSpec'
 import { QuiboAnswerAgent } from './QuiboAnswerAgent'
 import { QuiboMissingTicket } from './QuiboMissingTicket'
 import type { QuiboCloudSessionHandlers } from './QuiboCloudSessionActions'
@@ -25,18 +26,17 @@ import { QuiboTicketMessages } from './QuiboTicketMessages'
 import { QuiboTicketCloudSessions } from './QuiboTicketCloudSessions'
 import { QuiboTicketMore } from './QuiboTicketMore'
 import { QuiboTicketCosts, QuiboTicketEvaluationSection } from './QuiboTicketReports'
-import { QuiboTicketSection } from './QuiboTicketSection'
-import { QuiboTicketStatus, ticketStatusLabel } from './QuiboTicketStage'
+import { ticketStatusLabel } from './QuiboTicketStage'
 import { QuiboTicketSummary } from './QuiboTicketSummary'
-import { TimeAgo } from './QuiboHealthTables'
-import { formatComputerName } from './QuiboTopBar'
 import { ticketName } from './quibo-external-ticket'
 import { useQuiboDrawerTicket } from './use-quibo-drawer-ticket'
 import type { QuiboSourcedTicket } from './quibo-work-items'
 import { useQuiboTicketComments, useQuiboTicketSteps } from './use-quibo-ticket-steps'
 import type { QuiboPipelineData } from './use-quibo-pipeline-rows'
 import type { QuiboShellState } from './use-quibo-shell-state'
-import type { QuiboTicketDrawerState } from './use-quibo-ticket-drawer'
+import type { QuiboTicketDrawerState, QuiboTicketTab } from './use-quibo-ticket-drawer'
+import { useQuiboTicketSpec } from './use-quibo-ticket-spec'
+import { useTicketChangesQuestion } from './use-ticket-changes-question'
 
 const WIDTHS = { compact: 460, expanded: 720 }
 const NOTION_HOST = /(^|\.)notion\.(so|com|site)$/
@@ -58,25 +58,6 @@ const openExternal = (url: string): void => {
 const isNotionUrl = (value: string | null | undefined): boolean => {
   const url = checkedHttpsUrl(value)
   return url !== null && NOTION_HOST.test(new URL(url).hostname)
-}
-
-function IconAction({
-  label,
-  children,
-  ...props
-}: React.ComponentProps<typeof Button> & { label: string }): React.JSX.Element {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button variant="ghost" size="icon-xs" aria-label={label} {...props}>
-          {children}
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent side="bottom" sideOffset={4}>
-        {label}
-      </TooltipContent>
-    </Tooltip>
-  )
 }
 
 function OpenTicket({
@@ -111,6 +92,8 @@ function OpenTicket({
   const steps = useQuiboTicketSteps(ticket, computer?.snapshot?.syncedAt ?? null)
   const messages = useQuiboTicketComments(ticket, computer?.snapshot?.syncedAt ?? null)
   const { expanded, full } = opened
+  const question = useTicketChangesQuestion(ticket, row?.prUrl ?? null)
+  const spec = useQuiboTicketSpec(question, row, ticket?.body ?? '')
 
   useEffect(() => {
     panelRef.current?.focus({ preventScroll: true })
@@ -197,11 +180,109 @@ function OpenTicket({
       ) : null}
     </>
   )
-  const changes = ticket?.source ? (
-    <QuiboTicketChanges ticket={ticket} prUrl={row?.prUrl ?? null} onOpenUrl={openExternal} />
-  ) : undefined
+  const conversations = (
+    <>
+      <QuiboTicketAgents detail={detail} agents={agents} {...actions} />
+      {cloudSessionsSection}
+      <QuiboTicketMessages messages={messages} all />
+    </>
+  )
+  const { tab: wanted } = opened
+  const selectTab = (tab: QuiboTicketTab): void => drawer.change({ tab })
+  const pending = detail.approvals[0]
+  const decision = pending ? (
+    <div className="border-t border-border pt-4">
+      <QuiboTicketApproval
+        approval={pending}
+        busy={state.busyActionId === pending.key}
+        onDecide={(choice, note) => void state.decideApproval(pending, choice, note)}
+      />
+    </div>
+  ) : null
+  const panesOf = (whole: boolean): TicketPane<QuiboTicketTab>[] => [
+    {
+      id: 'overview',
+      label: t('quibo.ticket.tabOverview', 'Overview'),
+      waits:
+        ticket?.status === 'needs-approval' || ticket?.status === 'needs-owner'
+          ? t('quibo.ticket.waitsHere', 'Something waits for you here')
+          : undefined,
+      content: (
+        <>
+          {actionBar}
+          <QuiboTicketSummary
+            detail={detail}
+            steps={steps}
+            messages={messagesSection(whole || expanded)}
+            cloudSessions={cloudSessionsSection}
+            spec={
+              spec ? (
+                <QuiboTicketSpecCard
+                  spec={spec}
+                  deciding={ticket?.status === 'needs-approval'}
+                  onOpen={() => selectTab('spec')}
+                />
+              ) : null
+            }
+            card={card}
+            agents={agents}
+            onOpenTicket={openTicket}
+            onOpenWorkflow={data.onOpenWorkflow}
+            {...actions}
+          />
+          {whole || expanded ? more : null}
+        </>
+      )
+    },
+    ...(spec
+      ? [
+          {
+            id: 'spec' as const,
+            label: t('quibo.shell.factory.openSpec', 'Spec'),
+            content: (
+              <QuiboTicketSpec spec={spec} wide={whole} onOpenUrl={openExternal}>
+                {decision}
+              </QuiboTicketSpec>
+            )
+          }
+        ]
+      : []),
+    ...(question
+      ? [
+          {
+            id: 'changes' as const,
+            label: t('quibo.ticket.tabChanges', 'Changes'),
+            content: <QuiboTicketChanges question={question} onOpenUrl={openExternal} />
+          }
+        ]
+      : []),
+    ...(ticket
+      ? [
+          {
+            id: 'conversations' as const,
+            label: t('quibo.ticket.tabConversations', 'Conversations'),
+            count:
+              (row?.cloudSessions.length ?? 0) +
+              (messages?.status === 'ready' ? messages.comments.length : 0),
+            content: conversations
+          }
+        ]
+      : [])
+  ]
+  // A tab goes when its document does.
+  const shownTab = (panes: readonly TicketPane<QuiboTicketTab>[]): QuiboTicketTab =>
+    panes.some(({ id }) => id === wanted) ? wanted : 'overview'
 
   if (full) {
+    const panes: TicketPane<QuiboTicketTab>[] = gone
+      ? [
+          {
+            id: 'overview',
+            label: t('quibo.ticket.tabOverview', 'Overview'),
+            content: <QuiboMissingTicket detail={detail} />
+          }
+        ]
+      : panesOf(true)
     return (
       <section
         ref={panelRef}
@@ -210,49 +291,40 @@ function OpenTicket({
         data-quibo-ticket-drawer="full"
         className="flex min-h-0 flex-1 flex-col outline-none"
       >
-        <TicketPage
+        <TicketFullPage
           ticket={{
             id: named ? ticketName(named) : '',
             title,
             status: !ticket
               ? ((card?.result?.ok ? card.result.task.status : card?.task.status) ?? '')
               : ticketStatusLabel(row, ticket.status, t),
-            statusTone: row ? pipelineRowTone(row) : undefined,
-            description: ''
+            statusTone: row ? pipelineRowTone(row) : undefined
           }}
-          overview={
-            gone ? (
-              <QuiboMissingTicket detail={detail} />
-            ) : (
-              <div className="mx-auto max-w-4xl pt-4">
-                <div className="flex justify-end px-4">{menu}</div>
-                {actionBar}
-                <QuiboTicketSummary
-                  detail={detail}
-                  steps={steps}
-                  messages={messagesSection(true)}
-                  cloudSessions={cloudSessionsSection}
-                  card={card}
-                  agents={agents}
-                  onOpenTicket={openTicket}
-                  onOpenWorkflow={data.onOpenWorkflow}
-                  {...actions}
-                />
-                {more}
-              </div>
-            )
-          }
-          changes={changes}
+          panes={panes.map((pane) => ({
+            ...pane,
+            content:
+              pane.id === 'overview' ? (
+                <div className="mx-auto max-w-4xl pt-4">
+                  <div className="flex justify-end px-4">{menu}</div>
+                  {pane.content}
+                </div>
+              ) : pane.id === 'conversations' ? (
+                <div className="mx-auto max-w-4xl">{pane.content}</div>
+              ) : (
+                pane.content
+              )
+          }))}
+          selected={shownTab(panes)}
+          onSelect={selectTab}
           onBack={() => drawer.change({ full: false })}
         />
       </section>
     )
   }
 
+  const panes = gone ? [] : panesOf(false)
+  const selected = shownTab(panes)
   const mode = expanded ? 'expanded' : 'compact'
-  const expandLabel = expanded
-    ? t('quibo.shell.drawer.collapse', 'Collapse')
-    : t('quibo.shell.drawer.expand', 'Expand')
   return (
     <aside
       ref={panelRef}
@@ -268,112 +340,44 @@ function OpenTicket({
         width={widths[mode]}
         onWidthChange={(width) => onWidthChange({ ...widths, [mode]: width })}
       />
-      <header className="flex shrink-0 flex-col gap-1.5 px-4 pt-3 pb-3">
-        <div className="flex items-start gap-2">
-          <div className="flex min-h-6 min-w-0 flex-wrap items-center gap-2">
-            <Badge variant="compactMuted">
-              {fromNotion ? <NotionIcon /> : null}
-              {fromNotion
-                ? t('quibo.shell.drawer.fromNotion', 'Notion')
-                : internal
-                  ? t('quibo.shell.drawer.fromInternal', 'Internal')
-                  : t('quibo.shell.drawer.fromEngine', 'Engine')}
-            </Badge>
-            {named ? (
-              <span className="font-mono text-xs text-muted-foreground">{ticketName(named)}</span>
-            ) : null}
-            <QuiboTicketStatus detail={detail} />
-            {ticket?.createdAt ? (
-              <span className="truncate text-2xs text-muted-foreground">
-                <TimeAgo at={ticket.createdAt} />
-              </span>
-            ) : null}
-            {state.activeComputer.isAllMachines && ticket?.source ? (
-              <span className="truncate text-2xs text-muted-foreground">
-                {formatComputerName(ticket.source.computerName)}
-              </span>
-            ) : null}
-          </div>
-          <div className="ml-auto flex shrink-0 items-center gap-1">
-            {gone ? null : (
-              <>
-                <Button
-                  variant="outline"
-                  size="xs"
-                  onClick={() => drawer.change({ expanded: !expanded })}
-                >
-                  {expanded ? <Minimize2 /> : <Maximize2 />}
-                  {expandLabel}
-                </Button>
-                {internal ? null : (
-                  <Button
-                    variant="outline"
-                    size="xs"
-                    aria-label={t('quibo.shell.drawer.openFull', 'Open full view')}
-                    onClick={() => drawer.change({ full: true })}
-                  >
-                    <SquareArrowOutUpRight />
-                    {t('quibo.shell.drawer.fullView', 'Full view')}
-                  </Button>
-                )}
-              </>
-            )}
-            {menu}
-            <IconAction label={t('quibo.shell.drawer.close', 'Close')} onClick={drawer.list.close}>
-              <X />
-            </IconAction>
-          </div>
-        </div>
-        <h2 className="text-base leading-snug font-semibold break-words">{title}</h2>
-      </header>
-      <div className="min-h-0 flex-1 overflow-y-auto scrollbar-sleek">
+      <QuiboTicketDrawerHeader
+        detail={detail}
+        title={title}
+        source={fromNotion ? 'notion' : internal ? 'internal' : 'engine'}
+        expanded={expanded}
+        gone={gone}
+        menu={menu}
+        showsComputer={state.activeComputer.isAllMachines === true}
+        onExpandedChange={(next) => drawer.change({ expanded: next })}
+        onFull={internal ? null : () => drawer.change({ full: true })}
+        onClose={drawer.list.close}
+      />
+      {panes.length > 1 ? (
+        <TicketTabList
+          tabs={panes}
+          selected={selected}
+          label={t('quibo.ticket.parts', 'Parts of the ticket')}
+          onSelect={selectTab}
+        />
+      ) : null}
+      <div
+        key={selected}
+        className={cn(
+          'min-h-0 flex-1 overflow-y-auto scrollbar-sleek',
+          selected === 'overview' && panes.length > 1 && 'pt-3'
+        )}
+      >
         {gone ? (
           <QuiboMissingTicket detail={detail} />
         ) : (
-          <>
-            {actionBar}
-            <QuiboTicketSummary
-              detail={detail}
-              steps={steps}
-              messages={messagesSection(expanded)}
-              cloudSessions={cloudSessionsSection}
-              card={card}
-              agents={agents}
-              onOpenTicket={openTicket}
-              onOpenWorkflow={data.onOpenWorkflow}
-              {...actions}
-            />
-            {expanded ? (
-              <>
-                {more}
-                {changes ? (
-                  <QuiboTicketSection id="changes" title={t('quibo.ticket.tabChanges', 'Changes')}>
-                    <div className="-mx-4">{changes}</div>
-                  </QuiboTicketSection>
-                ) : null}
-              </>
-            ) : (
-              <div className="border-t border-border px-4 py-3">
-                <div className="rounded-md border border-dashed border-border">
-                  <Button
-                    variant="ghost-muted"
-                    size="toolbar"
-                    className="w-full"
-                    onClick={() => drawer.change({ expanded: true })}
-                  >
-                    <Maximize2 />
-                    {ticket
-                      ? t(
-                          'quibo.shell.drawer.expandHint',
-                          'Expand for links, full activity, runs & costs'
-                        )
-                      : t('quibo.shell.drawer.expandLinks', 'Expand for the description and links')}
-                  </Button>
-                </div>
-              </div>
-            )}
-          </>
+          panes.find(({ id }) => id === selected)?.content
         )}
+        {selected === 'overview' && !gone && !expanded ? (
+          <QuiboTicketExpandHint
+            onlyCard={!ticket}
+            onExpand={() => drawer.change({ expanded: true })}
+          />
+        ) : null}
       </div>
     </aside>
   )

@@ -5,7 +5,7 @@ import type {
 } from '../../../../shared/quibo/ticket-changes'
 import { defineFixture } from '../../component-fixtures/component-fixture'
 import { TicketChangesView } from './TicketChangesView'
-import { TicketPage } from './TicketPage'
+import { TicketFullPage } from './TicketPage'
 import type { TicketChangesState } from './use-ticket-changes'
 
 const HEAD = '4f2a9c1d7e3b5a6088c4d2e1f0a9b8c7d6e5f401'
@@ -69,31 +69,37 @@ function Sample({
   // Fixed, because diagrams draw after the frame is measured; `showEnd` captures the rest.
   return (
     <div className="flex" style={{ height: 860 }}>
-      <TicketPage
+      <TicketFullPage
         ticket={{
           id: 'T-101',
           title: 'Checkout page keeps the cart after sign-in',
-          status: 'Review',
-          description: ''
+          status: 'Review'
         }}
-        initialTab="changes"
+        selected="changes"
+        onSelect={() => {}}
         onBack={() => {}}
-        changes={
-          <TicketChangesView
-            state={{
-              changes: ready,
-              diagrams: { run: { state: 'idle' }, diagrams: null },
-              running: false,
-              posting: false,
-              posted: null,
-              make: () => {},
-              post: () => {},
-              ...state
-            }}
-            prUrl={prUrl}
-            onOpenUrl={() => {}}
-          />
-        }
+        panes={[
+          {
+            id: 'changes',
+            label: 'Changes',
+            content: (
+              <TicketChangesView
+                state={{
+                  changes: ready,
+                  diagrams: { run: { state: 'idle' }, diagrams: null },
+                  running: false,
+                  posting: false,
+                  posted: null,
+                  make: () => {},
+                  post: () => {},
+                  ...state
+                }}
+                prUrl={prUrl}
+                onOpenUrl={() => {}}
+              />
+            )
+          }
+        ]}
       />
     </div>
   )

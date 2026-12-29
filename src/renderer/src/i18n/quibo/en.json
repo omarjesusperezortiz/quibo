@@ -5705,6 +5705,17 @@
       "machines": {
         "hint": "Your computers and what runs on them.",
         "remoteHosts": "Remote hosts"
+      },
+      "spec": {
+        "pageStopped": "This page stopped answering, so Quibo closed it.",
+        "parts": "Parts of the document",
+        "commit": "at commit {{commit}}",
+        "openOutside": "Open in the browser",
+        "elsewhere": "The ticket links to a spec outside its repository.",
+        "needsUpdate": "Update Quibo on this ticket’s computer to read it.",
+        "unavailable": "Could not read the spec: {{error}}",
+        "openPage": "Open the spec, it is a page you can try",
+        "open": "Open the spec"
       }
     },
     "ticket": {
@@ -5747,7 +5758,11 @@
         "notMade": "Changed flow, and before and after",
         "notMadeHint": "An agent draws these two from the diff. It starts only when you press Make diagrams.",
         "noPullRequest": "This ticket has no pull request on GitHub, so there is nowhere to post the diagrams."
-      }
+      },
+      "tabOverview": "Overview",
+      "waitsHere": "Something waits for you here",
+      "tabConversations": "Conversations",
+      "parts": "Parts of the ticket"
     },
     "notices": {
       "needsYou": "Needs you"

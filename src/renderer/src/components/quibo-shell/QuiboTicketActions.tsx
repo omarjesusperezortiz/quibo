@@ -19,7 +19,7 @@ type ActionState = Pick<
 const primary = cn(buttonVariants({ size: 'xs' }), 'h-7')
 const quiet = cn(buttonVariants({ variant: 'outline', size: 'xs' }), 'h-7')
 
-function Approval({
+export function QuiboTicketApproval({
   approval,
   busy,
   onDecide
@@ -172,7 +172,7 @@ export function QuiboTicketActions({
             <p className="text-sm break-words">{ticket.reason}</p>
           ) : null}
           {approvals.map((approval) => (
-            <Approval
+            <QuiboTicketApproval
               key={approval.key}
               approval={approval}
               busy={state.busyActionId === approval.key}
