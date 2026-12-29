@@ -22,7 +22,11 @@ const GH_TIMEOUT_MS = 30_000
 type ReadyChanges = Extract<QuiboTicketChanges, { status: 'ready' }>
 /** `readPatch` is separate: only the agent needs the text of the diff. */
 export type TicketChangesRead =
-  | { changes: ReadyChanges; readPatch: () => Promise<string> }
+  | {
+      changes: ReadyChanges
+      readPatch: () => Promise<string>
+      readFilePatch: (path: string) => Promise<string | null>
+    }
   | { changes: Exclude<QuiboTicketChanges, ReadyChanges>; readPatch: null }
 
 const nothing = (reason: 'no-git' | 'no-branch' | 'no-base'): TicketChangesRead => ({
@@ -63,6 +67,26 @@ async function readWorkspace(
   if (summary.status !== 'ready' || !mergeBase || !headOid) {
     throw new Error(summary.errorMessage ?? `Could not compare the branch with ${base}.`)
   }
+  const diff = async (...paths: string[]): Promise<string> => {
+    const { stdout } = await gitExecFileAsync(
+      [
+        '-c',
+        'core.quotePath=false',
+        'diff',
+        '--patch',
+        '-M',
+        '--no-color',
+        '--no-ext-diff',
+        '--no-textconv',
+        mergeBase,
+        headOid,
+        '--',
+        ...paths
+      ],
+      { ...gitOptionsForWorktree(worktree.path, gitOptions), maxBuffer: MAX_PATCH_BYTES }
+    )
+    return stdout
+  }
   return {
     changes: {
       status: 'ready',
@@ -75,24 +99,8 @@ async function readWorkspace(
         removed: removed ?? null
       }))
     },
-    readPatch: async () => {
-      const { stdout } = await gitExecFileAsync(
-        [
-          '-c',
-          'core.quotePath=false',
-          'diff',
-          '--patch',
-          '-M',
-          '--no-color',
-          '--no-ext-diff',
-          '--no-textconv',
-          mergeBase,
-          headOid
-        ],
-        { ...gitOptionsForWorktree(worktree.path, gitOptions), maxBuffer: MAX_PATCH_BYTES }
-      )
-      return stdout
-    }
+    readPatch: () => diff(),
+    readFilePatch: (path) => diff(`:(top,literal)${path}`)
   }
 }
 
@@ -169,7 +177,8 @@ async function readPullRequest({
         .map(
           (file) => `diff --git a/${file.path} b/${file.path}\n${file.patch ?? '(no text diff)'}\n`
         )
-        .join('')
+        .join(''),
+    readFilePatch: async (path) => files.find((file) => file.path === path)?.patch ?? null
   }
 }
 

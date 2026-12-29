@@ -6,11 +6,15 @@ const MAX_DIAGRAM_CHARS = 20_000
 
 const SEQUENCE_MARK = '=== SEQUENCE ==='
 const BEFORE_AFTER_MARK = '=== BEFORE AFTER ==='
+const SUMMARY_MARK = '=== IN SHORT ==='
+const PLACES_MARK = '=== WORTH READING ==='
+const MAX_PLACES = 7
+const MAX_PLACE_CHARS = 200
 export const QUIBO_DIAGRAMS_COMMENT_MARKER = '<!-- quibo:change-diagrams -->'
 
 type Area = { name: string; files: QuiboChangedFile[] }
 
-const churn = (file: QuiboChangedFile): number => (file.added ?? 0) + (file.removed ?? 0)
+export const churn = (file: QuiboChangedFile): number => (file.added ?? 0) + (file.removed ?? 0)
 const sum = (files: readonly QuiboChangedFile[], key: 'added' | 'removed'): number =>
   files.reduce((total, file) => total + (file[key] ?? 0), 0)
 
@@ -85,7 +89,7 @@ export function changeDiagramsPrompt(input: {
   files: readonly QuiboChangedFile[]
   patch: string
 }): string {
-  return `You explain a code change with two Mermaid diagrams, for someone who will not read the diff.
+  return `You explain a code change with two Mermaid diagrams and a short reading list, for someone who will not read the whole diff.
 
 Answer with exactly this and nothing else, no code fences, no prose:
 ${SEQUENCE_MARK}
@@ -94,6 +98,11 @@ sequenceDiagram
 ${BEFORE_AFTER_MARK}
 flowchart LR
 <two subgraphs, before["Before"] and after["After"], 2 to 7 nodes each, showing what is different>
+${SUMMARY_MARK}
+<one plain sentence: what is different for whoever uses it>
+${PLACES_MARK}
+<1 to ${MAX_PLACES} lines, most important first, only for files that decide something, such as who may do what, what is saved or what can fail:>
+<exact path from the changed files> | <what it decides, under 10 words> | <what follows from it, one sentence>
 
 Rules:
 - Show only what the diff supports. Do not invent components. If the change has no runtime flow, show the flow of whoever uses it.
@@ -121,10 +130,32 @@ function diagramText(section: string): string {
     .trim()
 }
 
+function readingList(
+  section: string,
+  files: readonly QuiboChangedFile[]
+): NonNullable<QuiboTicketDiagrams['places']> {
+  const known = new Set(files.map(({ path }) => path))
+  const places = section.split('\n').flatMap((line) => {
+    const [path = '', title = '', detail = ''] = line.split('|').map((part) => part.trim())
+    // The agent may only point at files of this change.
+    return known.delete(path.replace(/^[-*]\s+/, '').replaceAll('`', '')) && title
+      ? [
+          {
+            path: path.replace(/^[-*]\s+/, '').replaceAll('`', ''),
+            title: title.slice(0, MAX_PLACE_CHARS),
+            detail: detail.slice(0, MAX_PLACE_CHARS)
+          }
+        ]
+      : []
+  })
+  return places.slice(0, MAX_PLACES)
+}
+
 /** Null when the agent did not answer with both diagrams. Whether they draw is the renderer's to say. */
 export function parseChangeDiagrams(
-  output: string
-): Pick<QuiboTicketDiagrams, 'sequence' | 'beforeAfter'> | null {
+  output: string,
+  files: readonly QuiboChangedFile[]
+): Pick<QuiboTicketDiagrams, 'sequence' | 'beforeAfter' | 'summary' | 'places'> | null {
   const text = output.replace(/\r\n?/g, '\n')
   const start = text.lastIndexOf(SEQUENCE_MARK)
   const middle = text.indexOf(BEFORE_AFTER_MARK, start)
@@ -132,9 +163,20 @@ export function parseChangeDiagrams(
     return null
   }
   const sequence = diagramText(text.slice(start + SEQUENCE_MARK.length, middle))
-  const beforeAfter = diagramText(text.slice(middle + BEFORE_AFTER_MARK.length))
+  const [drawn, afterDrawn = ''] = text.slice(middle + BEFORE_AFTER_MARK.length).split(SUMMARY_MARK)
+  const [inShort, listed = ''] = afterDrawn.split(PLACES_MARK)
+  const beforeAfter = diagramText(drawn)
+  const summary = diagramText(inShort)
+    .replace(/\s+/g, ' ')
+    .slice(0, 2 * MAX_PLACE_CHARS)
+  const places = readingList(listed, files)
   return [sequence, beforeAfter].every((part) => part && part.length <= MAX_DIAGRAM_CHARS)
-    ? { sequence, beforeAfter }
+    ? {
+        sequence,
+        beforeAfter,
+        ...(summary ? { summary } : {}),
+        ...(places.length > 0 ? { places } : {})
+      }
     : null
 }
 

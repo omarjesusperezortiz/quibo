@@ -2,11 +2,13 @@ import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import type {
   QuiboPostDiagramsResult,
   QuiboTicketChanges,
-  QuiboTicketDiagramsState
+  QuiboTicketDiagramsState,
+  QuiboTicketFilePatch
 } from '../../../shared/quibo/ticket-changes'
 import type {
   QuiboGetTicketChangesArgs,
   QuiboGetTicketDiagramsArgs,
+  QuiboGetTicketFilePatchArgs,
   QuiboMakeTicketDiagramsArgs,
   QuiboPostTicketDiagramsArgs
 } from '../../../shared/rpc-contract/quibo/control-room-params'
@@ -23,6 +25,34 @@ export async function getQuiboTicketChanges(
   runtime: OrcaRuntimeService
 ): Promise<QuiboTicketChanges> {
   return (await readTicketChangesWithPatch(runtime, args)).changes
+}
+
+/** More than this in one file is for GitHub or an editor. */
+const MAX_FILE_PATCH_CHARS = 400_000
+
+export async function getQuiboTicketFilePatch(
+  { path, ...args }: QuiboGetTicketFilePatchArgs,
+  runtime: OrcaRuntimeService
+): Promise<QuiboTicketFilePatch> {
+  try {
+    const read = await readTicketChangesWithPatch(runtime, args)
+    if (!read.readPatch) {
+      return {
+        status: 'unavailable',
+        error:
+          read.changes.status === 'unavailable'
+            ? read.changes.error
+            : 'There is nothing to compare.'
+      }
+    }
+    const patch = await read.readFilePatch(path)
+    return {
+      status: 'ready',
+      patch: patch && patch.length <= MAX_FILE_PATCH_CHARS ? patch : null
+    }
+  } catch (error) {
+    return { status: 'unavailable', error: error instanceof Error ? error.message : String(error) }
+  }
 }
 
 export async function getQuiboTicketDiagrams(

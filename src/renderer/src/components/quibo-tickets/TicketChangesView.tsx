@@ -1,6 +1,5 @@
 import type React from 'react'
-import { LoaderCircle, MessageSquare, Workflow } from 'lucide-react'
-import CommentMermaidBlock from '@/components/comment-markdown/CommentMermaidBlock'
+import { LoaderCircle, MessageSquare } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DelayedLoadingStatus } from '@/components/ui/DelayedLoadingStatus'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -8,10 +7,11 @@ import { cn } from '@/lib/class-names'
 import {
   parseQuiboPullRequestUrl,
   type QuiboPullRequestRef,
-  type QuiboTicketChanges,
-  type QuiboTicketDiagrams
+  type QuiboTicketChanges
 } from '../../../../shared/quibo/ticket-changes'
-import { filesByAreaDiagram } from '../../../../shared/quibo/ticket-diagrams'
+import { changedLines } from '../../../../shared/quibo/ticket-file-kinds'
+import { TicketDiagramCard } from './TicketDiagramCard'
+import { linesLabel, TicketFiles } from './TicketFiles'
 import type { TicketChangesState } from './use-ticket-changes'
 
 const shortOid = (oid: string): string => oid.slice(0, 7)
@@ -96,65 +96,6 @@ function ChangesNotice({ changes }: { changes: QuiboTicketChanges }): React.JSX.
   }
 }
 
-function Section({
-  title,
-  hint,
-  source
-}: {
-  title: string
-  hint?: string
-  source: string
-}): React.JSX.Element {
-  return (
-    <section className="flex flex-col gap-2">
-      <h3 className="text-sm font-medium">
-        {title}
-        {hint ? (
-          <span className="ml-2 text-xs font-normal text-muted-foreground">{hint}</span>
-        ) : null}
-      </h3>
-      <div className="overflow-x-auto rounded-md border border-border bg-card p-3 text-xs scrollbar-sleek">
-        <CommentMermaidBlock key={source} content={source} />
-      </div>
-    </section>
-  )
-}
-
-function AgentDiagrams({ diagrams }: { diagrams: QuiboTicketDiagrams }): React.JSX.Element {
-  const t = useTranslate()
-  const commit = shortOid(diagrams.headOid)
-  return (
-    <>
-      <Section
-        title={t('quibo.ticket.changes.flow', 'Changed flow')}
-        hint={
-          diagrams.agentLabel
-            ? t('quibo.ticket.changes.writtenBy', 'Written by {{agent}} from commit {{commit}}', {
-                agent: diagrams.agentLabel,
-                commit
-              })
-            : t('quibo.ticket.changes.writtenFrom', 'Written by an agent from commit {{commit}}', {
-                commit
-              })
-        }
-        source={diagrams.sequence}
-      />
-      <Section
-        title={t('quibo.ticket.changes.beforeAfter', 'Before and after')}
-        source={diagrams.beforeAfter}
-      />
-      {diagrams.partial ? (
-        <p className="text-xs text-muted-foreground">
-          {t(
-            'quibo.ticket.changes.partial',
-            'The diff was too large to read whole, so these two diagrams may miss parts.'
-          )}
-        </p>
-      ) : null}
-    </>
-  )
-}
-
 function PostToPullRequest({
   pull,
   state,
@@ -168,7 +109,7 @@ function PostToPullRequest({
   const { running, posting, posted, post } = state
   const place = `${pull.owner}/${pull.repo} #${pull.number}`
   return (
-    <section className="flex flex-col gap-2 border-t border-border pt-4">
+    <section className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="outline" size="sm" disabled={posting || running} onClick={post}>
           {posting ? <LoaderCircle className="animate-spin" /> : <MessageSquare />}
@@ -203,7 +144,7 @@ function PostToPullRequest({
   )
 }
 
-/** What a ticket's change does, in three diagrams. */
+/** What a ticket's change does: its diagrams first, then every file and its lines. */
 export function TicketChangesView({
   state,
   prUrl,
@@ -214,7 +155,7 @@ export function TicketChangesView({
   onOpenUrl: (url: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const { changes, diagrams: known, running, make } = state
+  const { changes, diagrams: known, running, readPatch } = state
   if (!changes) {
     return (
       <div className="p-4">
@@ -224,58 +165,42 @@ export function TicketChangesView({
   }
   const ready = changes.status === 'ready' && changes.files.length > 0 ? changes : null
   const diagrams = known?.diagrams ?? null
+  const picked = new Set(diagrams?.places?.map(({ path }) => path))
+  const worthReading = ready?.files.filter(({ path }) => picked.has(path)) ?? []
   const failed = !running && known?.run.state === 'failed' ? known.run.error : null
-  const outdated = Boolean(ready && diagrams && ready.headOid !== diagrams.headOid)
   const pull = parseQuiboPullRequestUrl(prUrl)
+  const commit = ready && { commit: shortOid(ready.headOid), base: ready.base }
   return (
-    <div data-testid="quibo-ticket-changes" className="flex flex-col gap-5 p-4">
+    <div data-testid="quibo-ticket-changes" className="@container flex flex-col gap-5 p-4">
       <ChangesNotice changes={changes} />
-      {ready ? (
-        <>
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-xs text-muted-foreground">
-              {ready.source === 'workspace'
-                ? t(
-                    'quibo.ticket.changes.fromWorkspace',
-                    'Workspace branch at commit {{commit}}, compared with {{base}}',
-                    { commit: shortOid(ready.headOid), base: ready.base }
-                  )
-                : t(
-                    'quibo.ticket.changes.fromPullRequest',
-                    'Pull request at commit {{commit}}, compared with {{base}}',
-                    { commit: shortOid(ready.headOid), base: ready.base }
-                  )}
-            </span>
-            <Button
-              size="sm"
-              variant={diagrams && !outdated ? 'outline' : 'default'}
-              className="ml-auto"
-              disabled={running || !known}
-              onClick={make}
-            >
-              {running ? <LoaderCircle className="animate-spin" /> : <Workflow />}
-              {running
-                ? t('quibo.ticket.changes.making', 'Making diagrams…')
-                : diagrams
-                  ? t('quibo.ticket.changes.makeAgain', 'Make again')
-                  : t('quibo.ticket.changes.make', 'Make diagrams')}
-            </Button>
-          </div>
-          <Section
-            title={t('quibo.ticket.changes.files', 'Files by area')}
-            hint={t('quibo.ticket.changes.filesHint', 'From the diff')}
-            source={filesByAreaDiagram(ready.files)}
-          />
-        </>
-      ) : null}
-      {running ? (
-        <Notice
-          title={t('quibo.ticket.changes.runningTitle', 'An agent is reading the diff')}
-          detail={t(
-            'quibo.ticket.changes.runningHint',
-            'It draws the changed flow and the before and after. This can take a minute or two, and you can leave this page.'
-          )}
-        />
+      {ready && commit ? (
+        <div className="flex flex-col gap-1">
+          <p className="text-sm">
+            <span className="font-medium">{linesLabel(changedLines(ready.files), t)}</span>{' '}
+            {t('quibo.ticket.changes.inFiles', 'in {{count}} files', { count: ready.files.length })}
+            {worthReading.length > 0
+              ? `. ${t('quibo.ticket.changes.worthCount', 'Worth reading: {{lines}} of them.', {
+                  lines: changedLines(worthReading)
+                })}`
+              : null}
+          </p>
+          {diagrams?.summary ? (
+            <p className="text-sm break-words text-muted-foreground">{diagrams.summary}</p>
+          ) : null}
+          <p className="text-xs text-muted-foreground">
+            {ready.source === 'workspace'
+              ? t(
+                  'quibo.ticket.changes.fromWorkspace',
+                  'Workspace branch at commit {{commit}}, compared with {{base}}',
+                  commit
+                )
+              : t(
+                  'quibo.ticket.changes.fromPullRequest',
+                  'Pull request at commit {{commit}}, compared with {{base}}',
+                  commit
+                )}
+          </p>
+        </div>
       ) : null}
       {failed !== null ? (
         <Notice
@@ -284,38 +209,26 @@ export function TicketChangesView({
           detail={failed}
         />
       ) : null}
-      {outdated && diagrams && ready ? (
-        <Notice
-          tone="warning"
-          title={t('quibo.ticket.changes.outdated', 'The diagrams below are outdated')}
-          detail={t(
-            'quibo.ticket.changes.outdatedHint',
-            'They describe commit {{old}}. The branch is now at {{current}}.',
-            { old: shortOid(diagrams.headOid), current: shortOid(ready.headOid) }
-          )}
-        />
-      ) : null}
-      {diagrams ? (
-        <AgentDiagrams diagrams={diagrams} />
-      ) : ready && known && !running ? (
-        <Notice
-          title={t('quibo.ticket.changes.notMade', 'Changed flow, and before and after')}
-          detail={t(
-            'quibo.ticket.changes.notMadeHint',
-            'An agent draws these two from the diff. It starts only when you press Make diagrams.'
-          )}
-        />
-      ) : null}
-      {diagrams && pull ? (
-        <PostToPullRequest pull={pull} state={state} onOpenUrl={onOpenUrl} />
-      ) : diagrams ? (
-        <p className="border-t border-border pt-4 text-xs text-muted-foreground">
-          {t(
-            'quibo.ticket.changes.noPullRequest',
-            'This ticket has no pull request on GitHub, so there is nowhere to post the diagrams.'
-          )}
-        </p>
-      ) : null}
+      <div className="flex min-w-0 flex-col gap-5 @4xl:flex-row @4xl:items-start">
+        {ready || diagrams ? (
+          <div className="flex min-w-0 flex-1 flex-col gap-3">
+            <TicketDiagramCard ready={ready} state={state} />
+            {diagrams && pull ? (
+              <PostToPullRequest pull={pull} state={state} onOpenUrl={onOpenUrl} />
+            ) : null}
+          </div>
+        ) : null}
+        {ready ? (
+          <div className="flex min-w-0 flex-1 flex-col gap-5">
+            <TicketFiles
+              files={ready.files}
+              places={diagrams?.places ?? []}
+              scope={`${prUrl ?? ''} ${diagrams?.headOid ?? ''}`}
+              reader={{ readPatch, headOid: ready.headOid, prUrl: pull ? prUrl : null, onOpenUrl }}
+            />
+          </div>
+        ) : null}
+      </div>
     </div>
   )
 }

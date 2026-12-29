@@ -3,12 +3,14 @@ import { installWindowVisibilityInterval } from '@/lib/window-activity/window-vi
 import type {
   QuiboPostDiagramsResult,
   QuiboTicketChanges,
-  QuiboTicketDiagramsState
+  QuiboTicketDiagramsState,
+  QuiboTicketFilePatch
 } from '../../../../shared/quibo/ticket-changes'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import {
   getTicketChangesRpc,
   getTicketDiagramsRpc,
+  getTicketFilePatchRpc,
   makeTicketDiagramsRpc,
   postTicketDiagramsRpc
 } from './ticket-changes-client'
@@ -35,6 +37,8 @@ export type TicketChangesState = {
   posted: QuiboPostDiagramsResult | null
   make: () => void
   post: () => void
+  /** The lines of one changed file. */
+  readPatch: (path: string) => Promise<QuiboTicketFilePatch>
 }
 
 const failure = (error: unknown): string => (error instanceof Error ? error.message : String(error))
@@ -112,6 +116,11 @@ export function useTicketChanges(question: TicketChangesQuestion): TicketChanges
       .then(() => setStarting(false))
   }, [target, orgName, ticketId, title, workspaceId, prUrl])
 
+  const readPatch = useCallback(
+    (path: string) => getTicketFilePatchRpc(target, { workspaceId, prUrl, path }),
+    [target, workspaceId, prUrl]
+  )
+
   const post = useCallback(() => {
     if (!prUrl) {
       return
@@ -126,5 +135,5 @@ export function useTicketChanges(question: TicketChangesQuestion): TicketChanges
       })
   }, [target, orgName, ticketId, prUrl])
 
-  return { changes, diagrams, running: starting || running, posting, posted, make, post }
+  return { changes, diagrams, running: starting || running, posting, posted, make, post, readPatch }
 }

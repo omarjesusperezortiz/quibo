@@ -73,7 +73,7 @@ export async function writeTicketDiagrams(
   if (!result.success) {
     throw new Error(result.error)
   }
-  const diagrams = parseChangeDiagrams(result.rawOutput)
+  const diagrams = parseChangeDiagrams(result.rawOutput, files)
   if (!diagrams) {
     throw new Error('The agent did not answer with two diagrams.')
   }

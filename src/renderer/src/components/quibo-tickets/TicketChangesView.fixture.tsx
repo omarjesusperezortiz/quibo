@@ -62,6 +62,21 @@ const diagrams: QuiboTicketDiagrams = {
 }
 const made = { run: { state: 'idle' as const }, diagrams }
 
+const PATCH =
+  '@@ -41,2 +41,3 @@\n const left = daysLeft(user)\n-return null\n+if (left > 3) return null\n+return banner(left)'
+const read = {
+  ...made,
+  diagrams: {
+    ...diagrams,
+    summary: 'A guest keeps the cart after signing in.',
+    places: files.slice(0, 2).map(({ path }) => ({
+      path,
+      title: 'Which cart wins',
+      detail: 'The newest item stays when both have it.'
+    }))
+  }
+}
+
 function Sample({
   prUrl = PR,
   ...state
@@ -92,6 +107,7 @@ function Sample({
                   posted: null,
                   make: () => {},
                   post: () => {},
+                  readPatch: async () => ({ status: 'ready', patch: PATCH }),
                   ...state
                 }}
                 prUrl={prUrl}
@@ -115,7 +131,7 @@ function Outdated(): React.JSX.Element {
 }
 
 async function showEnd(frame: HTMLElement): Promise<void> {
-  while (frame.querySelectorAll('.mermaid-block > svg, .mermaid-error').length < 3) {
+  while (frame.querySelectorAll('.mermaid-block > svg, .mermaid-error').length < 1) {
     await new Promise((resolve) => setTimeout(resolve, 50))
   }
   frame.querySelector('[data-testid="quibo-ticket-changes"]')?.lastElementChild?.scrollIntoView()
@@ -181,4 +197,13 @@ export const posted = defineFixture({
 export const folderWithoutGit = defineFixture({
   width: 960,
   render: () => <Sample prUrl={null} changes={{ status: 'nothing-to-compare', reason: 'no-git' }} />
+})
+
+export const worthReading = defineFixture({
+  width: 1200,
+  interact: async (frame) => {
+    frame.querySelector<HTMLElement>('ol button')?.click()
+    await new Promise((resolve) => setTimeout(resolve, 400))
+  },
+  render: () => <Sample diagrams={read} />
 })
