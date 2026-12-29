@@ -28,7 +28,10 @@ export const QuiboTicketFactsSchema = lazyZodSchema(() =>
 export const QuiboTicketPullRequestSchema = lazyZodSchema(() =>
   z.object({
     review: known(z.enum(['approved', 'changes', 'pending', 'none'])),
-    checks: known(z.number().int().nonnegative())
+    checks: known(z.number().int().nonnegative()),
+    // Older engines do not send these.
+    passed: known(z.number().int().nonnegative()).optional(),
+    skipped: known(z.number().int().nonnegative()).optional()
   })
 )
 

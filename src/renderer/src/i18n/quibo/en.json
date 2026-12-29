@@ -5701,6 +5701,9 @@
         "open": "Open pull request"
       },
       "pipeline": {
+        "checksPassed": "{{passed}} of {{total}}",
+        "openOnGitHub": "{{heading}} · open on GitHub",
+        "checksResult": "Checks: {{result}}",
         "stepOf": "Step {{number}} of {{total}}: {{step}}",
         "allStepsDone": "All steps done",
         "columnChecks": "Checks",

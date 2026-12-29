@@ -37,6 +37,9 @@ export type PullRequest = {
 export type PullRequestReview = {
   /** How many checks it has, skipped ones included. */
   checks: number
+  /** Missing from what an older engine stored. */
+  passed?: number
+  skipped?: number
   /** Whether one of them has not finished. */
   running: boolean
   failed: string[]
