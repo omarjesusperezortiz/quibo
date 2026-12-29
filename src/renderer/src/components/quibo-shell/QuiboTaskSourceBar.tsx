@@ -37,10 +37,12 @@ function stateText({ state }: QuiboTaskSource, t: Translate): string {
 
 /** Where the tickets below come from and how fresh they are. */
 export function QuiboTaskSourceBar({
+  sourceSwitch,
   organisationName,
   sources,
   onOpenIntegrations
 }: {
+  sourceSwitch: React.ReactNode
   organisationName: string
   sources: readonly QuiboTaskSource[]
   onOpenIntegrations: () => void
@@ -52,6 +54,7 @@ export function QuiboTaskSourceBar({
       data-testid="quibo-tasks-sources"
       className="flex flex-none flex-wrap items-center gap-x-4 gap-y-1 border-b border-border/50 px-3 py-1.5 text-xs"
     >
+      {sourceSwitch}
       <span className="max-w-full truncate font-medium text-foreground">{organisationName}</span>
       {sources.map((source) => {
         const { id, detail, state } = source

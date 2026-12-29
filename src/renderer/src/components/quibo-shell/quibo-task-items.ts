@@ -12,6 +12,7 @@ import type { QuiboTaskAttention, QuiboTaskAttentionLookup } from './quibo-task-
 const ENGINE_PREFIX = 'engine:'
 
 export const engineTaskId = (ticketId: string): string => `${ENGINE_PREFIX}${ticketId}`
+export const isEngineTaskId = (taskId: string): boolean => taskId.startsWith(ENGINE_PREFIX)
 export const engineTicketId = (taskId: string): string =>
   taskId.startsWith(ENGINE_PREFIX) ? taskId.slice(ENGINE_PREFIX.length) : taskId
 
@@ -74,6 +75,9 @@ function engineStatusLabel(ticket: QuiboEngineTicket): string {
   return map[ticket.status] ?? ticket.status
 }
 
+// The engine takes any whole number, so anything above urgent is urgent too.
+const PRIORITIES: readonly (string | null)[] = [null, 'Medium', 'High', 'Urgent']
+
 function engineTicketToNormalized(ticket: QuiboEngineTicket): NormalizedTaskItem {
   return {
     id: engineTaskId(ticket.id),
@@ -82,7 +86,7 @@ function engineTicketToNormalized(ticket: QuiboEngineTicket): NormalizedTaskItem
     url: '',
     status: engineStatusLabel(ticket),
     category: engineStatusCategory(ticket),
-    priority: null,
+    priority: PRIORITIES[Math.min(ticket.priority ?? 0, 3)] ?? null,
     assignees: [],
     editedAt: ticket.updatedAt
   }
