@@ -23,6 +23,8 @@ type StepRules = Pick<
   | 'decides'
   | 'ways'
   | 'goesTo'
+  | 'team'
+  | 'together'
 > & { needsApproval?: boolean }
 
 /** What is wrong with the steps that wait for GitHub, or undefined. */
@@ -67,9 +69,25 @@ function cloudProblem(steps: StepRules[]): string | undefined {
   return undefined
 }
 
+function teamProblem(steps: StepRules[]): string | undefined {
+  for (const { name, kind, role, team, together } of steps) {
+    if (together && !team) {
+      return `Step ${name}: only a step with several agents runs them at the same time`
+    }
+    if (team && ((kind && kind !== 'agent') || !role)) {
+      return `Step ${name}: only an agent step with a role can have more agents`
+    }
+    if (team && new Set([role, ...team.map((other) => other.role)]).size <= team.length) {
+      return `Step ${name}: each of its agents needs a different role`
+    }
+  }
+  return undefined
+}
+
 /** What is wrong with how the steps depend on each other, or undefined. */
 export function stepProblem(steps: StepRules[]): string | undefined {
-  const problem = githubProblem(steps) ?? cloudProblem(steps) ?? decisionProblem(steps)
+  const problem =
+    githubProblem(steps) ?? cloudProblem(steps) ?? teamProblem(steps) ?? decisionProblem(steps)
   if (problem) {
     return problem
   }

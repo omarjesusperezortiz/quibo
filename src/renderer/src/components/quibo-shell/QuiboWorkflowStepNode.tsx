@@ -55,7 +55,12 @@ function stepNotes(step: QuiboWorkflowStep, next: string, t: Translate): string[
           step: step.returnsTo
         })
       : t('quibo.shell.workflows.failed', 'If it fails: {{step}}', { step: step.returnsTo })
-  return [passes, back, ...wayNotes(step, next, t)].filter((note) => note !== null)
+  const together = step.together
+    ? t('quibo.shell.workflows.together', 'At the same time')
+    : step.team
+      ? t('quibo.shell.workflows.inTurns', 'One after another')
+      : null
+  return [together, passes, back, ...wayNotes(step, next, t)].filter((note) => note !== null)
 }
 
 /** One step in the graph. */
@@ -134,7 +139,9 @@ export function QuiboWorkflowStepNode({
           )}
         </span>
         <span className="max-w-full truncate text-xs text-muted-foreground">
-          {step.role ? `${label} · ${step.role}` : label}
+          {step.role
+            ? `${label} · ${[step.role, ...(step.team ?? []).map(({ role }) => role)].join(' + ')}`
+            : label}
         </span>
         {run ? (
           <>

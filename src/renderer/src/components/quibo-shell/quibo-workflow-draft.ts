@@ -151,6 +151,13 @@ export const placeChange = (inCloud: boolean): Partial<QuiboWorkflowStep> =>
     ? { runsOn: 'claude-cloud', verdict: undefined, returnsTo: undefined }
     : { runsOn: undefined, model: undefined }
 
+/** The agents beside the step's own; without any, nothing works at the same time. */
+export const teamChange = (
+  { together }: QuiboWorkflowStep,
+  team: NonNullable<QuiboWorkflowStep['team']>
+): Partial<QuiboWorkflowStep> =>
+  team.length > 0 ? { team, together } : { team: undefined, together: undefined }
+
 function wayProblem(
   steps: readonly QuiboWorkflowStep[],
   index: number

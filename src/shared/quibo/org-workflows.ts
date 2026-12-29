@@ -11,6 +11,9 @@ export const QuiboWorkflowStepSchema = lazyZodSchema(() =>
     role: z.string().optional(),
     /** The prompt of the role. */
     instructions: z.string().optional(),
+    /** The agents beside `role`, and whether they all work at the same time. */
+    team: z.array(z.object({ role: z.string(), instructions: z.string().optional() })).optional(),
+    together: z.boolean().optional(),
     // The earlier step a rejected or failed one goes back to.
     returnsTo: z.string().optional(),
     verdict: z.boolean().optional(),

@@ -5736,7 +5736,13 @@
         "decidesChecks": "GitHub’s checks are green",
         "decidesReview": "The code review approved it",
         "decidesSize": "Less than 100 lines changed",
-        "decidesAgent": "An agent reads it and decides"
+        "decidesAgent": "An agent reads it and decides",
+        "together": "At the same time",
+        "inTurns": "One after another",
+        "removeAgent": "Remove {{agent}}",
+        "addAgent": "Add an agent",
+        "howTheyWork": "How they work",
+        "teamExplained": "{{agent}} leads them in one session and one workspace."
       },
       "external": {
         "implementation": "Implementation",

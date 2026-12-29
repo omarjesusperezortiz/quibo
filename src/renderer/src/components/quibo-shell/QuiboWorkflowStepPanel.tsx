@@ -22,12 +22,14 @@ import {
   removeStep,
   returnChange,
   returnTargets,
+  teamChange,
   type QuiboDraftStep
 } from './quibo-workflow-draft'
 import { QUIBO_SHELL_THEME_VARS } from './quibo-shell-types'
 import type { QuiboWorkflowStep } from './quibo-workflow-graph'
 import { runsInCloud } from './quibo-workflow-run'
 import { QuiboWorkflowNameField } from './QuiboWorkflowNameField'
+import { QuiboWorkflowTeamFields } from './QuiboWorkflowTeamFields'
 import { QuiboWorkflowWaysFields } from './QuiboWorkflowWaysFields'
 import type { QuiboWorkflowEditor } from './use-quibo-workflow-drafts'
 
@@ -90,7 +92,12 @@ export function QuiboWorkflowStepPanel({
     apply(changeStep(steps, id, next), edit)
   const setRole = (role: string): void => {
     const untouched = !step.instructions || step.instructions === roles.get(step.role ?? '')
-    change({ role, ...(untouched ? { instructions: roles.get(role) || undefined } : {}) })
+    const team = step.team?.filter((other) => other.role !== role) ?? []
+    change({
+      role,
+      ...teamChange(step, team),
+      ...(untouched ? { instructions: roles.get(role) || undefined } : {})
+    })
   }
   const move = (to: number): void => apply(moveStep(steps, id, to))
   return (
@@ -136,6 +143,7 @@ export function QuiboWorkflowStepPanel({
                 ))}
               </SelectContent>
             </Select>
+            {agent ? <QuiboWorkflowTeamFields step={step} roles={roles} onChange={change} /> : null}
           </div>
           {agent ? (
             <Choice
