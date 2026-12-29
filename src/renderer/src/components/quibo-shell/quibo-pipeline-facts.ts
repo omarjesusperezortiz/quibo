@@ -1,6 +1,8 @@
 import type { QuiboCloudSession } from '../../../../shared/quibo/cloud-session'
 import type {
+  QuiboAgentClaim,
   QuiboEngineTicket,
+  QuiboOrgSnapshot,
   QuiboTicketFacts
 } from '../../../../shared/quibo/control-room-types'
 import type { HostedReviewInfo } from '../../../../shared/source-control/hosted-review/hosted-review-contracts'
@@ -40,6 +42,19 @@ export function reviewFacts(review: QuiboPipelineReview): PipelinePullRequestFac
     review: review.reviewDecision ? REVIEW[review.reviewDecision] : null,
     merged: review.state === 'merged'
   }
+}
+
+/** How many checks count towards the result; null unless the engine counted those of this result. */
+export function passedChecks(
+  { facts, pullRequest }: Pick<QuiboEngineTicket, 'facts' | 'pullRequest'>,
+  shown: PipelinePullRequestFacts['ci']
+): { passed: number; of: number } | null {
+  const { checks, passed, skipped } = pullRequest ?? {}
+  // The app may have read a newer commit than the engine counted.
+  if (!checks || typeof passed !== 'number' || !shown || shown !== facts?.ciState) {
+    return null
+  }
+  return { passed, of: checks - (skipped ?? 0) }
 }
 
 type Decision = NonNullable<QuiboEngineTicket['pullRequest']>['review']
@@ -106,4 +121,13 @@ export function pipelineGaps(
           ? null
           : 'no-decision'
   }
+}
+
+/** Where the machine of a claim is. */
+export function claimPlace(
+  snapshot: QuiboOrgSnapshot | null,
+  claim: Pick<QuiboAgentClaim, 'machineId'> | null | undefined
+): 'local' | 'cloud' | null {
+  const kind = claim && snapshot?.machines.find(({ id }) => id === claim.machineId)?.kind
+  return kind ? (kind === 'cloud' ? 'cloud' : 'local') : null
 }

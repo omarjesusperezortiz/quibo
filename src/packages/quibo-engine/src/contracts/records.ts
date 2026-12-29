@@ -86,6 +86,9 @@ export type ListedPullRequest = {
   review: ReviewDecision | null
   /** How many checks its last commit has, skipped ones included. */
   checks: number | null
+  /** Older engines leave these out. */
+  passed?: number | null
+  skipped?: number | null
 }
 
 /** Where a ticket came from and what GitHub last said about its pull request. Null is unknown. */

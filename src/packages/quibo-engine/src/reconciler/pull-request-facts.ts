@@ -244,6 +244,8 @@ export function createPullRequestFactsReader(
           head: view.headRefOid ?? null,
           review: {
             checks: checks.length,
+            passed: states.filter((state) => state === 'passing').length,
+            skipped: states.filter((state) => state === null).length,
             running: states.includes('pending'),
             failed: checks
               .filter((_, index) => states[index] === 'failing')

@@ -43,7 +43,8 @@ export const PULL_REQUEST_COLUMN = `CASE WHEN f.pr_number IS NOT NULL THEN jsonb
   'review', coalesce(f.review->>'decision',
     CASE WHEN jsonb_array_length(f.review->'changes') > 0 THEN 'changes'
       WHEN f.review_rounds = 0 THEN 'none' END),
-  'checks', f.review->'checks') END AS pull_request`
+  'checks', f.review->'checks', 'passed', f.review->'passed',
+  'skipped', f.review->'skipped') END AS pull_request`
 
 /** The newest claim of each ticket, as `r`. */
 export const LAST_RUN_JOIN = `LEFT JOIN LATERAL (

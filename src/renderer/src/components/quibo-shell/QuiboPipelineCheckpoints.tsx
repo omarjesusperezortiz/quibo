@@ -15,6 +15,7 @@ import { cn } from '@/lib/class-names'
 import type { QuiboPipelineRow } from './quibo-pipeline-rows'
 import { STATE_TEXT, type QuiboStateTone } from './quibo-state-tone'
 import { pipelineGapLabel } from './QuiboPipelineCells'
+import { checksLabel, QuiboPipelinePullRequestMenu } from './QuiboPipelinePullRequestMenu'
 import { ciCell, mergedCell, reviewCell } from './QuiboPipelineRow'
 
 type Checkpoint = {
@@ -24,7 +25,6 @@ type Checkpoint = {
   title?: string
   tone?: QuiboStateTone
   filled?: boolean
-  url?: string | null
 }
 
 export const PIPELINE_CHECKPOINTS = ['pr', 'checks', 'review', 'merged'] as const
@@ -51,26 +51,28 @@ function missing(gap: Parameters<typeof pipelineGapLabel>[0], t: Translate): Che
     : { icon: <CircleHelp />, label: null, title }
 }
 
-function pullRequest({ card, prState, prUrl, gaps }: QuiboPipelineRow, t: Translate): Checkpoint {
+function pullRequest({ card, linked, prState, gaps }: QuiboPipelineRow, t: Translate): Checkpoint {
   if (!card.pr) {
     return missing(gaps.pr, t)
   }
   return {
     icon: <GitPullRequest />,
-    label: card.pr.label.replace(/^PR /, ''),
+    label: [card.pr.label.replace(/^PR /, ''), linked.length > 0 ? `+${linked.length}` : '']
+      .filter(Boolean)
+      .join(' '),
     title:
       mergedCell(prState, t)?.label ?? t('quibo.shell.factory.prStateUnknown', 'State not known'),
-    tone: prState === 'open' || prState === 'merged' ? 'active' : undefined,
-    url: prUrl
+    tone: prState === 'open' || prState === 'merged' ? 'active' : undefined
   }
 }
 
-function checks({ card, checksUrl, gaps }: QuiboPipelineRow, t: Translate): Checkpoint {
-  const label = ciCell(card.ci, t)?.label
+function checks(row: QuiboPipelineRow, t: Translate): Checkpoint {
+  const { card, gaps } = row
+  const label = checksLabel(row, t)
   if (!label) {
     return missing(gaps.ci, t)
   }
-  const shown = { label, url: checksUrl }
+  const shown = { label, title: ciCell(card.ci, t)?.label }
   switch (card.ci) {
     case 'passing':
       return { ...shown, icon: <Check />, tone: 'active', filled: true }
@@ -86,34 +88,32 @@ function checks({ card, checksUrl, gaps }: QuiboPipelineRow, t: Translate): Chec
   }
 }
 
-function review({ card, prState, prUrl, gaps }: QuiboPipelineRow, t: Translate): Checkpoint {
+function review({ card, prState, gaps }: QuiboPipelineRow, t: Translate): Checkpoint {
   const label = reviewCell(card.review, t)?.label
   if (label) {
     const changes = card.review === 'changes'
     return {
       icon: changes ? <X /> : <UserRound />,
       label,
-      tone: changes ? 'problem' : card.review === 'approved' ? 'active' : undefined,
-      url: prUrl
+      tone: changes ? 'problem' : card.review === 'approved' ? 'active' : undefined
     }
   }
   if (prState === 'draft') {
-    return { icon: <UserRound />, label: t('quibo.shell.factory.prDraft', 'Draft'), url: prUrl }
+    return { icon: <UserRound />, label: t('quibo.shell.factory.prDraft', 'Draft') }
   }
   return missing(gaps.review, t)
 }
 
-function merged({ prState, prUrl, card }: QuiboPipelineRow, t: Translate): Checkpoint {
+function merged({ prState, card }: QuiboPipelineRow, t: Translate): Checkpoint {
   if (prState === 'merged') {
     return {
       icon: <GitMerge />,
       label: t('quibo.shell.factory.prMerged', 'Merged'),
-      tone: 'background',
-      url: prUrl
+      tone: 'background'
     }
   }
   if (prState === 'closed') {
-    return { icon: <X />, label: t('quibo.shell.factory.prClosed', 'Closed'), url: prUrl }
+    return { icon: <X />, label: t('quibo.shell.factory.prClosed', 'Closed') }
   }
   return card.pr && prState === null
     ? missing(null, t)
@@ -127,16 +127,19 @@ function merged({ prState, prUrl, card }: QuiboPipelineRow, t: Translate): Check
 const READ = { pr: pullRequest, checks, review, merged }
 
 function CheckpointMark({
-  heading,
-  point: { icon, label, title, tone, filled, url },
+  id,
+  row,
   onOpenUrl
 }: {
-  heading: string
-  point: Checkpoint
+  id: CheckpointId
+  row: QuiboPipelineRow
   onOpenUrl: (url: string) => void
 }): React.JSX.Element {
+  const t = useTranslate()
+  const heading = checkpointHeading(id, t)
+  const { icon, label, title, tone, filled } = READ[id](row, t)
   const known = label !== null
-  const said = [label, title].filter(Boolean).join(', ')
+  const said = [...new Set([label, title])].filter(Boolean).join(', ')
   const content = (
     <span
       title={title}
@@ -159,15 +162,17 @@ function CheckpointMark({
       <span className="sr-only">{`${heading}: ${said}`}</span>
     </span>
   )
-  return url ? (
-    <Button
-      variant="link-quiet"
-      size="inlineInherit"
-      className="min-w-0"
-      onClick={() => onOpenUrl(url)}
+  return known ? (
+    <QuiboPipelinePullRequestMenu
+      row={row}
+      heading={heading}
+      checks={id === 'checks'}
+      onOpenUrl={onOpenUrl}
     >
-      {content}
-    </Button>
+      <Button variant="link-quiet" size="inlineInherit" className="min-w-0">
+        {content}
+      </Button>
+    </QuiboPipelinePullRequestMenu>
   ) : (
     content
   )
@@ -181,17 +186,11 @@ export function QuiboPipelineCheckpoints({
   row: QuiboPipelineRow
   onOpenUrl: (url: string) => void
 }): React.JSX.Element {
-  const t = useTranslate()
   return (
     <div className="relative grid grid-cols-4 pt-2.5">
       <span aria-hidden className="absolute inset-x-[12.5%] top-6 h-px bg-border" />
       {PIPELINE_CHECKPOINTS.map((id) => (
-        <CheckpointMark
-          key={id}
-          heading={checkpointHeading(id, t)}
-          point={READ[id](row, t)}
-          onOpenUrl={onOpenUrl}
-        />
+        <CheckpointMark key={id} id={id} row={row} onOpenUrl={onOpenUrl} />
       ))}
     </div>
   )

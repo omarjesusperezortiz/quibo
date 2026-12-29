@@ -1,17 +1,19 @@
 import { engineTicketSlug } from '../../../../packages/quibo/src/workers/worker-list'
 import type { QuiboCloudSession } from '../../../../shared/quibo/cloud-session'
 import type {
-  QuiboAgentClaim,
   QuiboEngineTicket,
   QuiboOrgSnapshot
 } from '../../../../shared/quibo/control-room-types'
 import { claimWaits } from '../../../../shared/quibo/waiting-agents'
 import type { Worktree } from '../../../../shared/worktree/types'
 import { checkedHttpsUrl } from './quibo-https-url'
+import { withLinkedRows } from './quibo-pipeline-linked'
 import {
+  claimPlace,
   CLOUD_PR_STATE,
   cloudFacts,
   engineFacts,
+  passedChecks,
   pipelineGaps,
   reviewFacts,
   type QuiboPipelineGaps,
@@ -76,6 +78,10 @@ export type QuiboPipelineRow = PipelineEntry & {
   prState: 'open' | 'draft' | 'closed' | 'merged' | null
   prUrl: string | null
   checksUrl: string | null
+  /** How many of its checks passed; null when nobody counted them. */
+  checks: { passed: number; of: number } | null
+  /** The rest of a change that spans several apps: its rows with a pull request. */
+  linked: readonly QuiboPipelineRow[]
   branch: string | null
   branchUrl: string | null
   sourceUrl: string | null
@@ -153,14 +159,6 @@ export function ticketCloudSessions(
   return [...new Set([sourceCardId(ticket.title), ticket.cardId.toUpperCase()])]
     .flatMap((id) => (id && byTicketId.get(id)) || [])
     .sort((a, b) => b.session.recordedAt.localeCompare(a.session.recordedAt))
-}
-
-function claimPlace(
-  snapshot: QuiboOrgSnapshot | null,
-  claim: Pick<QuiboAgentClaim, 'machineId'> | null | undefined
-): 'local' | 'cloud' | null {
-  const kind = claim && snapshot?.machines.find(({ id }) => id === claim.machineId)?.kind
-  return kind ? (kind === 'cloud' ? 'cloud' : 'local') : null
 }
 
 export type QuiboPipelineSources = {
@@ -304,6 +302,8 @@ function buildRow(
     prState,
     prUrl,
     checksUrl: entry.card.ci ? (ciRunUrl ?? (prRepoUrl ? `${prUrl}/checks` : null)) : null,
+    checks: same ? passedChecks(ticket, entry.card.ci) : null,
+    linked: [],
     branch,
     branchUrl:
       branch && repoUrl && branchLives
@@ -334,10 +334,13 @@ export function buildPipelineRows(sources: QuiboPipelineSources): {
   rows: QuiboPipelineRow[]
   unknown: number
 } {
-  const all = sources.tickets.map((ticket) => buildRow(ticket, sources))
-  const known = all.filter((row) => row !== null)
+  const { tickets } = sources
+  const known = withLinkedRows(
+    tickets.map((ticket) => buildRow(ticket, sources)),
+    tickets
+  )
   return {
     rows: COLUMNS.flatMap((_, phase) => known.filter((row) => row.phase === phase)),
-    unknown: all.length - known.length
+    unknown: tickets.length - known.length
   }
 }
