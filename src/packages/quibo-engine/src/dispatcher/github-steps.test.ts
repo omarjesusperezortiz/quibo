@@ -384,6 +384,8 @@ describe.skipIf(!process.env[TEST_DSN_ENV])('steps that follow GitHub', () => {
     await shows(id, 'waiting')
     await github(id, DELIVERED, {}, { ...GREEN, reviewed, threads: { open: 1, first: [bot] } })
     await expect.poll(() => written, { timeout: 5_000 }).toEqual(['T1: Renamed it.'])
+    // The clock may only move once the engine has noted when it posted.
+    await looksAgain()
     await github(id, DELIVERED, {}, { ...GREEN, reviewed })
     await shows(id, 'needs-approval', 'merge of pull request #7')
     expect(written).toHaveLength(1)

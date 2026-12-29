@@ -15,6 +15,8 @@ import { QuiboAgentComputers } from './QuiboAgentComputers'
 import { QuiboAgentSession } from './QuiboAgentSession'
 import { QuiboStandingAgents } from './QuiboStandingAgents'
 import { QuiboSessions, QuiboSessionTabs } from './QuiboSessions'
+import { entryConversation, environmentOf } from './quibo-conversations'
+import { QuiboConversationPage } from './QuiboConversationPage'
 import { listSessions, type QuiboSessionTabId } from './quibo-session-list'
 import type { QuiboSessionsReading } from './quibo-computer-sessions'
 import { QuiboSessionsNotice } from './QuiboSessionsNotice'
@@ -22,6 +24,8 @@ import { pipelineComputers } from './quibo-pipeline-computers'
 import type { QuiboComputerOption, QuiboMachineOverview, QuiboSectionId } from './quibo-shell-types'
 import { groupTicketWorkers, type QuiboComputerCloudSession } from './quibo-ticket-workers'
 import type { QuiboStandingSession } from './quibo-standing-sessions'
+import { useQuiboAgentSessions } from './use-quibo-agent-sessions'
+import type { QuiboTicketDrawerState } from './use-quibo-ticket-drawer'
 import type { QuiboCloudSessionsByComputer } from './use-quibo-cloud-sessions'
 import { standingRoleName } from './use-quibo-standing-sessions'
 
@@ -67,8 +71,8 @@ type QuiboAgentsViewProps = {
   /** The sidebar's and the status bar's own numbers. */
   runningAgentsCount: number
   waitingAgentsCount: number
-  /** The Agents screen is on, whichever of its two panes shows. */
-  visible: boolean
+  /** Changes each time the person goes to a section, which starts at its root; null while hidden. */
+  visit: number | null
   /** One agent's terminal or chat instead of the lists. */
   sessionOpen: boolean
   onShowSession: () => void
@@ -81,6 +85,7 @@ type QuiboAgentsViewProps = {
   onTeleport: (session: QuiboCloudSession, computer: QuiboComputerOption) => void
   onNewSession: () => void
   onNavigate: (section: QuiboSectionId) => void
+  drawer: Pick<QuiboTicketDrawerState, 'openIn'>
   terminalSlot: React.ReactNode
 }
 
@@ -104,7 +109,7 @@ export function QuiboAgentsView({
   cardTitles,
   runningAgentsCount,
   waitingAgentsCount,
-  visible,
+  visit,
   sessionOpen,
   onShowSession,
   onShowList,
@@ -116,9 +121,11 @@ export function QuiboAgentsView({
   onTeleport,
   onNewSession,
   onNavigate,
+  drawer,
   terminalSlot
 }: QuiboAgentsViewProps): React.JSX.Element {
   const t = useTranslate()
+  const visible = visit !== null
   const activeWorktreeId = useAppStoreKey('activeWorktreeId')
   const bot = botOfHomeWorkspace(useBots(useBotsEnabled()), activeWorktreeId)
   const activeTabId = useAppStoreKey('activeTabId')
@@ -130,6 +137,12 @@ export function QuiboAgentsView({
   // Mounted from the first visit on, so an open dialog survives the switch to a session.
   const [visited, setVisited] = useState(false)
   const [tab, setTab] = useState<QuiboSessionTabId>('open')
+  const [openedKey, setOpenedKey] = useState<string | null>(null)
+  const [openedIn, setOpenedIn] = useState(visit)
+  if (openedIn !== visit) {
+    setOpenedIn(visit)
+    setOpenedKey(null)
+  }
   if (visible && !visited) {
     setVisited(true)
   }
@@ -152,10 +165,21 @@ export function QuiboAgentsView({
       cardTitles
     })
   }, [computers, fleet, sessionTabs, standing, placedCloudSessions, cardTitles])
-  const list = useMemo(
-    () => listSessions(groups, withoutTicket, placedCloudSessions),
-    [groups, withoutTicket, placedCloudSessions]
+  // A session that ends leaves the ones at work, which is when there is a new one to read.
+  const atWork = groups
+    .flatMap(({ key, workers }) => (workers.some(({ claim }) => claim) ? [key] : []))
+    .join(' ')
+  const recorded = useQuiboAgentSessions(
+    visible ? (activeOrg?.name ?? null) : null,
+    computers.map(({ computer }) => environmentOf(computer.target)),
+    null,
+    atWork
   )
+  const list = useMemo(
+    () => listSessions(groups, withoutTicket, placedCloudSessions, recorded?.sessions),
+    [groups, withoutTicket, placedCloudSessions, recorded]
+  )
+  const opened = [...list.open, ...list.finished, ...list.idle].find(({ key }) => key === openedKey)
   const cloudCount = groups
     .flatMap(({ workers }) => workers)
     .concat(withoutTicket)
@@ -191,7 +215,24 @@ export function QuiboAgentsView({
           sessionOpen ? 'hidden' : 'min-h-0 min-w-0 flex-1 overflow-y-auto p-5 scrollbar-sleek'
         }
       >
-        <div className="mx-auto flex max-w-[960px] flex-col gap-6">
+        {opened ? (
+          <div className="mx-auto max-w-[960px]">
+            <QuiboConversationPage
+              key={opened.key}
+              conversation={entryConversation(opened, computers, t)}
+              backLabel={t('quibo.shell.agents.back', 'All sessions')}
+              onBack={() => setOpenedKey(null)}
+              onOpenTicket={(id) => {
+                onNavigate('factory')
+                drawer.openIn('factory', { kind: 'engine-id', id }, () => null)
+              }}
+              onOpenSession={onSelectSession}
+              onOpenCloudSession={onOpenCloudSession}
+              onTeleport={onTeleport}
+            />
+          </div>
+        ) : null}
+        <div className={opened ? 'hidden' : 'mx-auto flex max-w-[960px] flex-col gap-4'}>
           <div className="flex flex-wrap items-start gap-3">
             <div className="min-w-60 flex-1">
               <h1 className="text-lg font-semibold">{t('quibo.shell.nav.sessions', 'Sessions')}</h1>
@@ -221,9 +262,8 @@ export function QuiboAgentsView({
             list={list}
             tab={tab}
             computers={computers}
-            onOpenSession={onSelectSession}
-            onOpenCloudSession={onOpenCloudSession}
-            onTeleport={onTeleport}
+            finishedMissing={recorded === null ? 'loading' : recorded.missing}
+            onOpen={setOpenedKey}
           />
           {visited ? (
             <QuiboStandingAgents

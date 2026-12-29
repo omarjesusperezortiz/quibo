@@ -64,6 +64,7 @@ const OPERATIONS: { [G in keyof EngineOperations]: Record<keyof EngineOperations
     record: [1, 1],
     spend: [1, 1],
     usage: [1, 1],
+    sessions: [0, 1],
     mayClaim: [2, 2]
   },
   doctor: { limits: [0, 0], setLimits: [1, 1] },

@@ -53,6 +53,7 @@ test('Organisation switch shows the section root of the new organisation, and th
         .filter({ hasText: /^main/ })
         .getByRole('button')
         .click()
+      await agentsList.getByRole('button', { name: 'Open in terminal' }).click()
       await expect(page.locator('[data-agent-owner="org"][data-agent-live]')).toBeVisible()
       await expect(page.locator('[data-agent-running]')).toHaveCount(0)
       await agentsBack.click()

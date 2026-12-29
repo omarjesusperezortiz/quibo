@@ -286,7 +286,7 @@ function view(
           cardTitles={['Q-210: Rebuild the search index']}
           runningAgentsCount={2}
           waitingAgentsCount={1}
-          visible
+          visit={0}
           sessionOpen={false}
           onShowSession={none}
           onShowList={none}
@@ -296,6 +296,7 @@ function view(
           onSelectSession={none}
           onNewSession={none}
           onNavigate={none}
+          drawer={{ openIn: none }}
           terminalSlot={<div className="p-3 font-mono text-xs text-muted-foreground">$ claude</div>}
           {...overrides}
         />

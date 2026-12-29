@@ -1,8 +1,12 @@
 import type React from 'react'
 import { useState } from 'react'
+import { Cloud, Monitor, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useTranslate } from '@/i18n/use-translate'
+import { missingSessionsText, type QuiboRecordedSessions } from './use-quibo-agent-sessions'
+import type { QuiboCloudSession } from '../../../../shared/quibo/cloud-session'
+import { entryConversation } from './quibo-conversations'
 import type { QuiboPipelineComputer } from './quibo-pipeline-computers'
 import {
   isCloudEntry,
@@ -10,8 +14,15 @@ import {
   type QuiboSessionList,
   type QuiboSessionTabId
 } from './quibo-session-list'
-import { QuiboAgentsNote, QuiboAgentsSection } from './QuiboAgentsSection'
-import { QuiboSessionRow, type QuiboSessionActions } from './QuiboSessionRow'
+import type { QuiboComputerOption } from './quibo-shell-types'
+import { QuiboAgentsNote } from './QuiboAgentsSection'
+import { QuiboSessionRow } from './QuiboSessionRow'
+
+export type QuiboSessionActions = {
+  onOpenSession: (id: string) => void
+  onOpenCloudSession: (session: QuiboCloudSession) => void
+  onTeleport: (session: QuiboCloudSession, computer: QuiboComputerOption) => void
+}
 
 const PREVIEW_COUNT = 30
 const TABS: readonly QuiboSessionTabId[] = ['open', 'needs-you', 'finished']
@@ -28,18 +39,23 @@ function readProblem(computer: QuiboPipelineComputer): 'loading' | 'unread' | nu
 
 function SessionSection({
   testId,
+  icon: Icon,
   title,
   note,
   empty,
   entries,
-  ...actions
+  computers,
+  onOpen
 }: {
   testId: string
+  icon: LucideIcon
   title: string
   note?: string
   empty?: string
   entries: readonly QuiboSessionEntry[]
-} & QuiboSessionActions): React.JSX.Element | null {
+  computers: readonly QuiboPipelineComputer[]
+  onOpen: (key: string) => void
+}): React.JSX.Element | null {
   const t = useTranslate()
   const [showAll, setShowAll] = useState(false)
   if (entries.length === 0 && !empty) {
@@ -48,18 +64,29 @@ function SessionSection({
   const shown = showAll ? entries : entries.slice(0, PREVIEW_COUNT)
   const hiddenCount = entries.length - shown.length
   return (
-    <QuiboAgentsSection
-      testId={testId}
-      title={title}
-      count={entries.length}
-      action={note ? <span className="text-xs text-muted-foreground">{note}</span> : null}
+    <section
+      data-testid={testId}
+      aria-label={title}
+      className="flex min-w-0 flex-col rounded-lg border border-border bg-card px-3.5 py-3"
     >
+      <header className="mb-1 flex min-w-0 items-center gap-2">
+        <Icon aria-hidden className="size-4 shrink-0" />
+        <h2 className="text-sm font-semibold">{title}</h2>
+        <span className="text-xs text-muted-foreground tabular-nums">{entries.length}</span>
+        {note ? (
+          <span className="ml-auto truncate text-xs text-muted-foreground">{note}</span>
+        ) : null}
+      </header>
       {entries.length === 0 ? (
-        <QuiboAgentsNote>{empty}</QuiboAgentsNote>
+        <p className="py-2 text-xs text-muted-foreground">{empty}</p>
       ) : (
-        <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+        <ul>
           {shown.map((entry) => (
-            <QuiboSessionRow key={entry.key} entry={entry} {...actions} />
+            <QuiboSessionRow
+              key={entry.key}
+              conversation={entryConversation(entry, computers, t)}
+              onOpen={onOpen}
+            />
           ))}
         </ul>
       )}
@@ -68,7 +95,7 @@ function SessionSection({
           {t('quibo.shell.cloud.showMore', 'Show {{count}} more', { count: hiddenCount })}
         </Button>
       ) : null}
-    </QuiboAgentsSection>
+    </section>
   )
 }
 
@@ -121,13 +148,17 @@ export function QuiboSessions({
   list,
   tab,
   computers,
-  ...actions
+  finishedMissing,
+  onOpen
 }: {
   list: QuiboSessionList
   tab: QuiboSessionTabId
   /** The engines asked about the selected organisation. */
   computers: readonly QuiboPipelineComputer[]
-} & QuiboSessionActions): React.JSX.Element {
+  /** Why the computers' finished sessions are not all here. */
+  finishedMissing: 'loading' | QuiboRecordedSessions['missing']
+  onOpen: (key: string) => void
+}): React.JSX.Element {
   const t = useTranslate()
   const unread = computers.filter((computer) => readProblem(computer) === 'unread')
   const loading = computers.some((computer) => readProblem(computer) === 'loading')
@@ -135,6 +166,8 @@ export function QuiboSessions({
   const none = loading
     ? t('quibo.shell.agents.ticketsLoading', 'Reading tickets…')
     : t('quibo.shell.sessions.none', 'None right now.')
+  const finished = tab === 'finished' ? finishedMissing : null
+  const shared = { computers, onOpen }
   return (
     <>
       {unread.length > 0 ? (
@@ -149,29 +182,36 @@ export function QuiboSessions({
       <SessionSection
         key={`cloud:${tab}`}
         testId="quibo-sessions-cloud"
+        icon={Cloud}
         title={t('quibo.shell.sessions.inCloud', 'In Claude cloud')}
         note={t('quibo.shell.sessions.cloudNote', 'Uses none of your CPU')}
         empty={none}
         entries={entries.filter(isCloudEntry)}
-        {...actions}
+        {...shared}
       />
-      {tab === 'finished' ? null : (
-        <SessionSection
-          key={`local:${tab}`}
-          testId="quibo-sessions-local"
-          title={t('quibo.shell.sessions.onComputers', 'On your computers')}
-          note={computers.map(({ name }) => name).join(' · ')}
-          empty={none}
-          entries={entries.filter((entry) => !isCloudEntry(entry))}
-          {...actions}
-        />
-      )}
+      <SessionSection
+        key={`local:${tab}`}
+        testId="quibo-sessions-local"
+        icon={Monitor}
+        title={t('quibo.shell.sessions.onComputers', 'On your computers')}
+        note={computers.map(({ name }) => name).join(' · ')}
+        empty={
+          finished === 'loading'
+            ? t('quibo.shell.sessions.reading', 'Reading sessions…')
+            : finished
+              ? missingSessionsText(finished, t)
+              : none
+        }
+        entries={entries.filter((entry) => !isCloudEntry(entry))}
+        {...shared}
+      />
       {tab === 'open' ? (
         <SessionSection
           testId="quibo-sessions-idle"
+          icon={Monitor}
           title={t('quibo.shell.sessions.idle', 'No agent running')}
           entries={list.idle}
-          {...actions}
+          {...shared}
         />
       ) : null}
     </>

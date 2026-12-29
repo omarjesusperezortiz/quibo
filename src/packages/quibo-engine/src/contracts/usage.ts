@@ -57,3 +57,24 @@ export type UsageTotal = {
 }
 
 export type UsageTotals = { currency: 'USD'; by: UsageGrouping; totals: UsageTotal[] }
+
+/** Newest first. Without a ticket, the whole organisation's. */
+export type RecordedSessionsQuery = { ticketId?: Id; limit?: number }
+
+/** One finished agent session: who worked on what, never what was said. */
+export type RecordedSession = {
+  id: string
+  ticketId: Id
+  ticketNumber: number
+  ticketTitle: string
+  machineId: Id
+  machineName: string
+  machineKind: 'computer' | 'cloud'
+  step: string
+  agent: string
+  /** The agent's own id for it, which names its transcript. */
+  agentSessionId: string | null
+  models: string[]
+  startedAt: Timestamp | null
+  endedAt: Timestamp
+}
