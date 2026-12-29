@@ -5906,10 +5906,10 @@
         "otherComputer": "{{computer}} does not have this ticket’s documents. They are in {{folder}} on the computer that works on it."
       },
       "newOrg": {
-        "noEngine": "This computer has no Quibo engine installed as a service, and the new organisation needs one. The guide “Set up the Quibo engine” (docs/quibo/ENGINE-SETUP.md) says how to install it.",
-        "needsUpdate": "The Quibo engine on this computer needs a newer version to create organisations.",
+        "noEngine": "{{computer}} has no Quibo engine installed as a service, and the new organisation needs one. The guide “Set up the Quibo engine” (docs/quibo/ENGINE-SETUP.md) says how to install it.",
+        "needsUpdate": "The Quibo engine needs a newer version to create organisations. Computer: {{computer}}.",
         "failed": "It was not created: {{reason}}",
-        "notSaved": "It was created, but Quibo could not save it here. Add it with “Add an organisation…”: its address is {{address}} and its token file is {{file}}.",
+        "notSaved": "It was created, but not added to the list of organisations. Add it in Quibo on the computer it runs on ({{computer}}), with “Add an organisation…”: its address is {{address}} and its token file is {{file}}.",
         "created": "Created on this computer. You are its owner.",
         "ready": "{{name}} is ready",
         "creating": "Creating {{name}}",
@@ -5921,7 +5921,12 @@
         "runsOn": "Runs on",
         "runsOnHint": "It works while this computer is on.",
         "create": "Create organisation",
-        "menu": "Create a new organisation…"
+        "menu": "Create a new organisation…",
+        "nameTaken": "You already have an organisation with this name.",
+        "oldQuibo": "Quibo on {{computer}} needs a newer version to create organisations.",
+        "createdOn": "Created on {{computer}}. You are its owner.",
+        "computerOff": "{{computer}} (off)",
+        "runsOnOther": "It works while {{computer}} is on."
       },
       "moveBot": {
         "oldChats": "Old chats on {{computer}}",
