@@ -12,6 +12,8 @@ export const METHODS: { [G in keyof EngineOperations]: Record<keyof EngineOperat
     update: true,
     comment: true,
     comments: true,
+    answer: true,
+    answers: true,
     history: true,
     outcomes: true,
     repeatedFailures: true

@@ -61,6 +61,18 @@ export type TicketOutcome = {
   evaluationRun: EvaluationRun | null
 }
 
+/** What a person answered an agent. */
+export type TicketAnswer = {
+  id: Id
+  ticketId: Id
+  ticketNumber: number
+  ticketTitle: string
+  /** Null when the ticket did not say. */
+  question: string | null
+  answer: string
+  answeredAt: Timestamp
+}
+
 /** A ticket whose runs failed more than once. */
 export type RepeatedFailure = {
   ticketId: Id
@@ -90,6 +102,10 @@ export type TicketService = {
   /** Passing the same `id` again adds nothing. */
   comment: (actor: Actor, ticketId: Id, body: string, id?: Id) => Promise<Message>
   comments: (actor: Actor, ticketId: Id) => Promise<Message[]>
+  /** A comment that also keeps the question it answers. It does not start the ticket. */
+  answer: (actor: Actor, ticketId: Id, body: string) => Promise<Message>
+  /** The latest answers in every ticket, the newest first. */
+  answers: (actor: Actor) => Promise<TicketAnswer[]>
   history: (actor: Actor, ticketId: Id) => Promise<TicketEvent[]>
   /** Done tickets only: a cancelled one has no result to score. */
   outcomes: (actor: Actor, query?: OutcomeQuery) => Promise<TicketOutcome[]>

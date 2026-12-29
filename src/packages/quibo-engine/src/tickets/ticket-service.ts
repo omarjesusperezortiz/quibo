@@ -7,7 +7,6 @@ import {
   type EngineContext,
   type Id,
   type ListedPullRequest,
-  type Message,
   type NewTicket,
   type Queryable,
   type StandingAgent,
@@ -18,14 +17,7 @@ import {
 } from '../contracts'
 import { startsAlone } from '../auto-start'
 import { redactSecrets } from '../redaction'
-import {
-  forbid,
-  requireCreate,
-  requireMultiLine,
-  requireRead,
-  requireText,
-  requireWrite
-} from './access'
+import { forbid, requireCreate, requireRead, requireText, requireWrite } from './access'
 import { checkFields } from './check-fields'
 import { toEvent, type EventRow } from './event-store'
 import { refuseHeldElsewhere } from './held-elsewhere'
@@ -44,6 +36,7 @@ import {
   requireSourceUrl,
   saveFacts
 } from './ticket-facts'
+import { createTicketMessages } from './ticket-messages'
 import { ticketOutcomes } from './ticket-outcomes'
 import { toTicket, type TicketRow } from './ticket-row'
 
@@ -68,14 +61,6 @@ type ListedRow = TicketRow &
     run_claimed_at: Date | null
   }
 
-type MessageRow = {
-  id: string
-  ticket_id: string
-  author_id: string | null
-  body: string
-  created_at: Date
-}
-
 /** Left out when it ran but its history does not say where. */
 function lastRunOf(row: ListedRow): Pick<Ticket, 'lastRun'> {
   if (row.run_machine_id && row.run_claimed_at) {
@@ -83,16 +68,6 @@ function lastRunOf(row: ListedRow): Pick<Ticket, 'lastRun'> {
     return { lastRun: { machineId: row.run_machine_id, claimedAt } }
   }
   return row.claim_number > 0 ? {} : { lastRun: null }
-}
-
-function toMessage(row: MessageRow): Message {
-  return {
-    id: row.id,
-    ticketId: row.ticket_id,
-    authorId: row.author_id,
-    body: row.body,
-    createdAt: row.created_at.toISOString()
-  }
 }
 
 async function load(db: Queryable, ticketId: Id): Promise<Ticket> {
@@ -248,38 +223,7 @@ export function createTicketService(context: EngineContext): TicketService {
     },
     mirror: createMirrorTickets(context),
     link: (actor, ticketId, toTicketId) => linkTickets(context, actor, ticketId, toTicketId),
-    async comment(actor, ticketId, body, id = randomUUID()) {
-      requireMultiLine(requireText(body, 'body'), 'body')
-      return context.db.transaction(async (tx) => {
-        await requireWrite(tx, actor, ticketId, now())
-        await load(tx, ticketId)
-        const [row] = await tx.query<MessageRow>(
-          `INSERT INTO messages (id, ticket_id, author_id, body, created_at)
-           VALUES ($1, $2, $3, $4, $5) ON CONFLICT (id) DO NOTHING RETURNING *`,
-          [id, ticketId, actor.memberId, redactSecrets(body), now()]
-        )
-        if (!row) {
-          const [first] = await tx.query<MessageRow>('SELECT * FROM messages WHERE id = $1', [id])
-          return toMessage(first)
-        }
-        const message = toMessage(row)
-        await context.events.append(tx, {
-          ticketId,
-          author: actor,
-          type: 'ticket.commented',
-          data: { messageId: message.id }
-        })
-        return message
-      })
-    },
-    async comments(actor, ticketId) {
-      await readable(actor, ticketId)
-      const rows = await context.db.query<MessageRow>(
-        'SELECT * FROM messages WHERE ticket_id = $1 ORDER BY created_at, id',
-        [ticketId]
-      )
-      return rows.map(toMessage)
-    },
+    ...createTicketMessages(context, readable),
     async history(actor, ticketId) {
       await readable(actor, ticketId)
       const rows = await context.db.query<EventRow>(

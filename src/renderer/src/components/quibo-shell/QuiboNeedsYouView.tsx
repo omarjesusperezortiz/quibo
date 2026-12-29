@@ -22,6 +22,8 @@ type QuiboNeedsYouViewProps = {
   activeOrg: QuiboOrgSummary | null
   snapshot: QuiboOrgSnapshot | null
   workItems: QuiboWorkItems
+  /** The computers whose engines are shown; null for this one. */
+  environmentIds: readonly (string | null)[]
   showComputer: boolean
   busyActionId: string | null
   actionNotice: string | null
@@ -40,6 +42,7 @@ export function QuiboNeedsYouView({
   activeOrg,
   snapshot,
   workItems,
+  environmentIds,
   showComputer,
   busyActionId,
   actionNotice,
@@ -131,7 +134,15 @@ export function QuiboNeedsYouView({
       />
 
       {tab === 'answered' ? (
-        <QuiboAnsweredList answered={answered} />
+        activeOrg ? (
+          <QuiboAnsweredList
+            orgName={activeOrg.name}
+            environmentIds={environmentIds}
+            approvals={answered}
+            // An item that no longer waits is when there is a new answer to read.
+            revision={[...approvals, ...gateTickets].map(({ key }) => key).join(' ')}
+          />
+        ) : null
       ) : approvals.length === 0 && gateTickets.length === 0 ? (
         snapshot?.error ? null : (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-[10px] border border-[#232327] bg-[#131316] p-10 text-center">
