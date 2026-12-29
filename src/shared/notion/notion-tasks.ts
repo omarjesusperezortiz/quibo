@@ -2,6 +2,10 @@ import type { NotionOrganisationArgs } from './notion-types'
 import type { NotionStatusBucket } from './notion-task-source'
 import type { NotionTaskStatusControl } from './notion-write-back'
 
+export type NotionTaskDetailId = 'type' | 'epic' | 'sprint' | 'due' | 'points'
+/** Has only what the board has a property for; null is an empty one. */
+export type NotionTaskDetails = Partial<Record<NotionTaskDetailId, string | null>>
+
 export type NotionTask = {
   /** The organisation it was read for; write-back must use this one. */
   organisationId?: string
@@ -15,6 +19,9 @@ export type NotionTask = {
   mine?: boolean
   priority: string | null
   lastEditedTime: string | null
+  /** Hosts that predate the Columns menu send neither of these. */
+  createdTime?: string | null
+  details?: NotionTaskDetails
 }
 
 export type NotionListTasksArgs = NotionOrganisationArgs & {

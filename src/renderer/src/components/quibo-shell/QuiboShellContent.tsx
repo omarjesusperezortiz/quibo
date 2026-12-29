@@ -23,6 +23,7 @@ type QuiboShellContentProps = {
   drawer: QuiboTicketDrawer
   standingAgents: QuiboStandingAgentsReading
   onOpenIntegrations: () => void
+  onOpenInPipeline: React.ComponentProps<typeof QuiboTasks>['onOpenInPipeline']
   sprintCounts: HomeProps['sprintCounts']
   notionCards: React.ComponentProps<typeof QuiboTasks>['notionCards']
   runningSessions: HomeProps['runningSessions']
@@ -55,6 +56,7 @@ export function QuiboShellContent({
   drawer,
   standingAgents,
   onOpenIntegrations,
+  onOpenInPipeline,
   sprintCounts,
   notionCards,
   runningSessions,
@@ -144,6 +146,8 @@ export function QuiboShellContent({
       standingAgents={standingAgents}
       actions={state}
       onRefreshEngine={state.refreshAll}
+      onOpenInPipeline={onOpenInPipeline}
+      onOpenWorkflows={() => state.setSection('workflows')}
       onOpenIntegrations={onOpenIntegrations}
     />
   ) : state.section === 'agents' ? null : state.section === 'factory' ? (

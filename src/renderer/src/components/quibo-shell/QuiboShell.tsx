@@ -178,6 +178,7 @@ export function QuiboShell({
     factoryRequest,
     needsYouRequest,
     openFactory,
+    openInPipeline,
     openItem,
     forgetFactoryRequest
   } = useQuiboAttention(state, drawer)
@@ -282,6 +283,7 @@ export function QuiboShell({
               attention={attention}
               drawer={drawer.list}
               standingAgents={{ standing: standingAgents.standing, readings: sessionsReadings }}
+              onOpenInPipeline={openInPipeline}
               onOpenIntegrations={() => openOrgPage('integrations')}
               {...taskData}
               runningSessions={runningSessionsForHome}

@@ -1,4 +1,5 @@
 import type React from 'react'
+import { Fragment } from 'react'
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -8,35 +9,32 @@ import type {
   TaskSortColumn,
   TaskStatusGroup
 } from '../task-page/split-list/types'
+import { columnClass, columnLabel, type QuiboTaskGrid } from './quibo-task-columns'
+import type { QuiboTaskDetails } from './quibo-task-details'
 import { taskAttention } from './quibo-task-items'
 import type { QuiboTaskAttentionLookup } from './quibo-task-attention'
 import type { QuiboTaskFactsLookup } from './quibo-task-facts'
-import {
-  QuiboTaskCard,
-  QuiboTaskRow,
-  taskColumns,
-  WIDE_COLUMN,
-  WIDEST_COLUMN
-} from './QuiboTaskRow'
+import { QuiboTaskCard, QuiboTaskRow } from './QuiboTaskRow'
+import type { useQuiboTaskActions } from './use-quibo-task-actions'
 import { INTERNAL_GROUP, type QuiboTaskFilters } from './use-quibo-task-filters'
 
 type CollectionProps = {
   filters: QuiboTaskFilters
   attention: QuiboTaskAttentionLookup
   facts: QuiboTaskFactsLookup
-  plain: boolean
+  grid: QuiboTaskGrid
+  details: ReadonlyMap<string, QuiboTaskDetails>
   selectedId: string | null
   tabStop: string | null
-  /** The Launch button of a task whose ticket waits for it, else null. */
-  launchButton: (id: string, tabbable: boolean) => React.ReactNode
+  rowAction: ReturnType<typeof useQuiboTaskActions>['rowAction']
   onOpen: (id: string) => void
 }
 
 export function QuiboTaskColumns({
   sort,
   sortBy,
-  plain
-}: Pick<QuiboTaskFilters, 'sort' | 'sortBy'> & { plain: boolean }): React.JSX.Element {
+  grid
+}: Pick<QuiboTaskFilters, 'sort' | 'sortBy'> & { grid: QuiboTaskGrid }): React.JSX.Element {
   const t = useTranslate()
   const column = (id: TaskSortColumn, label: string, className?: string): React.JSX.Element => (
     <button
@@ -57,33 +55,25 @@ export function QuiboTaskColumns({
   )
   return (
     <div
+      style={grid.custom ? { gridTemplateColumns: grid.custom.template } : undefined}
       className={cn(
-        taskColumns(plain),
-        'flex-none border-b border-border/50 bg-muted/20 py-1.5 text-2xs font-medium tracking-[0.08em] text-muted-foreground uppercase'
+        grid.className,
+        'border-b border-border/50 bg-muted/20 py-1.5 text-2xs font-medium tracking-[0.08em] text-muted-foreground uppercase'
       )}
     >
       {column('title', t('auto.components.TaskPage.splitColumnTitle', 'Title'))}
-      {plain ? null : (
-        <>
-          <span className={cn(WIDEST_COLUMN, 'truncate normal-case')}>
-            {t('quibo.shell.tasks.columnStage', 'Stage')}
+      {grid.columns.map((id) => {
+        const label = columnLabel(id, t)
+        return id === 'priority' || id === 'assignee' || id === 'edited' ? (
+          <Fragment key={id}>
+            {column(id, label, cn(columnClass(id, grid), id === 'edited' && 'text-right'))}
+          </Fragment>
+        ) : (
+          <span key={id} className={cn(columnClass(id, grid), 'truncate normal-case')}>
+            {label}
           </span>
-          <span className={cn(WIDEST_COLUMN, 'truncate normal-case')}>
-            {t('quibo.shell.tasks.columnAgents', 'Agents')}
-          </span>
-        </>
-      )}
-      {column(
-        'priority',
-        t('auto.components.TaskPage.splitColumnPriority', 'Priority'),
-        WIDE_COLUMN
-      )}
-      {column(
-        'assignee',
-        t('auto.components.TaskPage.splitColumnAssignee', 'Assignee'),
-        WIDE_COLUMN
-      )}
-      {column('edited', t('auto.components.TaskPage.splitColumnEdited', 'Edited'), 'text-right')}
+        )
+      })}
     </div>
   )
 }
@@ -97,8 +87,9 @@ function buttonProps(item: NormalizedTaskItem, props: CollectionProps) {
     selected: item.id === props.selectedId,
     tabbable,
     compact: props.filters.compact,
-    plain: props.plain,
-    launch: props.launchButton(item.id, tabbable),
+    grid: props.grid,
+    details: props.details.get(item.id),
+    ...props.rowAction(item, tabbable),
     onOpen: props.onOpen
   }
 }

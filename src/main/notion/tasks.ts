@@ -18,6 +18,7 @@ import { notionErrorMessage } from './client'
 import { readNotionToken } from './credential-store'
 import { NotionApiError } from './notion-api-error'
 import { notionRequest } from './notion-request'
+import { readTaskDetails } from './notion-task-details'
 import { notionPageTitle, readRelationNames, relatedPageIds } from './relation-assignees'
 import { resolveNotionSlot } from './organisation-connections'
 import { readNotionTaskMappings } from './task-mapping-store'
@@ -38,11 +39,15 @@ type NotionPageProperty = {
   select?: { id?: unknown; name?: unknown } | null
   people?: { name?: unknown }[]
   relation?: { id?: unknown }[]
+  multi_select?: { name?: unknown }[]
+  number?: unknown
+  date?: { start?: unknown } | null
 }
 
 export type NotionPage = {
   id?: unknown
   url?: unknown
+  created_time?: unknown
   last_edited_time?: unknown
   properties?: Record<string, NotionPageProperty>
 }
@@ -92,7 +97,9 @@ function toTask(
       ])
     ],
     priority: text(priority?.select?.name ?? priority?.status?.name),
-    lastEditedTime: text(page.last_edited_time)
+    lastEditedTime: text(page.last_edited_time),
+    createdTime: text(page.created_time),
+    details: readTaskDetails(page, relationNames)
   }
 }
 

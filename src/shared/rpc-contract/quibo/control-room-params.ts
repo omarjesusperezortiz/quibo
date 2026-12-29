@@ -65,7 +65,9 @@ export const QuiboCreateTicketParams = lazyZodSchema(() =>
     /** Makes it an internal ticket for this standing agent. */
     internalFor: z.enum(STANDING_ROLES).optional(),
     /** Without one, a single agent run does the whole ticket. */
-    workflowName: z.string().min(1).max(200).optional()
+    workflowName: z.string().min(1).max(200).optional(),
+    /** The Notion card it comes from. */
+    sourceUrl: z.string().max(500).optional()
   })
 )
 

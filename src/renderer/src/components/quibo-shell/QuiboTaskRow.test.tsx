@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
+import { SOURCE_COLUMNS, taskGrid } from './quibo-task-columns'
 import { QuiboTaskRow, type QuiboTaskButtonProps } from './QuiboTaskRow'
 
 afterEach(cleanup)
@@ -29,8 +30,10 @@ it('keeps a long pull request line inside the title column when the list is narr
       selected={false}
       tabbable
       compact={false}
-      plain={false}
-      launch={null}
+      grid={taskGrid('quibo', SOURCE_COLUMNS.quibo, null)}
+      details={undefined}
+      held={false}
+      action={null}
       onOpen={() => {}}
     />
   )
