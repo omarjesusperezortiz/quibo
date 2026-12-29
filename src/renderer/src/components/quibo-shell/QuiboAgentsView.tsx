@@ -259,9 +259,7 @@ export function QuiboAgentsView({
             list={list}
             tab={tab}
             computers={computers}
-            finishedUnread={
-              recorded === null ? 'loading' : recorded.needsUpdate ? 'needs-update' : null
-            }
+            finishedMissing={recorded === null ? 'loading' : recorded.missing}
             onOpen={setOpenedKey}
           />
           {visited ? (
