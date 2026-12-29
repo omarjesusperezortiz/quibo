@@ -11,6 +11,7 @@ import type { QuiboCloudSessionHandlers } from './QuiboCloudSessionActions'
 import { cloudSessionsByTicketId } from './quibo-pipeline-rows'
 import { runsInCloud, workflowRuns } from './quibo-workflow-run'
 import type { QuiboWorkflow } from './quibo-workflow-graph'
+import { askQuiboWorkflowChangeRpc } from './quibo-workflow-client'
 import { QuiboNewWorkflowDialog } from './QuiboNewWorkflowDialog'
 import { QuiboWorkflowList } from './QuiboWorkflowList'
 import { QuiboWorkflowPage } from './QuiboWorkflowPage'
@@ -89,6 +90,7 @@ function OrgWorkflows({
     workflow?.autoStart ?? (autoStart?.status === 'ready' && autoStart.enabled)
   const runsOf = (workflow: QuiboWorkflow): ReturnType<typeof workflowRuns> =>
     workflowRuns(workflow, tickets, cloudByTicket)
+  const roles = knownRoles(workflows)
   if (shownId && (shown || drafts.some(({ id }) => id === shownId))) {
     return (
       <QuiboWorkflowPage
@@ -101,7 +103,14 @@ function OrgWorkflows({
         changes={changes}
         locked={locked}
         startsAlone={startsAlone(shown)}
-        roles={knownRoles(workflows)}
+        roles={roles}
+        ask={(question) =>
+          askQuiboWorkflowChangeRpc(target, {
+            ...question,
+            orgName: org.name,
+            roles: [...roles.keys()]
+          })
+        }
         onOpen={setPicked}
         {...handlers}
       />

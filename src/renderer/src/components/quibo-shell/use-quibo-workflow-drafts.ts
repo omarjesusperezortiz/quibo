@@ -79,6 +79,22 @@ export function useQuiboWorkflowDrafts(orgName: string): QuiboWorkflowDraft[] {
   )
 }
 
+/** Puts in steps that took a while to make. Answers false when the draft changed since then. */
+export function proposeToDraft(from: QuiboWorkflowDraft, steps: QuiboDraftStep[]): boolean {
+  const now = drafts.find(isSame(from))
+  if (now ? now.steps !== from.steps : from.past.length > 0 || !from.base) {
+    return false
+  }
+  put({
+    ...from,
+    steps,
+    past: [...from.past, from.steps].slice(-HISTORY),
+    future: [],
+    lastEdit: null
+  })
+  return true
+}
+
 export type QuiboWorkflowEditor = {
   steps: QuiboDraftStep[]
   unsaved: boolean

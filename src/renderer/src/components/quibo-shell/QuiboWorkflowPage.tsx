@@ -11,6 +11,7 @@ import { draftProblems, plainSteps } from './quibo-workflow-draft'
 import type { QuiboWorkflow } from './quibo-workflow-graph'
 import { stepSession, type QuiboWorkflowRun } from './quibo-workflow-run'
 import { QuiboSaveWorkflowDialog, saveConsequences } from './QuiboSaveWorkflowDialog'
+import { QuiboWorkflowAsk, type AskWorkflowChange } from './QuiboWorkflowAsk'
 import { QuiboWorkflowCanvas } from './QuiboWorkflowCanvas'
 import { QuiboWorkflowEditCanvas } from './QuiboWorkflowEditCanvas'
 import { QuiboWorkflowInfo } from './QuiboWorkflowInfo'
@@ -30,6 +31,7 @@ export function QuiboWorkflowPage({
   locked,
   startsAlone,
   roles,
+  ask,
   onOpen,
   ...handlers
 }: {
@@ -46,6 +48,7 @@ export function QuiboWorkflowPage({
   locked: string | null
   startsAlone: boolean
   roles: ReadonlyMap<string, string>
+  ask: AskWorkflowChange
   /** Null goes back to the list. */
   onOpen: (id: string | null) => void
 } & QuiboCloudSessionHandlers): React.JSX.Element {
@@ -165,12 +168,19 @@ export function QuiboWorkflowPage({
       ) : null}
       <div className="flex min-h-0 flex-1">
         {editing ? (
-          <QuiboWorkflowEditCanvas
-            name={draft.name}
-            editor={editor}
-            selected={selected}
-            onSelect={setSelected}
-          />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <QuiboWorkflowEditCanvas
+              name={draft.name}
+              editor={editor}
+              selected={selected}
+              onSelect={setSelected}
+            />
+            <QuiboWorkflowAsk
+              draft={draft}
+              ask={ask}
+              onUndo={editor.canUndo ? editor.undo : null}
+            />
+          </div>
         ) : (
           <QuiboWorkflowCanvas
             workflow={shown}

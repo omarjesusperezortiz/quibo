@@ -5687,7 +5687,17 @@
         "problemSameName": "Two steps are called “{{name}}”",
         "problemNoRole": "“{{name}}” has no agent and no instructions",
         "problemReturnsLater": "“{{name}}” goes back to a step that is not before it",
-        "agentComputer": "A computer that runs agents cannot change them, so that no agent can. Use one that does not"
+        "agentComputer": "A computer that runs agents cannot change them, so that no agent can. Use one that does not",
+        "askNeedsUpdate": "Quibo on that computer needs a newer version for this.",
+        "askFailed": "The Lead could not answer. {{reason}}",
+        "askChangedMeanwhile": "You changed the workflow meanwhile, so nothing was replaced. Ask again.",
+        "askLead": "Ask the Lead to change it",
+        "askRemoveApproval": "Remove my approval",
+        "askBeforeLast": "Ask me before the last step",
+        "askShorter": "Shorter instructions",
+        "asking": "The Lead is reading the workflow…",
+        "askNotSaved": "It is not saved until you save it.",
+        "ask": "Ask"
       },
       "external": {
         "implementation": "Implementation",

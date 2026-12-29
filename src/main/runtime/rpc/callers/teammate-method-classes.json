@@ -1262,6 +1262,7 @@
     "projectHostSetup.setupExistingFolder",
     "projectHostSetup.update",
     "quibo.answerTicket",
+    "quibo.askWorkflowChange",
     "quibo.cancelTicket",
     "quibo.createTicket",
     "quibo.decideApproval",

@@ -20,6 +20,7 @@ import {
   QuiboStartEvaluationParams
 } from '../../../../../shared/rpc-contract/quibo/control-room-params'
 import {
+  QuiboAskWorkflowChangeParams,
   QuiboSaveWorkflowParams,
   QuiboSetWorkflowOptionsParams
 } from '../../../../../shared/rpc-contract/quibo/workflow-params'
@@ -33,6 +34,7 @@ import {
 } from '../../../../quibo-control-room/control-room-service'
 import { getQuiboAutoStart, setQuiboAutoStart } from '../../../../quibo-control-room/org-auto-start'
 import { createQuiboTicket } from '../../../../quibo-control-room/org-create-ticket'
+import { askQuiboWorkflowChange } from '../../../../quibo-control-room/ask-workflow-change'
 import {
   saveQuiboWorkflow,
   setQuiboWorkflowOptions
@@ -115,6 +117,13 @@ export const QUIBO_CONTROL_ROOM_METHODS = [
     share: 'not-shared',
     params: QuiboGetOrgDirectoryParams,
     handler: async ({ orgName }) => getQuiboOrgDirectory(orgName)
+  }),
+  defineMethod({
+    name: 'quibo.askWorkflowChange',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: QuiboAskWorkflowChangeParams,
+    handler: async (args, { runtime }) => askQuiboWorkflowChange(args, runtime)
   }),
   defineMethod({
     name: 'quibo.saveWorkflow',
