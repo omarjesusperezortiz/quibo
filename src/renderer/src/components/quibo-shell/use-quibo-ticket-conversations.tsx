@@ -44,7 +44,7 @@ export function useQuiboTicketConversations(
         <QuiboTicketConversations
           conversations={conversations}
           loading={recorded === null}
-          needsUpdate={recorded?.needsUpdate === true}
+          missing={recorded?.missing ?? null}
           onOpen={setOpenedKey}
         />
         <QuiboTicketMessages messages={messages} all />

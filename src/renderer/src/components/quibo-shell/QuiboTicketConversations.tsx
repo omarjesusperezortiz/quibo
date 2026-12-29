@@ -1,6 +1,7 @@
 import type React from 'react'
 import { Bot, Cloud } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
+import { missingSessionsText, type QuiboRecordedSessions } from './use-quibo-agent-sessions'
 import type { QuiboConversation } from './quibo-conversations'
 import { QuiboConversationLastLine, QuiboConversationState } from './QuiboConversationParts'
 import { TimeAgo } from './QuiboHealthTables'
@@ -54,13 +55,13 @@ function ConversationCard({
 export function QuiboTicketConversations({
   conversations,
   loading,
-  needsUpdate,
+  missing,
   onOpen
 }: {
   conversations: readonly QuiboConversation[]
   loading: boolean
-  /** The ticket's engine cannot list finished sessions yet. */
-  needsUpdate: boolean
+  /** Why the finished sessions are not here. */
+  missing: QuiboRecordedSessions['missing']
   onOpen: (key: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -73,13 +74,10 @@ export function QuiboTicketConversations({
           onOpen={() => onOpen(conversation.key)}
         />
       ))}
-      {conversations.length > 0 && !needsUpdate ? null : (
+      {conversations.length > 0 && !missing ? null : (
         <p className="text-xs text-muted-foreground">
-          {needsUpdate
-            ? t(
-                'quibo.shell.sessions.finishedNeedsUpdate',
-                'Update Quibo’s engine to also see the finished sessions of your computers.'
-              )
+          {missing
+            ? missingSessionsText(missing, t)
             : loading
               ? t('quibo.shell.sessions.reading', 'Reading sessions…')
               : t('quibo.shell.sessions.noneOnTicket', 'No agent has worked on this ticket yet.')}

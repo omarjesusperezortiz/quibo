@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { Translate } from '@/i18n/use-translate'
 import {
   QuiboAgentSessionsSchema,
   type QuiboAgentSession,
@@ -12,11 +13,25 @@ import { callRuntimeRpc } from '../../runtime/rpc/calls/runtime-rpc-call'
 export type QuiboRecordedSessions = {
   /** Newest first. */
   sessions: readonly QuiboAgentSession[]
-  /** Some computer's Quibo or engine cannot say yet. */
-  needsUpdate: boolean
+  /** Why some are missing: an older Quibo or engine, or one that did not answer. */
+  missing: 'needs-update' | 'unread' | null
 }
 
-const NOTHING: QuiboRecordedSessions = { sessions: [], needsUpdate: false }
+export const missingSessionsText = (
+  missing: NonNullable<QuiboRecordedSessions['missing']>,
+  t: Translate
+): string =>
+  missing === 'needs-update'
+    ? t(
+        'quibo.shell.sessions.finishedNeedsUpdate',
+        'Update Quibo’s engine to also see the finished sessions of your computers.'
+      )
+    : t(
+        'quibo.shell.sessions.finishedUnread',
+        'The finished sessions of your computers could not be read.'
+      )
+
+const NOTHING: QuiboRecordedSessions = { sessions: [], missing: null }
 
 async function ask(
   target: RuntimeClientTarget,
@@ -70,8 +85,12 @@ export function useQuiboAgentSessions(
       const sessions = [...new Map(all.map((session) => [session.id, session])).values()].sort(
         (a, b) => b.endedAt.localeCompare(a.endedAt)
       )
-      const needsUpdate = answers.some(({ status }) => status === 'needs-update')
-      setRead({ question, found: { sessions, needsUpdate } })
+      const missing = answers.some(({ status }) => status === 'unavailable')
+        ? 'unread'
+        : answers.some(({ status }) => status === 'needs-update')
+          ? 'needs-update'
+          : null
+      setRead({ question, found: { sessions, missing } })
     })
     return () => {
       current = false

@@ -476,7 +476,12 @@ test('Layout B: control room, launch and resume in the ticket drawer, approve in
           root: agentsList,
           openSubPage: async () => {
             await attachRepoAndOpenTerminal(page, repoPath)
-            await agentsList.getByRole('button', { name: 'Open terminal' }).click()
+            await agentsList
+              .getByTestId('quibo-session')
+              .filter({ hasText: /^main/ })
+              .getByRole('button')
+              .click()
+            await agentsList.getByRole('button', { name: 'Open in terminal' }).click()
             return agentsBack
           }
         },

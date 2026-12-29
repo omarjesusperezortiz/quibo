@@ -4,6 +4,7 @@ import { Cloud, Monitor, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useTranslate } from '@/i18n/use-translate'
+import { missingSessionsText, type QuiboRecordedSessions } from './use-quibo-agent-sessions'
 import type { QuiboCloudSession } from '../../../../shared/quibo/cloud-session'
 import { entryConversation } from './quibo-conversations'
 import type { QuiboPipelineComputer } from './quibo-pipeline-computers'
@@ -147,7 +148,7 @@ export function QuiboSessions({
   list,
   tab,
   computers,
-  finishedUnread,
+  finishedMissing,
   onOpen
 }: {
   list: QuiboSessionList
@@ -155,7 +156,7 @@ export function QuiboSessions({
   /** The engines asked about the selected organisation. */
   computers: readonly QuiboPipelineComputer[]
   /** Why the computers' finished sessions are not all here. */
-  finishedUnread: 'loading' | 'needs-update' | null
+  finishedMissing: 'loading' | QuiboRecordedSessions['missing']
   onOpen: (key: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -165,7 +166,7 @@ export function QuiboSessions({
   const none = loading
     ? t('quibo.shell.agents.ticketsLoading', 'Reading tickets…')
     : t('quibo.shell.sessions.none', 'None right now.')
-  const finished = tab === 'finished' ? finishedUnread : null
+  const finished = tab === 'finished' ? finishedMissing : null
   const shared = { computers, onOpen }
   return (
     <>
@@ -195,13 +196,10 @@ export function QuiboSessions({
         title={t('quibo.shell.sessions.onComputers', 'On your computers')}
         note={computers.map(({ name }) => name).join(' · ')}
         empty={
-          finished === 'needs-update'
-            ? t(
-                'quibo.shell.sessions.finishedNeedsUpdate',
-                'Update Quibo’s engine to also see the finished sessions of your computers.'
-              )
-            : finished === 'loading'
-              ? t('quibo.shell.sessions.reading', 'Reading sessions…')
+          finished === 'loading'
+            ? t('quibo.shell.sessions.reading', 'Reading sessions…')
+            : finished
+              ? missingSessionsText(finished, t)
               : none
         }
         entries={entries.filter((entry) => !isCloudEntry(entry))}
