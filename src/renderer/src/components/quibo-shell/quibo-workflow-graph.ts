@@ -3,6 +3,12 @@ import type { QuiboOrgWorkflow } from '../../../../shared/quibo/org-workflows'
 export type QuiboWorkflow = QuiboOrgWorkflow
 export type QuiboWorkflowStep = QuiboWorkflow['steps'][number]
 
+/** The workflow's own switch, null when it follows the organisation's. */
+export const ownSwitch = (workflow: QuiboWorkflow | undefined) =>
+  typeof workflow?.autoStart === 'boolean'
+    ? ({ status: 'ready', enabled: workflow.autoStart } as const)
+    : null
+
 export const NODE_WIDTH = 240
 export const NODE_HEIGHT = 108
 const GAP = 40
