@@ -286,7 +286,7 @@ function view(
           cardTitles={['Q-210: Rebuild the search index']}
           runningAgentsCount={2}
           waitingAgentsCount={1}
-          visible
+          visit={0}
           sessionOpen={false}
           onShowSession={none}
           onShowList={none}
