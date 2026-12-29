@@ -3,6 +3,9 @@ import { useMemo, useState } from 'react'
 import { Check, Laptop, MessagesSquare, Monitor, Plug } from 'lucide-react'
 import { botCreateHosts, type BotCreateHost } from '@/components/bots/bot-create-hosts'
 import { useBotComputerLabel } from '@/components/bots/use-bot-host-label'
+import { HostListOverflowNote } from '@/components/host-picker/HostListOverflowNote'
+import { HostListSearchField } from '@/components/host-picker/HostListSearchField'
+import { useBoundedHostRows } from '@/components/host-picker/use-bounded-host-rows'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -200,7 +203,9 @@ export function QuiboMoveBotDialog({
         sshTargetLabels,
         settings: { hostSettingOverrides },
         t
-      }).filter(({ blocked }) => blocked !== 'needs-server'),
+      })
+        .filter(({ blocked }) => blocked !== 'needs-server')
+        .map((host) => ({ ...host, id: host.hostId })),
     [runtimeEnvironments, runtimeStatusByEnvironmentId, sshTargetLabels, hostSettingOverrides, t]
   )
   const [pickedId, setPickedId] = useState<string | null>(null)
@@ -210,6 +215,7 @@ export function QuiboMoveBotDialog({
     ({ hostId, blocked, sleeping }) => hostId !== bot.hostId && !blocked && !sleeping
   )
   const to = free.find(({ hostId }) => hostId === pickedId) ?? free.at(0)
+  const rows = useBoundedHostRows(hosts, new Set(to ? [bot.hostId, to.hostId] : [bot.hostId]))
   const from =
     useBotComputerLabel(bot.hostId) ?? t('quibo.shell.moveBot.thisComputer', 'this computer')
   const moved = result?.status === 'moved' ? result : null
@@ -259,12 +265,15 @@ export function QuiboMoveBotDialog({
           <MovedSummary result={moved} to={to?.label ?? ''} />
         ) : (
           <>
+            {rows.searchable ? (
+              <HostListSearchField value={rows.query} onChange={rows.setQuery} />
+            ) : null}
             <div
               role="radiogroup"
               aria-label={t('quibo.shell.moveBot.computer', 'Computer')}
               className={LIST}
             >
-              {hosts.map((host) => (
+              {rows.shown.map((host) => (
                 <HostButton
                   key={host.hostId}
                   host={host}
@@ -274,6 +283,7 @@ export function QuiboMoveBotDialog({
                   onPick={() => setPickedId(host.hostId)}
                 />
               ))}
+              <HostListOverflowNote hiddenCount={rows.hiddenCount} />
             </div>
             <ul className={LIST}>
               <InfoRow

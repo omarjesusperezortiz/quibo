@@ -110,7 +110,7 @@ it('takes what the bot is and knows, and says what stays', async () => {
   expect(await readFile(join(to, 'SOUL.md'), 'utf8')).toBe('I am the Lead. ñ')
   expect(await readFile(join(to, 'memory/team.md'), 'utf8')).toBe('Ana reviews')
   const script = join(to, 'skills/release/scripts/go')
-  expect(await readFile(script)).toEqual(BINARY)
+  expect((await readFile(script)).equals(BINARY)).toBe(true)
   expect((await stat(script)).mode & 0o100).toBe(0o100)
 })
 

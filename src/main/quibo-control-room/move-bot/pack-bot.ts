@@ -1,5 +1,6 @@
 import { lstat, readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { z } from 'zod'
 import type { Automation } from '../../../shared/automations/automation-definition'
 import { BOT_AVATAR_FILE, isUploadAvatar } from '../../../shared/bot-avatar'
 import {
@@ -22,6 +23,8 @@ import {
   REMOTE_RUNTIME_MAX_INBOUND_REQUEST_JSON_BYTES,
   REMOTE_RUNTIME_REQUEST_ENVELOPE_RESERVE_BYTES
 } from '../../../shared/remote-runtime/remote-runtime-memory-limits'
+import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
+import { botToolsPath } from '../../bots/bot-tools-path'
 
 /** The new computer refuses a larger request. */
 const MAX_BYTES =
@@ -91,6 +94,21 @@ function packAutomation(automation: Automation): BotMoveAutomation | null {
     letBotReact: bot.letBotReact,
     agentSetup: bot.agentSetup,
     enabled: automation.enabled
+  }
+}
+
+const ToolsFile = lazyZodSchema(() => z.object({ servers: z.array(z.unknown()) }))
+
+/** A tools file that cannot be read counts, so the owner is told to look at them. */
+export async function hasOwnTools(home: string): Promise<boolean> {
+  const text = await readFile(botToolsPath(home), 'utf8').catch(() => null)
+  if (text === null) {
+    return false
+  }
+  try {
+    return ToolsFile.parse(JSON.parse(text)).servers.length > 0
+  } catch {
+    return true
   }
 }
 

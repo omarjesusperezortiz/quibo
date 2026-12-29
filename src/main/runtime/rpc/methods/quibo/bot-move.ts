@@ -6,9 +6,8 @@ import {
   QuiboUnpackBotParams
 } from '../../../../../shared/rpc-contract/quibo/bot-move-params'
 import { botHomeFolder } from '../../../../bots/bot-home'
-import { readBotToolServers } from '../../../../bots/bot-tools-file'
 import { markBotMoved } from '../../../../quibo-control-room/bot-organisations'
-import { packBot } from '../../../../quibo-control-room/move-bot/pack-bot'
+import { hasOwnTools, packBot } from '../../../../quibo-control-room/move-bot/pack-bot'
 import { unpackBot } from '../../../../quibo-control-room/move-bot/unpack-bot'
 import { defineMethod, type RpcContext } from '../../core'
 import { ownerOnly } from '../bots-caller-gates'
@@ -41,7 +40,7 @@ export const QUIBO_BOT_MOVE_METHODS = [
       }
       try {
         const home = botHomeFolder(bot)
-        const hasTools = (await readBotToolServers(home)).length > 0
+        const hasTools = await hasOwnTools(home)
         const automations = context.runtime.listAutomations()
         return await packBot({ bot, home, automations, hasTools })
       } catch (error) {
