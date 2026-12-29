@@ -37,6 +37,8 @@ export type Position = {
   merged: Merged | null
   /** Only a merge after this counts; null counts any. */
   mergesFrom: string | null
+  /** The names of the steps behind it that a decision left out. */
+  jumped: string[]
 }
 
 /** A position to store and what the ticket's timeline says about it, written together. */
@@ -63,6 +65,7 @@ type PositionRow = {
   tested: Tested | null
   merged: Merged | null
   merges_from: Date | null
+  jumped: string[]
 }
 
 /** Only workflows with step kinds keep a position; every other ticket runs as it always has. */
@@ -85,7 +88,8 @@ export async function readPosition(db: Queryable, ticketId: Id): Promise<Positio
         revision: row.revision,
         tested: row.tested,
         merged: row.merged,
-        mergesFrom: row.merges_from?.toISOString() ?? null
+        mergesFrom: row.merges_from?.toISOString() ?? null,
+        jumped: row.jumped
       }
     : null
 }
@@ -100,14 +104,15 @@ export async function writeMove(
 ): Promise<void> {
   const written = await tx.query(
     `INSERT INTO ticket_positions AS p (ticket_id, workflow, step, step_index, person_step, round,
-       returns, note, reopens, claim_number, revision, machine_id, tested, merged, merges_from)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+       returns, note, reopens, claim_number, revision, machine_id, tested, merged, merges_from, jumped)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
      ON CONFLICT (ticket_id) DO UPDATE SET workflow = EXCLUDED.workflow, step = EXCLUDED.step,
        step_index = EXCLUDED.step_index, person_step = EXCLUDED.person_step,
        round = EXCLUDED.round, returns = EXCLUDED.returns, note = EXCLUDED.note,
        reopens = EXCLUDED.reopens, claim_number = EXCLUDED.claim_number,
        revision = EXCLUDED.revision, machine_id = EXCLUDED.machine_id,
-       tested = EXCLUDED.tested, merged = EXCLUDED.merged, merges_from = EXCLUDED.merges_from
+       tested = EXCLUDED.tested, merged = EXCLUDED.merged, merges_from = EXCLUDED.merges_from,
+       jumped = EXCLUDED.jumped
      WHERE (EXCLUDED.claim_number, EXCLUDED.revision) > (p.claim_number, p.revision)
      RETURNING 1 AS ok`,
     [
@@ -125,7 +130,8 @@ export async function writeMove(
       machineId,
       position.tested && JSON.stringify(position.tested),
       position.merged && JSON.stringify(position.merged),
-      position.mergesFrom
+      position.mergesFrom,
+      JSON.stringify(position.jumped)
     ]
   )
   if (written.length === 0) {

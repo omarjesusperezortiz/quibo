@@ -40,6 +40,8 @@ export type PullRequestReview = {
   /** Missing from what an older engine stored. */
   passed?: number
   skipped?: number
+  /** Added and removed together. Missing from what an older engine stored. */
+  lines?: number
   /** Whether one of them has not finished. */
   running: boolean
   failed: string[]

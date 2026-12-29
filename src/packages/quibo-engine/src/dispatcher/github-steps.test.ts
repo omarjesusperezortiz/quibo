@@ -249,6 +249,38 @@ describe.skipIf(!process.env[TEST_DSN_ENV])('steps that follow GitHub', () => {
     expect(agents()).toEqual(['build', 'test', 'build', 'test'])
   })
 
+  it.each([
+    { decides: 'agent' as const, lines: 500, ran: ['build', 'small', 'quick'], jumped: ['full'] },
+    { decides: 'size' as const, lines: 99, ran: ['build', 'quick'], jumped: ['full'] },
+    { decides: 'size' as const, lines: 100, ran: ['build', 'full'], jumped: ['quick'] }
+  ])(
+    'takes one way of a decision by $decides about $lines lines',
+    async ({ decides, lines, ran, jumped }) => {
+      const id = await begin([
+        step('build'),
+        step('small', { kind: 'decision', decides, ways: ['Yes', 'No'], goesTo: 'full' }),
+        step('quick', { goesTo: 'merge' }),
+        step('full'),
+        step('merge', { kind: 'person', passesOn: 'merge' })
+      ])
+      if (decides === 'size') {
+        await shows(id, 'waiting')
+      }
+      await expect
+        .poll(
+          async () => {
+            await github(id, DELIVERED, {}, { ...GREEN, lines })
+            return reads(id)
+          },
+          { timeout: 5_000 }
+        )
+        .toContain('Waiting for the merge')
+      expect(agents()).toEqual(ran)
+      const [ticket] = await context.tickets.list(owner)
+      expect(ticket.place).toMatchObject({ index: 4, jumped })
+    }
+  )
+
   it.each(['review', 'merge'])(
     'tests a later commit once from %s when its CI has finished, and counts no return',
     async (from) => {

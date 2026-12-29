@@ -3,7 +3,8 @@ import { githubStep } from './await-github'
 import type { ClaimedRun } from './claimed-run'
 import { passApproval } from './pass-approval'
 import type { Move, Position } from './position'
-import { moveOn } from './position-moves'
+import { goOn } from './position-moves'
+import { nextStep } from '../workflows/step-paths'
 import type { Outage } from './through-outage'
 
 type Gates = {
@@ -73,7 +74,7 @@ export async function passGates(
   if (!isPersonStep) {
     return 'work'
   }
-  const next = index + 1
-  const on = position && next < steps.length ? moveOn(position, steps, next) : null
+  const next = nextStep(steps, index)
+  const on = position && next < steps.length ? goOn(position, steps, index) : null
   return !on || (await finish(null, '', on)) ? { next, finished: null } : 'stopped'
 }

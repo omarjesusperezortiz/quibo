@@ -1,5 +1,6 @@
 import type { PullRequestReview, WorkflowStep } from '../contracts'
 import type { GithubState } from '../tickets/ticket-facts'
+import { SMALL_CHANGE_LINES } from './decide'
 import type { Merged, Position } from './position'
 import { mergeCounts, mergeStepAt } from './position-moves'
 import { awaitedReview, pendingAnswers, type ReviewerLook, type ReviewerVerdict } from './reviewer'
@@ -19,6 +20,7 @@ const NOTE_CHARS = 8_000
 export type GithubVerdict =
   | ReviewerVerdict
   | { kind: 'passed' }
+  | { kind: 'decided'; first: boolean; why: string }
   | { kind: 'no-pull-request' }
   | { kind: 'merged'; merged: Merged }
   /** `head` came after the PASS. */
@@ -191,6 +193,49 @@ function judgeReview(pull: OpenPull, { passedOn, reviewer }: Look): GithubVerdic
   return { kind: 'passed' }
 }
 
+function judgeDecision(
+  pull: OpenPull,
+  decides: Exclude<WorkflowStep['decides'], 'agent' | undefined>
+): GithubVerdict {
+  const { review, prNumber } = pull
+  if (decides === 'size') {
+    const { lines } = review
+    return lines === undefined
+      ? {
+          kind: 'wait',
+          reason: `Waiting for GitHub to say how much pull request #${prNumber} changes`
+        }
+      : {
+          kind: 'decided',
+          first: lines < SMALL_CHANGE_LINES,
+          why: `it changes ${count(lines, 'line')}`
+        }
+  }
+  if (decides === 'review') {
+    if (!review.threads) {
+      const reason = `Waiting for GitHub to list the review threads of pull request #${prNumber}`
+      return { kind: 'wait', reason }
+    }
+    const { open } = review.threads
+    const approved = review.decision === 'approved' && review.changes.length === 0
+    const threads = `${count(open, 'review thread')} ${open === 1 ? 'is' : 'are'} open`
+    return {
+      kind: 'decided',
+      first: approved && open === 0,
+      why: approved ? (open ? threads : 'it was approved') : 'it was not approved'
+    }
+  }
+  if (!ciFinished(pull)) {
+    return { kind: 'wait', reason: `Waiting for CI on pull request #${prNumber}: ${ciWords(pull)}` }
+  }
+  const conflicts = review.checks === 0 && review.conflicting
+  return {
+    kind: 'decided',
+    first: review.failed.length === 0 && !conflicts,
+    why: conflicts ? 'it conflicts with its base branch' : ciWords(pull)
+  }
+}
+
 function judge(look: Look & { state: GithubState }): GithubVerdict {
   const { state, position, steps, index } = look
   if (!hasPullRequest(state, position)) {
@@ -214,7 +259,8 @@ function judge(look: Look & { state: GithubState }): GithubVerdict {
     const reason = `Waiting for GitHub to show the last push on pull request #${state.prNumber}`
     return { kind: 'wait', reason }
   }
-  return judgeReview(state, look)
+  const { decides } = steps[index]
+  return decides && decides !== 'agent' ? judgeDecision(state, decides) : judgeReview(state, look)
 }
 
 /** What GitHub decides about a step that waits for it. Without a fresh answer that is nothing yet. */

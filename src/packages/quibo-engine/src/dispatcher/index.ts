@@ -6,15 +6,13 @@ import {
   type EngineContext,
   type Id,
   type Machine,
-  type Ticket,
-  type WorkflowStep
+  type Ticket
 } from '../contracts'
 import { findHost } from './host-room'
 import { useMachineAllowance as consumeAllowance } from '../approvals'
+import { waitsForGithub } from './await-github'
 import { followRun, type ClaimedTicket, type InFlight } from './follow-run'
 import { createLaunch, PICKABLE } from './launch-ticket'
-import { readPosition } from './position'
-import { placeOf } from './position-moves'
 import { SINGLE_STEP, takeBackRun } from './resume-point'
 import { routeWorkflowless, routingSchema } from './routing'
 import { loadWorkflowFiles, staleWorkflow } from './saved-workflows'
@@ -75,13 +73,6 @@ export function createDispatcher(
     role: 'owner'
   })
 
-  /** Whether a live run waits for GitHub at the ticket's step. */
-  const isFollowed = async (ticket: Ticket, steps: WorkflowStep[]): Promise<boolean> => {
-    const position = await readPosition(context.db, ticket.id)
-    const isCheck = position !== null && steps[placeOf(position, steps)]?.kind === 'check'
-    return isCheck && (await context.claims.get(engineActor(), ticket.id)) !== null
-  }
-
   /** 'held' when another live claim kept this ticket from starting. */
   const dispatch = async (
     picked: Ticket,
@@ -127,7 +118,10 @@ export function createDispatcher(
       }
     }
     // Another engine follows it: judging it here would replace what it says it waits for.
-    if (ticket.status === 'waiting' && (await isFollowed(ticket, steps))) {
+    if (
+      ticket.status === 'waiting' &&
+      (await waitsForGithub(context, engineActor(), ticket, steps))
+    ) {
       return
     }
     const verdicts = await Promise.all(

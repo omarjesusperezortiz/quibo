@@ -11,6 +11,7 @@ import { cloudBudgetRefusal } from '../budget'
 import { countPersonReopens, setTicketStatusWhileClaimed } from './ticket-status'
 import { resultOf } from './run-result'
 import { throughOutage } from './through-outage'
+import { nextStep } from '../workflows/step-paths'
 import { flagDroppedResult } from '../sync/dropped-result'
 import { keepUnsent, postNotes } from './unsent'
 import { positionedPoint } from './resume-point'
@@ -159,7 +160,7 @@ export async function runClaimedTicket(context: EngineContext, run: ClaimedRun):
     let finished: Move | null = null
     let next = startAt
     for (let index = startAt; index < run.steps.length; index = next) {
-      next = index + 1
+      next = nextStep(run.steps, index)
       const step = run.steps[index]
       const atStart = first
       first = false

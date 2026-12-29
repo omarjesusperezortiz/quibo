@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import {
+  DECIDES,
   EngineError,
   STEP_KINDS,
   type Actor,
@@ -23,6 +24,7 @@ const runnerRuleSchema = z.discriminatedUnion('kind', [
 export { sharedPersonStep, stepProblem }
 
 const nameSchema = z.string().trim().min(1)
+const waySchema = nameSchema.max(40)
 
 export const reviewerSchema = z.strictObject({
   login: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9-]*(?:\[bot\])?$/, 'The name of a GitHub bot'),
@@ -46,7 +48,10 @@ const stepSchema = z
     requires: z.literal('merge').optional(),
     reviewer: reviewerSchema.optional(),
     runsOn: z.literal('claude-cloud').optional(),
-    model: cloudModelSchema.optional()
+    model: cloudModelSchema.optional(),
+    decides: z.enum(DECIDES).optional(),
+    ways: z.tuple([waySchema, waySchema]).optional(),
+    goesTo: nameSchema.nullable().optional()
   })
   .refine((step) => step.kind !== 'person' || !step.role || step.role === 'owner', {
     message: 'A person step is decided by the owner'
