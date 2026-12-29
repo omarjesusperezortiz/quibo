@@ -27265,7 +27265,9 @@ var workflowSchema = external_exports.object({
   }),
   runner: runnerRuleSchema,
   requiredSecrets: external_exports.array(nameSchema2).transform((names) => [...new Set(names)]),
-  disabled: external_exports.boolean().optional()
+  disabled: external_exports.boolean().optional(),
+  autoStart: external_exports.boolean().nullable().optional(),
+  editedHere: external_exports.boolean().optional()
 });
 
 // src/packages/quibo-engine/src/org-config/config-files.ts
