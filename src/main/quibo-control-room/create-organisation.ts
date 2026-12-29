@@ -1,5 +1,4 @@
-import { existsSync } from 'node:fs'
-import { readdir, readFile } from 'node:fs/promises'
+import { access, readdir, readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { runProcess } from '@orca/process-host'
@@ -15,6 +14,12 @@ const CREATE_TIMEOUT_MS = 170_000
 const created = lazyZodSchema(() => z.object({ url: z.string(), tokenFile: z.string() }))
 
 type InstalledEngine = { node: string; entryPoint: string; searchPath: string | undefined }
+
+const exists = (file: string): Promise<boolean> =>
+  access(file).then(
+    () => true,
+    () => false
+  )
 
 const unescapeXml = (text: string): string =>
   text.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&')
@@ -36,7 +41,7 @@ async function findEngine(home: string): Promise<InstalledEngine | null> {
   const files = await readdir(folder).catch(() => [])
   for (const file of files.filter((name) => SERVICE_FILE.test(name)).sort()) {
     const service = readService(await readFile(join(folder, file), 'utf8'))
-    if (service && existsSync(service.node) && existsSync(service.entryPoint)) {
+    if (service && (await exists(service.node)) && (await exists(service.entryPoint))) {
       return service
     }
   }
@@ -53,7 +58,7 @@ export async function createQuiboOrganisation(
     if (!engine) {
       return { status: 'no-engine' }
     }
-    if (!existsSync(join(dirname(engine.entryPoint), 'create-organisation.js'))) {
+    if (!(await exists(join(dirname(engine.entryPoint), 'create-organisation.js')))) {
       return { status: 'needs-update' }
     }
     const { code, stdout, stderr } = await runProcess({

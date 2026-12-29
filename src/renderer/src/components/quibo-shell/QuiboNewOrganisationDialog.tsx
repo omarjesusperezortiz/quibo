@@ -25,29 +25,32 @@ function nameProblem(failure: Failure | null, t: Translate): string | null {
   if (failure?.status !== 'refused') {
     return null
   }
-  switch (failure.problem) {
-    case 'name-missing':
-      return t('quibo.shell.onboarding.nameMissing', 'Enter the name of the organisation.')
-    case 'name-taken':
-      return t(
-        'quibo.shell.onboarding.nameTaken',
-        'This computer already has an organisation with this name.'
-      )
-    case 'list-unreadable':
-      return t(
+  const { problem } = failure
+  if (problem === 'name-missing') {
+    return t('quibo.shell.onboarding.nameMissing', 'Enter the name of the organisation.')
+  }
+  if (problem === 'name-taken') {
+    return t(
+      'quibo.shell.onboarding.nameTaken',
+      'This computer already has an organisation with this name.'
+    )
+  }
+  return problem === 'list-unreadable'
+    ? t(
         'quibo.shell.onboarding.listUnreadable',
         'The saved list of organisations is not valid, so nothing was changed. Correct it in Settings > Plugins > Quibo Factory.'
       )
-    default:
-      return t(
+    : t(
         'quibo.shell.onboarding.settingsUnavailable',
         'Could not read the saved organisations, so nothing was changed. Try again.'
       )
-  }
 }
 
 function describeFailure(failure: Failure | null, t: Translate): string | null {
-  switch (failure?.status) {
+  if (!failure || failure.status === 'refused') {
+    return null
+  }
+  switch (failure.status) {
     case 'no-engine':
       return t(
         'quibo.shell.newOrg.noEngine',
@@ -68,8 +71,6 @@ function describeFailure(failure: Failure | null, t: Translate): string | null {
         'It was created, but Quibo could not save it here. Add it with “Add an organisation…”: its address is {{address}} and its token file is {{file}}.',
         { address: failure.engineUrl, file: failure.engineTokenFile }
       )
-    default:
-      return null
   }
 }
 
