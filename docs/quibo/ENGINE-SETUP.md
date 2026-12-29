@@ -62,6 +62,20 @@ node src/packages/quibo-engine/dist/service/main.js uninstall
 - `uninstall` keeps the database, settings and log.
 - The job runs this checkout with the Node that installed it. Run `install` again after moving the folder or changing Node versions.
 
+#### Another organisation on the same computer
+
+Once the engine runs as a macOS service, choose **Create a new organisation…** under **+** in Quibo, or run:
+
+```sh
+node src/packages/quibo-engine/dist/service/main.js create-organisation --name "Olive Kitchen"
+```
+
+It creates a database and a database login `quibo_olive_kitchen`, starts a second service `com.quibo.engine.olive-kitchen` on the next free port, and writes the token to `~/.quibo-engine-olive-kitchen-token`. Your macOS user must be able to log in to PostgreSQL without a password and create databases and logins there; the user that installed PostgreSQL with Homebrew can. If a step fails, everything it made is removed.
+
+The settings are in `~/Library/Application Support/Quibo Engine/organisations/olive-kitchen/engine.env`. [Updating](#update-the-service) restarts only the first service, so afterwards also run `launchctl kickstart -k gui/$UID/com.quibo.engine.olive-kitchen`. To stop it for good, run `uninstall --label com.quibo.engine.olive-kitchen`. That keeps the database, settings and token.
+
+**Not tested on macOS yet:** only on Linux, with a plain process instead of the launchd service.
+
 Verified on macOS 15 with a temporary home folder, label, database and port, and the `fake` runner: `install`, `status`, reinstall, restart after the process is killed (about 30 seconds), `uninstall`, `--env-file` with `--log-file`, and a database that does not exist. **Not tested:** the default label in a real home folder, start after logout or reboot, the `orca` runner under launchd (including finding your agents on `PATH`), log rotation over time, a central database, and upgrading.
 
 ### Update the service
