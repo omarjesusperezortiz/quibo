@@ -952,6 +952,7 @@ import {
   RepoSparsePresetSave,
   RepoUpdate
 } from './projects/repo-params'
+import { QuiboSetBotOrganisationsParams } from './quibo/bot-organisation-params'
 import {
   QuiboCloudProjectParams,
   QuiboCloudRunParams,
@@ -2501,6 +2502,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'quibo.getAgentSecretSwitch': QuiboGetAgentSecretSwitchParams,
   'quibo.getAgentSessions': QuiboGetAgentSessionsParams,
   'quibo.getAutoStart': QuiboGetAutoStartParams,
+  'quibo.getBotOrganisations': null,
   'quibo.getCloudRun': QuiboCloudRunParams,
   'quibo.getCloudStatusSetup': QuiboCloudProjectParams,
   'quibo.getEvals': QuiboGetUsageParams,
@@ -2536,6 +2538,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'quibo.saveWorkflow': QuiboSaveWorkflowParams,
   'quibo.setAgentSecretSwitch': QuiboSetAgentSecretSwitchParams,
   'quibo.setAutoStart': QuiboSetAutoStartParams,
+  'quibo.setBotOrganisations': QuiboSetBotOrganisationsParams,
   'quibo.setRunAgents': QuiboSetRunAgentsParams,
   'quibo.setSecret': QuiboSetSecretParams,
   'quibo.setWorkflowOptions': QuiboSetWorkflowOptionsParams,

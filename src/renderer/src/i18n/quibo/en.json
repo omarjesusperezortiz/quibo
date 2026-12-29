@@ -4483,7 +4483,20 @@
         "noBotsRead": "The other computers have no agents of your own.",
         "roleLead": "Lead",
         "roleArchitect": "Architect",
-        "roleSecurity": "Security"
+        "roleSecurity": "Security",
+        "organisations": "Organisations",
+        "oneUnplaced": "1 bot needs an organisation",
+        "unplaced": "{{number}} bots need an organisation",
+        "orgChoose": "Choose",
+        "noBotsInOrg": "{{org}} has no agents of its own yet.",
+        "orgUnknown": "Its computer could not say, or needs a newer Quibo",
+        "orgOf": "Organisation of {{name}}",
+        "orgNeedsUpdate": "Not all were saved: Quibo on their computer needs a newer version for this.",
+        "orgNotSaved": "Not all were saved: their computer did not answer.",
+        "orgTitle": "Which organisation is each bot in?",
+        "orgDescription": "A bot shows only in its own organisation. This does not limit what it can open on its computer.",
+        "orgLater": "Not now",
+        "orgSave": "Save"
       },
       "cloud": {
         "statusBranch": "Branch pushed",
@@ -4682,7 +4695,8 @@
         "notSynced": "Not synced",
         "hostsChecking": "Checking machines…",
         "hosts": "{{online}}/{{total}} machines online",
-        "hostsPartial": "{{online}}/? machines online"
+        "hostsPartial": "{{online}}/? machines online",
+        "agentsUnplaced": "{{number}} without an organisation"
       },
       "apps": {
         "unread": "Apps may be missing or out of date. Could not read the list from: {{computers}}.",

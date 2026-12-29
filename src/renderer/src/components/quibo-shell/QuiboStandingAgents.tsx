@@ -13,11 +13,12 @@ import type { Bot } from '../../../../shared/bot-types'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
 import { QuiboAgentsNote, QuiboAgentsSection } from './QuiboAgentsSection'
 import { QuiboAgentWaitingBadge } from './QuiboAgentWaitingBadge'
+import { QuiboBotOrganisationsDialog } from './QuiboBotOrganisationsDialog'
 import { QuiboBotMemorySheet } from './QuiboBotMemorySheet'
 import { QuiboNewAgentDialog } from './QuiboNewAgentDialog'
 import { QuiboStandingSessionLook } from './QuiboStandingSessionLook'
 import type { QuiboStandingSession } from './quibo-standing-sessions'
-import { useQuiboStandingBots } from './use-quibo-standing-bots'
+import { useQuiboStandingBots, type QuiboBotScope } from './use-quibo-standing-bots'
 import { standingRoleName } from './use-quibo-standing-sessions'
 
 function StandingRow({
@@ -157,11 +158,13 @@ function UnloadedBotRow({ bot, onOpen }: RowProps): React.JSX.Element {
 
 /** The agents that last: the organisation's own, and Orca's bots on every computer. */
 export function QuiboStandingAgents({
+  scope,
   standing,
   onOpenStanding,
   onOpened,
   onOpenBotSettings
 }: {
+  scope: QuiboBotScope
   standing: readonly QuiboStandingSession[]
   onOpenStanding: (agent: QuiboStandingSession) => void
   /** The bot's chat is on the workbench. */
@@ -169,8 +172,10 @@ export function QuiboStandingAgents({
   onOpenBotSettings: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const { enabled, bots, knownNone, pending, unreadNames, open } = useQuiboStandingBots(onOpened)
+  const { enabled, all, unplacedCount, bots, knownNone, pending, unreadNames, open } =
+    useQuiboStandingBots(scope, onOpened)
   const [creating, setCreating] = useState(false)
+  const [placing, setPlacing] = useState(false)
   const [memoryBot, setMemoryBot] = useState<Bot | null>(null)
 
   return (
@@ -180,18 +185,41 @@ export function QuiboStandingAgents({
       count={standing.length + bots.length}
       action={
         enabled ? (
-          <Button
-            variant="outline"
-            size="xs"
-            data-testid="quibo-new-bot"
-            onClick={() => setCreating(true)}
-          >
-            <Plus />
-            {t('quibo.shell.agents.newBot', 'New bot')}
-          </Button>
+          <div className="flex items-center gap-2">
+            {scope.orgNames.length > 1 && all.length > 0 ? (
+              <Button variant="ghost" size="xs" onClick={() => setPlacing(true)}>
+                {t('quibo.shell.agents.organisations', 'Organisations')}
+              </Button>
+            ) : null}
+            <Button
+              variant="outline"
+              size="xs"
+              data-testid="quibo-new-bot"
+              onClick={() => setCreating(true)}
+            >
+              <Plus />
+              {t('quibo.shell.agents.newBot', 'New bot')}
+            </Button>
+          </div>
         ) : null
       }
     >
+      {enabled && unplacedCount > 0 ? (
+        <QuiboAgentsNote>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="flex-1">
+              {unplacedCount === 1
+                ? t('quibo.shell.agents.oneUnplaced', '1 bot needs an organisation')
+                : t('quibo.shell.agents.unplaced', '{{number}} bots need an organisation', {
+                    number: unplacedCount
+                  })}
+            </span>
+            <Button variant="outline" size="xs" onClick={() => setPlacing(true)}>
+              {t('quibo.shell.agents.orgChoose', 'Choose')}
+            </Button>
+          </div>
+        </QuiboAgentsNote>
+      ) : null}
       {enabled && unreadNames.length > 0 ? (
         <QuiboAgentsNote warning>
           {t(
@@ -229,19 +257,35 @@ export function QuiboStandingAgents({
         </QuiboAgentsNote>
       ) : standing.length > 0 || bots.length > 0 ? null : knownNone ? (
         <QuiboAgentsNote>
-          {unreadNames.length > 0
-            ? t('quibo.shell.agents.noBotsRead', 'The other computers have no agents of your own.')
-            : t(
-                'quibo.shell.agents.noBots',
-                'You have no agents of your own yet. A bot keeps its own chat and memory on the computer you choose.'
-              )}
+          {all.length > 0
+            ? t('quibo.shell.agents.noBotsInOrg', '{{org}} has no agents of its own yet.', {
+                org: scope.orgName ?? ''
+              })
+            : unreadNames.length > 0
+              ? t(
+                  'quibo.shell.agents.noBotsRead',
+                  'The other computers have no agents of your own.'
+                )
+              : t(
+                  'quibo.shell.agents.noBots',
+                  'You have no agents of your own yet. A bot keeps its own chat and memory on the computer you choose.'
+                )}
         </QuiboAgentsNote>
       ) : unreadNames.length > 0 && !pending ? null : (
         <QuiboAgentsNote>
           {t('quibo.shell.agents.botsLoading', 'Reading your bots…')}
         </QuiboAgentsNote>
       )}
-      {creating ? <QuiboNewAgentDialog onClose={() => setCreating(false)} /> : null}
+      {creating ? (
+        <QuiboNewAgentDialog orgName={scope.orgName} onClose={() => setCreating(false)} />
+      ) : null}
+      {placing ? (
+        <QuiboBotOrganisationsDialog
+          bots={all}
+          orgNames={scope.orgNames}
+          onClose={() => setPlacing(false)}
+        />
+      ) : null}
       {memoryBot ? (
         <QuiboBotMemorySheet
           bot={memoryBot}

@@ -8,7 +8,7 @@ import type { QuiboSessionsReading } from './quibo-computer-sessions'
 import { appsNavCount, pipelineNavCount, type QuiboNavCount } from './quibo-nav-counts'
 import { inviteComputer } from './quibo-org-access'
 import type { QuiboOrgApps } from './quibo-org-apps'
-import { quiboOrgHosts } from './quibo-org-hosts'
+import { knownOrgNames, quiboOrgHosts } from './quibo-org-hosts'
 import { pipelineComputers } from './quibo-pipeline-computers'
 import type { QuiboOpenApp } from './use-quibo-open-app'
 import type { QuiboSectionId } from './quibo-shell-types'
@@ -106,6 +106,10 @@ export function QuiboShellSidebar({
         }}
         top={
           <QuiboSidebarAgents
+            scope={{
+              orgName: activeOrg?.name ?? null,
+              orgNames: knownOrgNames(fleet, activeOrg)
+            }}
             standing={standing}
             sessionsReadings={sessionsReadings}
             sessionVisible={sessionVisible}

@@ -23,6 +23,13 @@ import { useAppStore } from '@/store'
 import type { Bot } from '../../../../shared/bot-types'
 import { isBotHome } from '../../../../shared/bots/bot-homes'
 import { normalizeExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import {
+  botKey,
+  botPlace,
+  showsIn,
+  useQuiboBotOrganisations,
+  type QuiboBotPlace
+} from './quibo-bot-organisations'
 import type { FolderWorkspace } from '../../../../shared/folder-workspaces/folder-workspace-types'
 
 const NO_GROUPS: never[] = []
@@ -43,11 +50,22 @@ export type QuiboStandingBot = {
   bot: Bot
   /** Null while its folder is not loaded: nothing is known then about what it does. */
   home: FolderWorkspace | null
+  place: QuiboBotPlace
 }
 
-/** Orca's bots on every computer, and whether that list is complete. */
-export function useQuiboStandingBots(onOpened: () => void): {
+/** The selected organisation, and every one that a bot can be in. */
+export type QuiboBotScope = { orgName: string | null; orgNames: readonly string[] }
+
+/** Orca's bots on every computer that show in the organisation, and whether that list is complete. */
+export function useQuiboStandingBots(
+  { orgName, orgNames }: QuiboBotScope,
+  onOpened: () => void
+): {
   enabled: boolean
+  /** Every organisation's, the ones without one first. */
+  all: readonly QuiboStandingBot[]
+  /** How many have no organisation yet, while there is more than one to choose from. */
+  unplacedCount: number
   bots: readonly QuiboStandingBot[]
   knownNone: boolean
   pending: boolean
@@ -62,20 +80,28 @@ export function useQuiboStandingBots(onOpened: () => void): {
   const knownNone = useSyncExternalStore(subscribeToBotCatalog, readKnownNone)
   const pending = useSyncExternalStore(subscribeToBotCatalog, readHasBot) === null
   const unread = useSyncExternalStore(subscribeToBotCatalog, readUnreadHosts)
-  const bots = useMemo(
+  const organisations = useQuiboBotOrganisations(catalog.map(({ hostId }) => hostId))
+  const all = useMemo(
     () =>
-      catalog.map((bot) => ({
-        key: `${bot.hostId}:${bot.id}`,
-        bot,
-        home: homes.find((folder) => isBotHome(folder, bot)) ?? null
-      })),
-    [catalog, homes]
+      catalog
+        .map((bot) => ({
+          key: botKey(bot),
+          bot,
+          home: homes.find((folder) => isBotHome(folder, bot)) ?? null,
+          place: botPlace(bot, organisations)
+        }))
+        .sort((a, b) => Number(b.place.kind === 'none') - Number(a.place.kind === 'none')),
+    [catalog, homes, organisations]
   )
+  const bots = all.filter(({ place }) => showsIn(place, orgName, orgNames))
   return {
     enabled,
+    all,
+    unplacedCount:
+      orgNames.length < 2 ? 0 : all.filter(({ place }) => place.kind === 'none').length,
     bots,
-    knownNone,
-    pending,
+    knownNone: knownNone || (all.length > 0 && bots.length === 0),
+    pending: pending || all.some(({ place }) => place.kind === 'loading'),
     unreadNames: unread
       .split('\n')
       .flatMap((id) => normalizeExecutionHostId(id) ?? [])
