@@ -86,6 +86,7 @@ export function QuiboAgentSession({
               <span
                 data-agent-owner={activeTab?.owner}
                 data-agent-live={activeTab?.live || undefined}
+                data-agent-running={activeTab?.agent || undefined}
                 data-agent-waiting={activeTab?.waiting || undefined}
                 className="max-w-60 shrink-0 truncate rounded-md bg-secondary px-2.5 py-1 text-xs font-medium"
               >
@@ -98,6 +99,7 @@ export function QuiboAgentSession({
                 type="button"
                 data-agent-owner={tab.owner}
                 data-agent-live={tab.live || undefined}
+                data-agent-running={tab.agent || undefined}
                 data-agent-waiting={tab.waiting || undefined}
                 onClick={() => onSelectSession(tab.id)}
                 className={`inline-flex max-w-[240px] shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1 text-[12px] transition-colors ${

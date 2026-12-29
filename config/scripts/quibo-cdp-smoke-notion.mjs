@@ -22,7 +22,11 @@ const PAGE_SIZE = 3
 const POLL_MS = 100
 
 // The app shows Notion tasks only for an org whose name contains "learning heroes". The rest is made up.
-export const NOTION_ORG = { id: 'learning-heroes-smoke', name: 'Learning Heroes Smoke' }
+export const NOTION_ORG = {
+  id: 'learning-heroes-smoke',
+  stableId: 'org-5e0cef00',
+  name: 'Learning Heroes Smoke'
+}
 
 const TASKS = [
   ['Draft the smoke newsletter', 'Not started', 'todo', 'High', 'Ada Sample', 5],
@@ -31,10 +35,11 @@ const TASKS = [
   ['Plan the smoke webinar', 'Not started', 'todo', null, 'Ben Sample', 70],
   ['Send the smoke survey', 'Done', 'done', null, 'Ada Sample', 200]
 ]
+export const ADDED_CARD = ['Added in Notion itself', 'Not started', 'todo', null, 'Ben Sample', 1]
 const bodyOf = (title) => `Synthetic Notion page for “${title}”.`
 
-const listTasks = (now = Date.now()) =>
-  TASKS.map(([title, status, bucket, priority, assignee, minutesAgo], index) => ({
+const listTasks = (tasks = TASKS, now = Date.now()) =>
+  tasks.map(([title, status, bucket, priority, assignee, minutesAgo], index) => ({
     id: `smoke-notion-${index + 1}`,
     title,
     url: `https://notion.invalid/smoke-notion-${index + 1}`,
@@ -60,10 +65,25 @@ const listBoardTickets = () =>
 
 export const NOTION_SNAPSHOT = { notionConnected: true, notionDataSourceName: DATA_SOURCE }
 
+/** Notion can take seconds to describe its databases; here it never answers. */
+export const UNANSWERED_METHODS = new Set(['notion.listDataSources', 'notion.getDataSourceSchema'])
+
 export const NOTION_METHODS = {
   'notion.status': () => ({
     connected: true,
+    scope: 'own',
     workspace: { botId: 'smoke-bot', botName: null, workspaceName: 'Smoke Workspace' }
+  }),
+  'notion.getTaskMappings': () => ({
+    default: {
+      dataSourceId: 'smoke-board',
+      dataSourceName: DATA_SOURCE,
+      statusPropertyId: null,
+      assigneePropertyId: null,
+      priorityPropertyId: null,
+      statusBuckets: {}
+    },
+    repos: {}
   }),
   'notion.listBoardTickets': listBoardTickets,
   'notion.syncBoardTickets': () => ({
@@ -72,20 +92,32 @@ export const NOTION_METHODS = {
     added: 0,
     updated: TASKS.length
   }),
-  'notion.listTasks': (_state, { query = '', cursor }) => {
-    const tasks = listTasks().filter((t) => t.title.toLowerCase().includes(query.toLowerCase()))
+  'notion.listTasks': (state, { query = '', cursor, organisationId }) => {
+    if (state.notionFails) {
+      return { ok: false, error: 'Synthetic: Notion did not answer' }
+    }
+    const all = listTasks(state.notionCardAdded ? [...TASKS, ADDED_CARD] : TASKS)
+    const tasks = all.filter((t) => t.title.toLowerCase().includes(query.toLowerCase()))
     const end = Number(cursor ?? 0) + PAGE_SIZE
     return {
       ok: true,
+      organisationId,
       dataSourceName: DATA_SOURCE,
       tasks: tasks.slice(end - PAGE_SIZE, end),
       nextCursor: end < tasks.length ? String(end) : null
     }
   },
-  'notion.getTask': (_state, { pageId }) => {
+  'notion.getTask': (_state, { pageId, organisationId }) => {
     const task = listTasks().find((t) => t.id === pageId)
     return task
-      ? { ok: true, task, markdown: bodyOf(task.title), truncated: false, readOnly: true }
+      ? {
+          ok: true,
+          organisationId,
+          task,
+          markdown: bodyOf(task.title),
+          truncated: false,
+          readOnly: true
+        }
       : { ok: false, error: 'Unknown smoke task' }
   }
 }
