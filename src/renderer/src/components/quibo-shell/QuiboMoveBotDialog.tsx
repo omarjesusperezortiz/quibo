@@ -205,7 +205,15 @@ export function QuiboMoveBotDialog({
         t
       })
         .filter(({ blocked }) => blocked !== 'needs-server')
-        .map((host) => ({ ...host, id: host.hostId })),
+        .map((host) => ({
+          ...host,
+          id: host.hostId,
+          // The name its bots have in Sessions.
+          label:
+            host.hostId === LOCAL_EXECUTION_HOST_ID
+              ? t('quibo.shell.computers.thisComputer', 'This computer')
+              : host.label
+        })),
     [runtimeEnvironments, runtimeStatusByEnvironmentId, sshTargetLabels, hostSettingOverrides, t]
   )
   const [pickedId, setPickedId] = useState<string | null>(null)
@@ -216,8 +224,9 @@ export function QuiboMoveBotDialog({
   )
   const to = free.find(({ hostId }) => hostId === pickedId) ?? free.at(0)
   const rows = useBoundedHostRows(hosts, new Set(to ? [bot.hostId, to.hostId] : [bot.hostId]))
-  const from =
-    useBotComputerLabel(bot.hostId) ?? t('quibo.shell.moveBot.thisComputer', 'this computer')
+  const here = t('quibo.shell.moveBot.thisComputer', 'this computer')
+  const from = useBotComputerLabel(bot.hostId) ?? here
+  const toName = to?.hostId === LOCAL_EXECUTION_HOST_ID ? here : (to?.label ?? '')
   const moved = result?.status === 'moved' ? result : null
 
   const move = async (host: BotCreateHost): Promise<void> => {
@@ -241,7 +250,7 @@ export function QuiboMoveBotDialog({
             {moved
               ? t('quibo.shell.moveBot.moved', '{{name}} is on {{computer}} now', {
                   name: bot.name,
-                  computer: to?.label ?? ''
+                  computer: toName
                 })
               : t('quibo.shell.moveBot.title', 'Move {{name}} to another computer', {
                   name: bot.name
@@ -262,7 +271,7 @@ export function QuiboMoveBotDialog({
           </DialogDescription>
         </DialogHeader>
         {moved ? (
-          <MovedSummary result={moved} to={to?.label ?? ''} />
+          <MovedSummary result={moved} to={toName} />
         ) : (
           <>
             {rows.searchable ? (
@@ -310,7 +319,7 @@ export function QuiboMoveBotDialog({
             </ul>
             {result && result.status !== 'moved' ? (
               <p role="alert" className="text-xs break-words text-destructive">
-                {describeFailure(result, from, to?.label ?? '', t)}
+                {describeFailure(result, from, toName, t)}
               </p>
             ) : null}
             {free.length === 0 ? (
