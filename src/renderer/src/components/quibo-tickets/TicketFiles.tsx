@@ -38,7 +38,7 @@ function kindLabel(kind: TicketFileKind, t: Translate): string {
 }
 
 export const linesLabel = (count: number, t: Translate): string =>
-  t('quibo.ticket.changes.lines', '{{count}} lines', { count })
+  t('quibo.ticket.changes.lines', '{{count}} lines', { count, defaultValue_one: '{{count}} line' })
 
 function Kind({
   kind,
@@ -65,7 +65,10 @@ function Kind({
         />
         <span className="font-medium">{kindLabel(kind, t)}</span>
         <span className="text-muted-foreground">
-          {t('quibo.ticket.changes.fileCount', '{{count}} files', { count: files.length })}
+          {t('quibo.ticket.changes.fileCount', '{{count}} files', {
+            count: files.length,
+            defaultValue_one: '{{count}} file'
+          })}
         </span>
         <span className="ml-auto shrink-0 text-muted-foreground tabular-nums">
           {linesLabel(changedLines(files), t)}

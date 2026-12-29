@@ -527,9 +527,7 @@
         "inFiles_one": "in {{count}} file",
         "inFiles_other": "in {{count}} files",
         "lines_one": "{{count}} line",
-        "lines_other": "{{count}} lines",
-        "moreLines_one": "Only the first {{count}} line are shown.",
-        "moreLines_other": "Only the first {{count}} lines are shown."
+        "lines_other": "{{count}} lines"
       }
     }
   },

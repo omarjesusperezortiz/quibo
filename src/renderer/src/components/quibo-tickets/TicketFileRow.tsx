@@ -88,8 +88,8 @@ export function TicketFileLines({
         : lines.length === 0
           ? t('quibo.ticket.changes.noLines', 'There are no lines to show for this file.')
           : lines.length > MAX_LINES
-            ? t('quibo.ticket.changes.moreLines', 'Only the first {{count}} lines are shown.', {
-                count: MAX_LINES
+            ? t('quibo.ticket.changes.moreLines', 'Only the first {{shown}} lines are shown.', {
+                shown: MAX_LINES
               })
             : null
   return (

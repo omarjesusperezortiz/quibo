@@ -33,7 +33,10 @@ function Areas({ files }: Pick<ReadyChanges, 'files'>): React.JSX.Element {
               {area.name}
             </span>
             <span className="shrink-0 text-muted-foreground">
-              {t('quibo.ticket.changes.fileCount', '{{count}} files', { count: area.files.length })}
+              {t('quibo.ticket.changes.fileCount', '{{count}} files', {
+                count: area.files.length,
+                defaultValue_one: '{{count}} file'
+              })}
             </span>
             <span className="ml-auto">
               <DiffLineCounts

@@ -177,7 +177,10 @@ export function TicketChangesView({
         <div className="flex flex-col gap-1">
           <p className="text-sm">
             <span className="font-medium">{linesLabel(changedLines(ready.files), t)}</span>{' '}
-            {t('quibo.ticket.changes.inFiles', 'in {{count}} files', { count: ready.files.length })}
+            {t('quibo.ticket.changes.inFiles', 'in {{count}} files', {
+              count: ready.files.length,
+              defaultValue_one: 'in {{count}} file'
+            })}
             {worthReading.length > 0
               ? `. ${t('quibo.ticket.changes.worthCount', 'Worth reading: {{lines}} of them.', {
                   lines: changedLines(worthReading)
