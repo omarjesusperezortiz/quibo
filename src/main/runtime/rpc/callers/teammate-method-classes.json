@@ -1264,6 +1264,7 @@
     "quibo.answerTicket",
     "quibo.askWorkflowChange",
     "quibo.cancelTicket",
+    "quibo.createOrganisation",
     "quibo.createTicket",
     "quibo.decideApproval",
     "quibo.deleteSecret",

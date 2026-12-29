@@ -4,6 +4,7 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import { isHomeFolderRepo } from './quibo-org-apps'
 import { QuiboConnectComputerDialog } from './QuiboConnectComputerDialog'
+import { QuiboNewOrganisationDialog } from './QuiboNewOrganisationDialog'
 import { QuiboOnboardingWizard } from './QuiboOnboardingWizard'
 import type { QuiboSettingsWindowState } from './use-quibo-settings-window'
 
@@ -31,6 +32,15 @@ export function QuiboAddOrganisationDialogs({
         {...wizard}
         repos={repos}
         onOpenAccounts={() => openSettings('accounts')}
+      />
+    )
+  }
+  if (flow === 'new-organisation') {
+    return (
+      <QuiboNewOrganisationDialog
+        state={wizard.state}
+        onClose={closeFlow}
+        onCloseAutoFocus={restoreFocus}
       />
     )
   }

@@ -1,14 +1,16 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util'
 import { createServiceManager } from '.'
+import { createOrganisation, type NewService } from './create-organisation'
 import { ENV_KEYS } from './env-file'
 import { addTimesToLog } from './log-times'
 import { servicePaths } from './paths'
 import { runService } from './run-service'
 import { createShutdown } from './shutdown'
 
-const USAGE = `usage: quibo-engine-service [run|install|uninstall|status]
-  [--env-file <path>] [--log-file <path>] [--label <launchd label>]`
+const USAGE = `usage: quibo-engine-service [run|install|uninstall|status|create-organisation]
+  [--env-file <path>] [--log-file <path>] [--label <launchd label>]
+  create-organisation --name <name>   prints its address and token file as JSON`
 const STOP_GRACE_MS = 10_000
 
 async function main(): Promise<void> {
@@ -17,6 +19,7 @@ async function main(): Promise<void> {
       'env-file': { type: 'string' },
       'log-file': { type: 'string' },
       label: { type: 'string' },
+      name: { type: 'string' },
       help: { type: 'boolean', short: 'h' }
     },
     allowPositionals: true
@@ -47,6 +50,18 @@ async function main(): Promise<void> {
     console.log('Uninstalled. The database and settings are kept.')
   } else if (command === 'status') {
     console.log((await manager.status()).detail)
+  } else if (command === 'create-organisation') {
+    if (!values.name) {
+      throw new Error(USAGE)
+    }
+    const serviceOf = ({ label, envFile, logFile }: NewService) =>
+      createServiceManager({ label, envFile, logFile })
+    const created = await createOrganisation({
+      name: values.name,
+      startService: (service) => serviceOf(service).install(),
+      stopService: (service) => serviceOf(service).uninstall()
+    })
+    console.log(JSON.stringify(created))
   } else if (command === 'run') {
     addTimesToLog()
     const service = await runService({
