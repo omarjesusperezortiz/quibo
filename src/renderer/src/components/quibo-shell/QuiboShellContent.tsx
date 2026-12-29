@@ -3,7 +3,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { QuiboControlRoomHome } from './QuiboControlRoomHome'
 import { QuiboNeedsYouView, type QuiboNeedsYouRequest } from './QuiboNeedsYouView'
 import { QuiboNoOrgWelcome } from './QuiboNoOrgWelcome'
-import { QuiboTasksView } from './QuiboTasksView'
+import { QuiboTasks } from './QuiboTasks'
 import type { QuiboAttention } from './quibo-attention-items'
 import type { QuiboStandingAgentsReading } from './quibo-internal-ticket-choice'
 import type { useQuiboOrgNotion } from './use-quibo-org-notion'
@@ -16,6 +16,7 @@ type HomeProps = React.ComponentProps<typeof QuiboControlRoomHome>
 
 type QuiboShellContentProps = {
   state: QuiboShellState
+  onOpenInPipeline: React.ComponentProps<typeof QuiboTasks>['onOpenInPipeline']
   needsYouRequest: QuiboNeedsYouRequest | null
   addActions: QuiboAddActions
   notion: ReturnType<typeof useQuiboOrgNotion>
@@ -24,7 +25,7 @@ type QuiboShellContentProps = {
   standingAgents: QuiboStandingAgentsReading
   onOpenIntegrations: () => void
   sprintCounts: HomeProps['sprintCounts']
-  notionCards: React.ComponentProps<typeof QuiboTasksView>['notionCards']
+  notionCards: React.ComponentProps<typeof QuiboTasks>['notionCards']
   runningSessions: HomeProps['runningSessions']
   liveAgentCount: HomeProps['liveAgentCount']
   waitingAgentCount: HomeProps['waitingAgentCount']
@@ -48,6 +49,7 @@ const ORGANISATION_SECTIONS: ReadonlySet<QuiboSectionId> = new Set([
 /** The active section's view. Agents renders nothing here: QuiboShell keeps its terminal mounted. */
 export function QuiboShellContent({
   state,
+  onOpenInPipeline,
   needsYouRequest,
   addActions,
   notion,
@@ -130,7 +132,7 @@ export function QuiboShellContent({
     />
   ) : state.section === 'tasks' ? (
     // Remounted per organisation, so no selection, search or late answer carries over.
-    <QuiboTasksView
+    <QuiboTasks
       key={`${state.activeComputer.id}:${state.activeOrg?.name}`}
       notion={notion}
       notionCards={notionCards}
@@ -144,6 +146,8 @@ export function QuiboShellContent({
       standingAgents={standingAgents}
       actions={state}
       onRefreshEngine={state.refreshAll}
+      onOpenInPipeline={onOpenInPipeline}
+      onOpenWorkflows={() => state.setSection('workflows')}
       onOpenIntegrations={onOpenIntegrations}
     />
   ) : state.section === 'agents' ? null : state.section === 'factory' ? (

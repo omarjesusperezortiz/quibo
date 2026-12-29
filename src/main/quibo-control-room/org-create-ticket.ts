@@ -10,7 +10,7 @@ const CreatedTicketSchema = lazyZodSchema(() => z.object({ id: z.string() }))
 
 /** Adds an open ticket to the organisation's engine, which itself decides whether it waits for Launch. */
 export async function createQuiboTicket(
-  { orgName, projectId, title, body, internalFor, workflowName }: QuiboCreateTicketArgs,
+  { orgName, projectId, title, body, internalFor, workflowName, sourceUrl }: QuiboCreateTicketArgs,
   userDataPath?: string
 ): Promise<QuiboCreateTicketResult> {
   const org = await resolveOrg(orgName, userDataPath)
@@ -37,7 +37,8 @@ export async function createQuiboTicket(
               title,
               body,
               fromTasks: true,
-              ...(workflowName ? { workflowName } : {})
+              ...(workflowName ? { workflowName } : {}),
+              ...(sourceUrl ? { sourceUrl } : {})
             }
       ],
       10_000

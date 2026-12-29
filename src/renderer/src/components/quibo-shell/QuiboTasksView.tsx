@@ -10,6 +10,7 @@ import { TaskSplitListToolbar } from '../task-page/split-list/TaskSplitListToolb
 import type { QuiboAttentionItem } from './quibo-attention-items'
 import type { QuiboStandingAgentsReading } from './quibo-internal-ticket-choice'
 import { collectTaskAttention } from './quibo-task-attention'
+import { collectTaskDetails } from './quibo-task-details'
 import { collectTaskFacts } from './quibo-task-facts'
 import { engineTaskId, engineTicketId } from './quibo-task-items'
 import {
@@ -19,28 +20,32 @@ import {
   showsFinished,
   withFinished
 } from './quibo-ticket-visibility'
-import type { QuiboWorkItems } from './quibo-work-items'
+import type { QuiboSourcedTicket, QuiboWorkItems } from './quibo-work-items'
 import { newTicketBlocker, QuiboNewTicketDialog } from './QuiboNewTicketDialog'
 import { QuiboNotionBar } from './QuiboNotionBars'
 import { QuiboNotionSetupDialog } from './QuiboNotionSetup'
 import { QuiboTaskBoard, QuiboTaskColumns, QuiboTaskRows } from './QuiboTaskCollection'
+import { QuiboTaskColumnsMenu } from './QuiboTaskColumnsMenu'
 import { QuiboTaskSourceBar } from './QuiboTaskSourceBar'
 import { QuiboTasksToolbarActions } from './QuiboTasksToolbarActions'
-import { QuiboStartButton } from './QuiboTicketActions'
 import { QuiboTicketFilter } from './QuiboTicketFilter'
 import { useQuiboHiddenTickets } from './use-quibo-hidden-tickets'
 import type { useQuiboOrgNotion } from './use-quibo-org-notion'
 import { useQuiboTaskFilters } from './use-quibo-task-filters'
-import { useQuiboHeldTasks } from './use-quibo-held-tasks'
+import { useQuiboTaskActions } from './use-quibo-task-actions'
+import { useQuiboTaskColumns } from './use-quibo-task-columns'
 import { taskRowButton, useFocusOnOpen, useQuiboTaskKeyboard } from './use-quibo-task-keyboard'
 import { useQuiboTaskLayout } from './use-quibo-task-layout'
 import { useQuiboTaskList } from './use-quibo-task-list'
+import { useQuiboUsage } from './use-quibo-usage'
 import type { QuiboShellState } from './use-quibo-shell-state'
 import type { QuiboTicketDrawer } from './use-quibo-ticket-drawer'
 
 const NO_CARDS: readonly NotionTask[] = []
 
-type QuiboTasksViewProps = {
+export type QuiboTasksViewProps = {
+  source: 'notion' | 'quibo'
+  sourceSwitch: React.ReactNode
   target: RuntimeClientTarget
   /** Named where an action goes to it, when more than one computer is on screen. */
   targetName?: string
@@ -54,10 +59,14 @@ type QuiboTasksViewProps = {
   standingAgents: QuiboStandingAgentsReading
   actions: Pick<QuiboShellState, 'busyActionId' | 'actionNotice' | 'launchTicket'>
   onRefreshEngine: () => Promise<void>
+  onOpenInPipeline: (ticket: QuiboSourcedTicket) => void
+  onOpenWorkflows: () => void
   onOpenIntegrations: () => void
 }
 
 export function QuiboTasksView({
+  source,
+  sourceSwitch,
   target,
   targetName,
   activeOrg,
@@ -70,13 +79,29 @@ export function QuiboTasksView({
   standingAgents,
   actions,
   onRefreshEngine,
+  onOpenInPipeline,
+  onOpenWorkflows,
   onOpenIntegrations
 }: QuiboTasksViewProps): React.JSX.Element {
   const t = useTranslate()
   const orgName = activeOrg?.name ?? ''
-  const list = useQuiboTaskList(notionCards, notion, snapshot)
+  const list = useQuiboTaskList(notionCards, notion, snapshot, source)
   const { cards, fromNotion, items, loading } = list
+  const [usageReads, setUsageReads] = useState(0)
   const [layout, setLayout] = useQuiboTaskLayout()
+  const shownCards = fromNotion && source === 'notion' ? cards.tasks : NO_CARDS
+  const columns = useQuiboTaskColumns(source, shownCards)
+  const usage = useQuiboUsage({
+    target,
+    reachable: columns.grid.columns.includes('cost') && snapshot?.online === true,
+    orgName,
+    period: 'all',
+    refreshCount: usageReads
+  })
+  const details = useMemo(
+    () => collectTaskDetails(shownCards, snapshot?.tickets ?? [], usage),
+    [shownCards, snapshot?.tickets, usage]
+  )
   const facts = useMemo(
     () => collectTaskFacts(snapshot, fromNotion ? cards.tasks : NO_CARDS),
     [snapshot, fromNotion, cards.tasks]
@@ -121,31 +146,18 @@ export function QuiboTasksView({
     [attentionItems, workItems, orgName, fromNotion, cards.tasks]
   )
 
-  const held = useQuiboHeldTasks(
-    snapshot?.tickets,
-    fromNotion ? cards.tasks : NO_CARDS,
+  const { rowAction, notice } = useQuiboTaskActions({
+    target,
+    orgName,
+    snapshot,
     workItems,
-    orgName
-  )
-  // The shell keeps the last answer, and only a launch from this list belongs here.
-  const [launched, setLaunched] = useState(false)
-  const launchButton = (id: string, tabbable: boolean): React.ReactNode => {
-    const ticket = held.get(id)
-    return ticket ? (
-      <QuiboStartButton
-        ticket={ticket}
-        actorRole={snapshot?.actorRole ?? null}
-        state={{
-          busyActionId: actions.busyActionId,
-          launchTicket: (item) => {
-            setLaunched(true)
-            return actions.launchTicket(item)
-          }
-        }}
-        tabIndex={tabbable ? 0 : -1}
-      />
-    ) : null
-  }
+    cards: shownCards,
+    facts,
+    actions,
+    onRefreshEngine,
+    onOpenInPipeline,
+    onOpenWorkflows
+  })
 
   const openTask = (id: string): void => {
     const card = fromNotion ? cards.tasks.find((task) => task.id === id) : undefined
@@ -180,6 +192,7 @@ export function QuiboTasksView({
       cards.reload()
       drawer.reload()
     }
+    setUsageReads((count) => count + 1)
     void onRefreshEngine()
   }
 
@@ -193,9 +206,11 @@ export function QuiboTasksView({
     filters,
     attention,
     facts,
+    grid: columns.grid,
+    details,
     selectedId,
     tabStop: keyboard.tabStop,
-    launchButton,
+    rowAction,
     onOpen: openRow
   }
 
@@ -217,6 +232,7 @@ export function QuiboTasksView({
         onSetUp={() => setDialog('notion')}
       />
       <QuiboTaskSourceBar
+        sourceSwitch={sourceSwitch}
         organisationName={orgName}
         sources={list.sources}
         onOpenIntegrations={onOpenIntegrations}
@@ -241,6 +257,7 @@ export function QuiboTasksView({
         action={
           <>
             <QuiboTicketFilter counts={kindCounts} hidden={hidden} onChange={setHidden} />
+            {layout === 'list' ? <QuiboTaskColumnsMenu columns={columns} /> : null}
             <QuiboTasksToolbarActions
               layout={layout}
               onLayoutChange={setLayout}
@@ -266,16 +283,15 @@ export function QuiboTasksView({
         </div>
       ) : null}
 
-      {launched && actions.actionNotice ? (
+      {notice ? (
         <p
           role="status"
           className="flex-none border-b border-border/50 px-4 py-2 text-xs break-words"
         >
-          {actions.actionNotice}
+          {notice}
         </p>
       ) : null}
 
-      {layout === 'list' ? <QuiboTaskColumns sort={filters.sort} sortBy={filters.sortBy} /> : null}
       <div ref={listRef} className="min-h-0 flex-1 overflow-auto scrollbar-sleek">
         {waiting ? (
           <div className="divide-y divide-border/40">
@@ -289,7 +305,12 @@ export function QuiboTasksView({
           problems.length > 0 ? null : (
             <p className="px-4 py-10 text-center text-sm text-muted-foreground">
               {items.length === 0 && !list.query.trim()
-                ? t('quibo.shell.tasks.empty', 'This organisation has no tickets yet.')
+                ? source === 'notion' && !notion.showsTasks
+                  ? t(
+                      'quibo.shell.tasks.notionOff',
+                      'Notion tasks are not set up for this organisation.'
+                    )
+                  : t('quibo.shell.tasks.empty', 'This organisation has no tickets yet.')
                 : setAside.length > 0 && listed.length === 0
                   ? t(
                       'quibo.shell.tasks.onlyFinished',
@@ -304,7 +325,12 @@ export function QuiboTasksView({
         ) : layout === 'board' ? (
           <QuiboTaskBoard {...collection} />
         ) : (
-          <QuiboTaskRows {...collection} />
+          <div style={{ minWidth: columns.grid.custom?.minWidth }}>
+            <div className="sticky top-0 z-10 bg-background">
+              <QuiboTaskColumns sort={filters.sort} sortBy={filters.sortBy} grid={columns.grid} />
+            </div>
+            <QuiboTaskRows {...collection} />
+          </div>
         )}
       </div>
 

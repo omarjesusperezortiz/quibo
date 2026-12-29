@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import type { QuiboNeedsYouRequest } from './QuiboNeedsYouView'
 import { pipelineTicketElement } from './QuiboPipelineRow'
 import { collectQuiboAttention, type QuiboAttentionItem } from './quibo-attention-items'
-import { engineItemIdentity } from './quibo-work-items'
+import { engineItemIdentity, type QuiboSourcedTicket } from './quibo-work-items'
 import type { QuiboShellState } from './use-quibo-shell-state'
 import type { QuiboTicketDrawerState } from './use-quibo-ticket-drawer'
 
@@ -43,6 +43,10 @@ export function useQuiboAttention(state: QuiboShellState, drawer: QuiboTicketDra
     setFactoryRequest(({ id }) => ({ id: id + 1, tab, search }))
     setSection('factory')
   }
+  const openInPipeline = ({ key, id }: QuiboSourcedTicket): void => {
+    openFactory('pipeline')
+    drawer.openIn('factory', { kind: 'engine', key, id }, () => pipelineTicketElement(key))
+  }
   const openItem = (item: QuiboAttentionItem): void => {
     const approval = workItems.approvals.find(({ key }) => key === item.key)
     const identity = approval && engineItemIdentity(approval, approval.ticketId)
@@ -51,9 +55,7 @@ export function useQuiboAttention(state: QuiboShellState, drawer: QuiboTicketDra
     )
     // Pipeline lists only the selected organisation's tickets.
     if (ticket && ticket.source?.orgName === activeOrg?.name) {
-      const { key, id } = ticket
-      openFactory('pipeline')
-      drawer.openIn('factory', { kind: 'engine', key, id }, () => pipelineTicketElement(key))
+      openInPipeline(ticket)
     } else {
       setNeedsYouRequest({ key: item.key })
       setSection('needs-you')
@@ -61,10 +63,13 @@ export function useQuiboAttention(state: QuiboShellState, drawer: QuiboTicketDra
   }
   return {
     attention,
-    factoryRequest,
+    factory: {
+      request: factoryRequest,
+      open: openFactory,
+      openTicket: openInPipeline,
+      forgetRequest: () => setFactoryRequest(NO_FACTORY_REQUEST)
+    },
     needsYouRequest,
-    openFactory,
-    openItem,
-    forgetFactoryRequest: () => setFactoryRequest(NO_FACTORY_REQUEST)
+    openItem
   }
 }
