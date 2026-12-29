@@ -13,16 +13,10 @@ import { useTranslate } from '@/i18n/use-translate'
 import type { QuiboOrgDirectory } from '../../../../shared/quibo/control-room-types'
 import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { getQuiboOrgDirectoryRpc } from './quibo-runtime-client'
-import type { QuiboWorkflow } from './quibo-workflow-graph'
+import { ownSwitch } from './quibo-workflow-graph'
 
 // The engine's workflow names have no spaces around them, so none can be this one.
 const NO_WORKFLOW = ' none '
-
-/** The workflow's own switch, null when it follows the organisation's. */
-const ownSwitch = (workflow: QuiboWorkflow | undefined) =>
-  typeof workflow?.autoStart === 'boolean'
-    ? ({ status: 'ready', enabled: workflow.autoStart } as const)
-    : null
 
 /** The workflow of a new ticket: the organisation's only one, or the one the person picks. */
 export function useQuiboWorkflowField(target: RuntimeClientTarget, orgName: string) {
