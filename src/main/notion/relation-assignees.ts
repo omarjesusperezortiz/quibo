@@ -1,6 +1,7 @@
 import { isNotionObjectId, type NotionTaskSource } from '../../shared/notion/notion-task-source'
 import { NotionApiError } from './notion-api-error'
 import { notionRequest } from './notion-request'
+import { detailPageIds } from './notion-task-details'
 import type { NotionPage } from './tasks'
 
 const NAME_TTL_MS = 10 * 60_000
@@ -37,7 +38,13 @@ export async function readRelationNames(
 ): Promise<Map<string, string>> {
   const cache = known.get(token) ?? new Map<string, { name: string | null; until: number }>()
   known.set(token, cache)
-  const ids = [...new Set(pages.flatMap((page) => relatedPageIds(page, source)))]
+  // People first: they are always on screen, so the limit must not leave them out.
+  const ids = [
+    ...new Set([
+      ...pages.flatMap((page) => relatedPageIds(page, source)),
+      ...pages.flatMap(detailPageIds)
+    ])
+  ]
   const now = Date.now()
   const missing = ids.filter((id) => (cache.get(id)?.until ?? 0) <= now)
   await Promise.all(

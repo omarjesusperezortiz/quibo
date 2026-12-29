@@ -43,8 +43,23 @@ test('Organisation switch shows the section root of the new organisation, and th
     const agentsList = page.getByTestId('quibo-agents-list')
     const agentsBack = page.getByTestId('quibo-agents-back')
 
+    const worktreeId = await attachRepoAndOpenTerminal(page, repoPath)
+
+    await test.step('A plain terminal of the organisation is open, but is no agent', async () => {
+      await page.getByTestId('quibo-nav-agents').click()
+      await page
+        .getByTestId('quibo-sessions-idle')
+        .getByTestId('quibo-session')
+        .filter({ hasText: /^main/ })
+        .getByRole('button')
+        .click()
+      await agentsList.getByRole('button', { name: 'Open in terminal' }).click()
+      await expect(page.locator('[data-agent-owner="org"][data-agent-live]')).toBeVisible()
+      await expect(page.locator('[data-agent-running]')).toHaveCount(0)
+      await agentsBack.click()
+    })
+
     await test.step('The Lead stays listed when it is continued in chat', async () => {
-      const worktreeId = await attachRepoAndOpenTerminal(page, repoPath)
       // The organisation's Lead: a terminal named <organisation>-lead in a project of its own.
       const lead = await page.evaluate((worktreeId) => {
         const store = window.__store

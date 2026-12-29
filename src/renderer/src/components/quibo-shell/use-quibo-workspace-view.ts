@@ -133,28 +133,49 @@ export function useQuiboWorkspaceView(
 
   useEffect(() => {
     let previous = useAppStore.getState()
+    /** Revealed before the saved session loaded, which can deselect it again. */
+    let revealedEarly: string | null = null
     return subscribeAppStoreKeys(
-      ['activeView', 'activeWorktreeId', 'persistedUIReady', 'unifiedTabsByWorktree'],
+      [
+        'activeView',
+        'activeWorktreeId',
+        'persistedUIReady',
+        'unifiedTabsByWorktree',
+        'workspaceSessionReady'
+      ],
       () => {
         const next = useAppStore.getState()
         const revealed =
           next.activeView === 'terminal' &&
           next.activeWorktreeId !== null &&
-          // Restoring the last session at start is no reveal.
+          // Restoring the last session at start is no reveal: it selects a workspace, not the view.
           previous.persistedUIReady &&
-          next.workspaceSessionReady &&
           (previous.activeView !== 'terminal' ||
-            (inAgentsRef.current && previous.activeWorktreeId !== next.activeWorktreeId))
+            (next.workspaceSessionReady &&
+              inAgentsRef.current &&
+              previous.activeWorktreeId !== next.activeWorktreeId))
         // Closing the last tab leaves Orca with no workspace, and the session with nothing to show.
         const closed = previous.activeWorktreeId !== null && next.activeWorktreeId === null
         const emptied = lostLastTab(previous, next)
+        const sessionLoaded = !previous.workspaceSessionReady && next.workspaceSessionReady
         previous = next
         if (writingRef.current) {
           return
         }
-        if (revealed) {
+        if (revealed && !next.workspaceSessionReady) {
+          revealedEarly = next.activeWorktreeId
+        }
+        if (sessionLoaded && revealedEarly) {
+          const early = revealedEarly
+          revealedEarly = null
+          if (next.activeWorktreeId !== early && tabCount(next, early) > 0) {
+            write(() => appStoreActions.setActiveWorktree(early))
+          } else if (next.activeWorktreeId === null) {
+            setSessionOpen(false)
+          }
+        } else if (revealed) {
           reveal()
-        } else if (closed) {
+        } else if (closed && !(revealedEarly && !next.workspaceSessionReady)) {
           setSessionOpen(false)
         } else if (emptied) {
           // A tab that is being replaced is back by the next turn.
@@ -166,7 +187,7 @@ export function useQuiboWorkspaceView(
         }
       }
     )
-  }, [reveal])
+  }, [reveal, write])
 
   // Terminal shortcuts act on Orca's terminal view, so it is on only while a terminal shows.
   useEffect(() => {

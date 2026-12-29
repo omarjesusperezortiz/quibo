@@ -1,9 +1,13 @@
 // The checks, in the order they run. Each returns { status: 'pass' | 'fail' | 'skip', detail }.
 import { sleep, waitUntilReady } from '../../../config/scripts/quibo-cdp-smoke-ready.mjs'
 import { checkAnnouncements } from './announcements.mjs'
-import { fail, openSection, pass, skip } from './check-helpers.mjs'
+import { checkAutomations } from './automations.mjs'
+import { fail, isThisComputer, openSection, pass, skip } from './check-helpers.mjs'
+import { checkColours } from './colours.mjs'
 import { describeOpenDialog, findOpenDialog } from './dialogs.mjs'
 import { checkFactory } from './factory.mjs'
+import { checkIntegrations, checkNotionSynced } from './notion.mjs'
+import { checkTicketMessages } from './ticket-messages.mjs'
 
 const AGENTS_VIEW = '[data-testid="quibo-agents-view"]'
 const TASKS_VIEW = '[data-testid="quibo-tasks-view"]'
@@ -14,15 +18,6 @@ const MIN_DRAG_WIDTH_PX = 40
 // The screen follows the engine every 10 s, so a mismatch only counts once it outlasts that.
 const WORKERS_SETTLE_MS = 15_000
 
-const isThisComputer = (page) =>
-  page.evaluate(() =>
-    Boolean(
-      document
-        .querySelector('[data-testid="quibo-computer-switcher"]')
-        ?.textContent.endsWith('· Local')
-    )
-  )
-
 async function checkHome({ page, timeoutMs, settleMs }) {
   // Leaves Home first, so that Home really mounts again.
   const away = await openSection(page, 'needs-you', NEEDS_YOU_VIEW, timeoutMs)
@@ -31,17 +26,19 @@ async function checkHome({ page, timeoutMs, settleMs }) {
   return pending ? fail(pending) : pass('Home rendered')
 }
 
+// Also a plain shell, which has a terminal pane but is no agent.
 const LIVE_SESSION = `${AGENTS_VIEW} [data-agent-live]:not([data-agent-waiting])`
+const AGENT_SESSION = `${AGENTS_VIEW} [data-agent-running]:not([data-agent-waiting])`
 
 // Only the selected organisation's sessions count. An agent that waits for a person is not live, in the engine's count or as a session.
-function readAgentCounts(liveSession) {
+function readAgentCounts(agentSession) {
   const firstNumber = (node) => Number(node?.textContent.match(/\d+/)?.[0] ?? Number.NaN)
   const badge = document.querySelector('[data-testid="quibo-sidebar-agents-running"]')
   const statusBar = document.querySelector('[data-quibo-status-bar]')
   const tile = document.querySelector('[data-testid^="quibo-org-tile-"][aria-current="true"]')
   return {
     orgId: tile?.dataset.testid.replace('quibo-org-tile-', '') ?? null,
-    openSessions: document.querySelectorAll(`${liveSession}[data-agent-owner="org"]`).length,
+    openSessions: document.querySelectorAll(`${agentSession}[data-agent-owner="org"]`).length,
     shown: {
       'Home agents': firstNumber(
         document.querySelector('[data-testid="quibo-home-agents-active"]')
@@ -75,7 +72,7 @@ async function checkWorkers({ page, timeoutMs }) {
   }
   let live = null
   const mismatch = await waitUntilReady(async () => {
-    const { orgId, openSessions, shown } = await page.evaluate(readAgentCounts, LIVE_SESSION)
+    const { orgId, openSessions, shown } = await page.evaluate(readAgentCounts, AGENT_SESSION)
     const running = orgId === null ? 0 : await readEngineRunning(page, orgId)
     if (running === null) {
       return 'the engine did not report the selected organisation'
@@ -88,7 +85,7 @@ async function checkWorkers({ page, timeoutMs }) {
     const seen = wrong.map(([name, count]) =>
       Number.isNaN(count) ? `${name} not on screen` : `${name} shows ${count}`
     )
-    return `${live} live agents (${running} running, ${openSessions} sessions), but ${seen.join(', ')}`
+    return `${live} live agents (${running} running, ${openSessions} agent sessions), but ${seen.join(', ')}`
   }, WORKERS_SETTLE_MS)
   return mismatch ? fail(mismatch) : pass(`${live} live agents everywhere`)
 }
@@ -290,8 +287,13 @@ export const CHECKS = [
   { id: 'workers', name: 'Workers count matches live agents', run: checkWorkers },
   { id: 'terminal-theme', name: 'Agents terminal pane is dark', run: checkTerminalTheme },
   { id: 'top-bar', name: 'Top bar drags the window', run: checkTopBar },
-  // Before Tasks, which may select another organisation.
   { id: 'factory', name: 'Factory tabs load', run: checkFactory },
+  { id: 'messages', name: 'Ticket shows its newest message', run: checkTicketMessages },
+  { id: 'automations', name: 'Automations leaves out Git hosts and VMs', run: checkAutomations },
+  { id: 'colours', name: 'Faint text and states are readable', run: checkColours },
+  // These may select another organisation.
+  { id: 'integrations', name: 'Integrations shows the saved database', run: checkIntegrations },
+  { id: 'notion-synced', name: 'Status bar says Notion synced', run: checkNotionSynced },
   { id: 'tasks', name: 'Tasks loads Notion tasks', run: checkTasks },
   { id: 'announcements', name: 'No Orca tips or announcements', run: checkAnnouncements }
 ]

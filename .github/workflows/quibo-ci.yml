@@ -114,3 +114,26 @@ jobs:
           # Without the database the journey skips itself, so require it first.
           test -n "$QUIBO_ENGINE_TEST_DSN"
           pnpm exec vitest run --config config/vitest.config.ts tests/e2e/golden-journeys/quibo-engine-ticket-run.unit.test.ts
+          pnpm exec vitest run --config config/vitest.config.ts src/renderer/src/components/quibo-shell src/renderer/src/components/task-page/notion src/main/quibo-control-room src/main/notion config/scripts/quibo-cdp-smoke.test.mjs
+
+  # The built app with seeded data, on a virtual display.
+  journeys:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/install-node-dependencies
+        with:
+          native-runtime: electron
+          node-version: '24'
+          cache-electron-package: 'true'
+
+      - name: Quibo journeys
+        env:
+          ORCA_BACKGROUND_LAUNCH: '1'
+        run: |
+          pnpm run ensure:electron-runtime
+          xvfb-run --auto-servernum npx playwright test tests/e2e/golden-journeys/golden-quibo-connections.spec.ts tests/e2e/golden-journeys/golden-quibo-org-switch.spec.ts --config tests/playwright.config.ts --project electron-headless --workers=1 --trace off

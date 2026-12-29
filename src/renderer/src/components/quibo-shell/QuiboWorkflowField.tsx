@@ -18,12 +18,14 @@ import { ownSwitch } from './quibo-workflow-graph'
 // The engine's workflow names have no spaces around them, so none can be this one.
 const NO_WORKFLOW = ' none '
 
-/** The workflow of a new ticket: the organisation's only one, or the one the person picks. */
-export function useQuiboWorkflowField(target: RuntimeClientTarget, orgName: string) {
+/** The workflows a new ticket can get. */
+export function useQuiboOrgWorkflows(target: RuntimeClientTarget, orgName: string, enabled = true) {
   const environmentId = target.kind === 'environment' ? target.environmentId : null
   const [directory, setDirectory] = useState<QuiboOrgDirectory | null>(null)
-  const [chosen, setChosen] = useState('')
   useEffect(() => {
+    if (!enabled) {
+      return
+    }
     let current = true
     void getQuiboOrgDirectoryRpc(
       environmentId ? { kind: 'environment', environmentId } : { kind: 'local' },
@@ -34,15 +36,25 @@ export function useQuiboWorkflowField(target: RuntimeClientTarget, orgName: stri
     return () => {
       current = false
     }
-  }, [environmentId, orgName])
+  }, [environmentId, orgName, enabled])
 
   const listed = directory?.status === 'ready' ? directory.workflows : null
-  const workflows = (listed ?? []).filter(({ disabled }) => !disabled)
-  const value = chosen || (workflows.length === 1 ? workflows[0].name : '')
-  const required = useRequiredField(value)
   return {
     loading: directory === null,
     unread: directory !== null && listed === null,
+    workflows: (listed ?? []).filter(({ disabled }) => !disabled)
+  }
+}
+
+/** The workflow of a new ticket: the organisation's only one, or the one the person picks. */
+export function useQuiboWorkflowField(target: RuntimeClientTarget, orgName: string) {
+  const { loading, unread, workflows } = useQuiboOrgWorkflows(target, orgName)
+  const [chosen, setChosen] = useState('')
+  const value = chosen || (workflows.length === 1 ? workflows[0].name : '')
+  const required = useRequiredField(value)
+  return {
+    loading,
+    unread,
     workflows,
     value,
     setValue: setChosen,

@@ -20,7 +20,7 @@ import {
 } from './QuiboExternalTicket'
 import { QuiboHeldTicketMark } from './QuiboHeldTicketMark'
 import { QuiboStatePill } from './QuiboStatePill'
-import { QuiboPriorityPill } from './QuiboTaskRow'
+import { QuiboPriorityPill } from './QuiboTaskCell'
 import {
   cardStatusTone,
   pipelineRowTone,
