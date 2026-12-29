@@ -1,6 +1,7 @@
 import type { Claim, RunOutcome, WorkflowStep } from '../contracts'
+import { decide } from './decide'
 import type { Move, Position } from './position'
-import { MAX_RETURNS, moveBack, moveOn } from './position-moves'
+import { MAX_RETURNS, moveBack, goOn } from './position-moves'
 import { ANSWERS, readAnswers } from './reviewer'
 import { reasonLine } from './stop-report'
 import { readVerdict, verdictCode } from './verdict'
@@ -24,10 +25,10 @@ export function endOfStep(
   const step = steps[index]
   const at = now.toISOString()
   const { tested } = position
-  if (!step.verdict) {
+  if (!step.verdict && step.kind !== 'decision') {
     // A step the workflow itself has after its test: testing its commits again would never end.
     const pushed = tested && delivered ? { ...tested, delivered, at } : tested
-    const move = moveOn({ ...position, tested: pushed }, steps, index + 1)
+    const move = goOn({ ...position, tested: pushed }, steps, index)
     const answers = readAnswers(summary, position.note?.threads ?? [])
     if (answers.length > 0) {
       const text = `${step.name} answered ${answers.length} of ${position.note?.threads?.length} review threads`
@@ -42,6 +43,10 @@ export function endOfStep(
     return { move: { position: stay(position), events: [event] }, problem }
   }
   const { kind, reason } = verdict
+  if (step.kind === 'decision') {
+    const why = reason && reasonLine(reason)
+    return { move: decide(position, steps, index, kind === 'PASS', why), problem: null }
+  }
   const why = kind === 'FAIL' && reason ? `: ${reasonLine(reason)}` : ''
   const where = commit ? ` on commit ${commit.slice(0, 12)}` : ''
   const event = {
@@ -57,7 +62,7 @@ export function endOfStep(
   const after = (move: Move): Move => ({ ...move, events: [event, ...move.events] })
   if (kind === 'PASS') {
     const passed = { ...position, tested: { step: step.name, commit, delivered, at } }
-    return { move: after(moveOn(passed, steps, index + 1)), problem: null }
+    return { move: after(goOn(passed, steps, index)), problem: null }
   }
   const note = { from: 'report' as const, step: step.name, text: reason }
   const back = moveBack(position, steps, index, note, now)

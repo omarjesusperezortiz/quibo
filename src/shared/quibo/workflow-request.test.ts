@@ -41,6 +41,30 @@ describe('a workflow change that an agent proposes', () => {
     expect(removed.steps?.[0].step).not.toHaveProperty('returnsTo')
   })
 
+  it('makes a decision, whose way follows a renamed step', () => {
+    const { steps } = parseWorkflowRequestAnswer(
+      said([
+        { from: 'build' },
+        { from: null, name: 'small?', kind: 'decision', decides: 'size', goesTo: 'test' },
+        { from: null, name: 'note', kind: 'agent', role: 'worker', goesTo: 'END' },
+        { from: 'test', name: 'try' },
+        { from: 'merge' }
+      ]),
+      before
+    )
+    expect(steps?.slice(1, 3).map(({ step }) => step)).toEqual([
+      {
+        name: 'small?',
+        kind: 'decision',
+        needsApproval: false,
+        decides: 'size',
+        ways: ['Yes', 'No'],
+        goesTo: 'try'
+      },
+      { name: 'note', kind: 'agent', role: 'worker', needsApproval: false, goesTo: null }
+    ])
+  })
+
   it('makes new steps that the engine takes', () => {
     const { steps } = parseWorkflowRequestAnswer(
       said([

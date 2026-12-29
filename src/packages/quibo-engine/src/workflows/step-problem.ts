@@ -1,4 +1,5 @@
 import type { StepKind, WorkflowStep } from '../contracts'
+import { decisionProblem } from './decision-problem'
 
 /** Approvals are found by step name, so a person step must be the only one with its name. */
 export const sharedPersonStep = (steps: { name: string; kind?: StepKind }[]): string | undefined =>
@@ -19,6 +20,9 @@ type StepRules = Pick<
   | 'reviewer'
   | 'runsOn'
   | 'model'
+  | 'decides'
+  | 'ways'
+  | 'goesTo'
 > & { needsApproval?: boolean }
 
 /** What is wrong with the steps that wait for GitHub, or undefined. */
@@ -65,7 +69,7 @@ function cloudProblem(steps: StepRules[]): string | undefined {
 
 /** What is wrong with how the steps depend on each other, or undefined. */
 export function stepProblem(steps: StepRules[]): string | undefined {
-  const problem = githubProblem(steps) ?? cloudProblem(steps)
+  const problem = githubProblem(steps) ?? cloudProblem(steps) ?? decisionProblem(steps)
   if (problem) {
     return problem
   }
@@ -87,7 +91,7 @@ export function stepProblem(steps: StepRules[]): string | undefined {
       return `Step ${name} returns to ${returnsTo}, which is not an earlier step`
     }
     const { kind: target } = steps[named[0]]
-    if (target === 'person' || target === 'check') {
+    if (target === 'person' || target === 'check' || target === 'decision') {
       return `Step ${name} returns to ${returnsTo}, which is a ${target} step`
     }
   }

@@ -1,4 +1,5 @@
 import type { Ticket, TicketEvent, WorkflowStep } from '../contracts'
+import { nextStep } from '../workflows/step-paths'
 import type { Merged, Move, Position, StepNote } from './position'
 
 export const MAX_RETURNS = 3
@@ -26,11 +27,12 @@ function undone(
   target: number,
   now: Date
 ) {
-  const { tested } = position
+  const { tested, jumped } = position
   const testedAt = steps.findIndex(({ name }) => name === tested?.step)
   const merge = mergeStepAt(steps)
   return {
     tested: testedAt < target ? tested : null,
+    jumped: jumped.filter((name) => steps.findIndex((step) => step.name === name) < target),
     ...(target <= merge && index > merge ? newRoundOfMerges(position, now) : {})
   }
 }
@@ -78,16 +80,35 @@ export const firstMove = (
     revision: 1,
     tested: null,
     merged: null,
-    mergesFrom: now.toISOString()
+    mergesFrom: now.toISOString(),
+    jumped: []
   },
   events: [reached(steps, index)]
 })
 
-/** On to the step at `index`, or to the end. The note was for the step that is now finished. */
-export const moveOn = (position: Position, steps: WorkflowStep[], index: number): Move => ({
-  position: { ...position, ...at(steps, index), note: null, revision: position.revision + 1 },
+/**
+ * On to the step at `index`, or to the end. The note was for the step that is now finished; with
+ * `from`, the steps in between are left out.
+ */
+export const moveOn = (
+  position: Position,
+  steps: WorkflowStep[],
+  index: number,
+  from = index
+): Move => ({
+  position: {
+    ...position,
+    ...at(steps, index),
+    note: null,
+    jumped: [...position.jumped, ...steps.slice(from + 1, index).map(({ name }) => name)],
+    revision: position.revision + 1
+  },
   events: [reached(steps, index)]
 })
+
+/** On from the finished step at `index` to wherever it leads. */
+export const goOn = (position: Position, steps: WorkflowStep[], index: number): Move =>
+  moveOn(position, steps, nextStep(steps, index), index)
 
 /** Past a step that this ticket does not need. */
 export function skipStep(
@@ -96,7 +117,7 @@ export function skipStep(
   index: number,
   why: string
 ): Move {
-  const on = moveOn(position, steps, index + 1)
+  const on = goOn(position, steps, index)
   const { name } = steps[index]
   const event = { type: 'step.skipped', data: { text: `Skipped ${name}: ${why}`, step: name } }
   return { ...on, events: [event, ...on.events] }
@@ -104,7 +125,7 @@ export function skipStep(
 
 /** Past the merge step, wherever the ticket was. */
 export function moveMerged(position: Position, steps: WorkflowStep[], merged: Merged): Move {
-  const { position: next, events } = moveOn(position, steps, mergeStepAt(steps) + 1)
+  const { position: next, events } = goOn(position, steps, mergeStepAt(steps))
   const text = `Pull request #${merged.number} was merged`
   const event = { type: 'step.merged', data: { text, pullRequest: merged.number } }
   return { position: { ...next, merged }, events: [event, ...events] }
@@ -237,7 +258,7 @@ export function resumeMove(
         ...position,
         workflow: workflowName ?? '',
         ...at(steps, index),
-        ...(startOver ? { tested: null, ...newRoundOfMerges(position, now) } : {}),
+        ...(startOver ? { tested: null, jumped: [], ...newRoundOfMerges(position, now) } : {}),
         round: position.round + 1,
         returns: byOwner || position.step === null ? 0 : position.returns,
         note: startOver ? null : position.note,

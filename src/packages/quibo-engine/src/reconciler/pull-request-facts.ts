@@ -30,6 +30,8 @@ const viewed = z.object({
   url: z.string(),
   state: z.enum(['OPEN', 'MERGED', 'CLOSED']),
   isDraft: z.boolean(),
+  additions: z.number().optional(),
+  deletions: z.number().optional(),
   headRefName: z.string(),
   headRefOid: z.string().nullish(),
   mergeable: z.string().nullish(),
@@ -246,6 +248,9 @@ export function createPullRequestFactsReader(
             checks: checks.length,
             passed: states.filter((state) => state === 'passing').length,
             skipped: states.filter((state) => state === null).length,
+            ...(view.additions === undefined || view.deletions === undefined
+              ? {}
+              : { lines: view.additions + view.deletions }),
             running: states.includes('pending'),
             failed: checks
               .filter((_, index) => states[index] === 'failing')

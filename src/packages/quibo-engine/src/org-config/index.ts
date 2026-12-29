@@ -17,7 +17,8 @@ export { roleInstructions }
 const stepSchema = z
   .strictObject({
     id: nameSchema,
-    kind: z.enum(STEP_KINDS).optional(),
+    /** Decisions are only made in Quibo: the rules for layers of files do not know them. */
+    kind: z.enum(STEP_KINDS).exclude(['decision']).optional(),
     /** Required, except on a person step, which only the owner decides, and on a check. */
     role: nameSchema.optional(),
     gate: z.boolean().default(false),

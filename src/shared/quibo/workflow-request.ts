@@ -29,6 +29,10 @@ export const QuiboWorkflowRequestAnswerSchema = lazyZodSchema(() =>
 )
 export type QuiboWorkflowRequestAnswer = z.infer<typeof QuiboWorkflowRequestAnswerSchema>
 
+/** What the agent writes for a way that leads to no step. */
+const END = 'END'
+const wayName = () => z.string().trim().min(1).max(40)
+
 const said = lazyZodSchema(() =>
   z.object({
     answer: z.string().trim().min(1),
@@ -37,11 +41,14 @@ const said = lazyZodSchema(() =>
         z.object({
           from: z.string().nullish(),
           name: z.string().trim().min(1).max(200).optional(),
-          kind: z.enum(['agent', 'check', 'person']).optional(),
+          kind: z.enum(['agent', 'check', 'person', 'decision']).optional(),
           role: z.string().trim().max(200).nullish(),
           instructions: z.string().max(50_000).nullish(),
           needsApproval: z.boolean().optional(),
           returnsTo: z.string().nullish(),
+          decides: z.enum(['checks', 'review', 'size', 'agent']).optional(),
+          ways: z.tuple([wayName(), wayName()]).optional(),
+          goesTo: z.string().nullish(),
           runsOn: z.enum(['claude-cloud', 'computer']).optional()
         })
       )
@@ -59,13 +66,16 @@ export function workflowRequestPrompt(input: {
   request: string
 }): string {
   const steps = input.steps.map(
-    ({ name, kind = 'agent', role, instructions, needsApproval, returnsTo, runsOn }) => ({
+    ({ name, kind = 'agent', role, instructions, needsApproval, returnsTo, runsOn, ...step }) => ({
       name,
       kind,
       role,
       instructions,
       needsApproval,
       returnsTo,
+      decides: step.decides,
+      ways: step.ways,
+      goesTo: step.goesTo === null ? END : step.goesTo,
       runsOn: runsOn ?? 'computer'
     })
   )
@@ -77,11 +87,15 @@ Kinds of step:
 - "agent": an agent does it. It has a "role" and "instructions".
 - "check": waits until GitHub's checks and reviews pass. No role and no instructions.
 - "person": waits for the owner's approval. No instructions.
+- "decision": sends the ticket one of two ways. It needs "decides", "ways" and "goesTo".
 Fields:
 - "needsApproval": an agent step that asks the owner before it starts.
 - "returnsTo": the name of an earlier agent step where the work goes back when this one fails or is rejected.
+- "decides": what a decision looks at: "checks" (GitHub's checks are green), "review" (the review approved it), "size" (less than 100 lines changed) or "agent" (an agent reads it and decides, with "instructions").
+- "ways": the names of a decision's two ways, such as ["Yes", "No"]. The first goes to the next step.
+- "goesTo": the name of a later step to go on to instead of the next one, or "${END}" to finish. On a decision it is where the second way goes; on the last step of the first way it goes past the second way's steps.
 - "runsOn": "computer", or "claude-cloud" for an agent step in Claude cloud.
-Steps run in one line: there are no decisions, no steps at the same time and no timers.
+Steps run one at a time: there are no steps at the same time and no timers.
 
 Rules:
 - Change only what the request asks for. Keep every other step.
@@ -123,6 +137,13 @@ function changedStep(entry: SaidStep, was: Step | undefined): Step {
       step.runsOn = entry.runsOn === 'claude-cloud' ? entry.runsOn : undefined
       step.model = step.runsOn ? step.model : undefined
     }
+  }
+  if (kind === 'decision') {
+    step.decides = entry.decides ?? step.decides ?? 'agent'
+    step.ways = entry.ways ?? step.ways ?? ['Yes', 'No']
+    step.instructions =
+      step.decides === 'agent' ? (entry.instructions ?? step.instructions) : undefined
+    step.role = step.decides === 'agent' ? (entry.role ?? step.role) : undefined
   }
   return step
 }
@@ -174,6 +195,15 @@ export function parseWorkflowRequestAnswer(
     }
     if (next.runsOn) {
       delete next.verdict
+    }
+    const onward = entry.goesTo === undefined ? step.goesTo : entry.goesTo
+    const later = onward && onward !== END ? nameNow(onward) : undefined
+    if (onward === END || (onward === null && entry.goesTo === undefined)) {
+      next.goesTo = null
+    } else if (later && proposed.slice(index + 1).some((other) => other.step.name === later)) {
+      next.goesTo = later
+    } else {
+      delete next.goesTo
     }
     for (const key of Object.keys(next)) {
       if (next[key] === undefined) {

@@ -1,10 +1,19 @@
-import type { EngineContext, TicketStatus, WorkflowStep } from '../contracts'
+import type { Actor, EngineContext, Ticket, TicketStatus, WorkflowStep } from '../contracts'
 import { readGithubState } from '../tickets/ticket-facts'
+import { asksGithub, decide } from './decide'
 import type { ClaimedRun } from './claimed-run'
 import { noReturnsLeft } from './finished-step'
 import { githubVerdict, hasPullRequest, mergeOf, type GithubVerdict } from './github-verdict'
-import type { Move, Position } from './position'
-import { mergeStepAt, moveBack, moveMerged, moveOn, moveToRetest, skipStep } from './position-moves'
+import { readPosition, type Move, type Position } from './position'
+import {
+  goOn,
+  mergeStepAt,
+  moveBack,
+  moveMerged,
+  moveToRetest,
+  placeOf,
+  skipStep
+} from './position-moves'
 import { createReviewerFollower } from './follow-reviewer'
 import { reviewerThreads } from './reviewer'
 import type { Outage } from './through-outage'
@@ -110,6 +119,18 @@ async function awaitVerdict(
   }
 }
 
+/** Whether a live run waits for GitHub at the ticket's step. */
+export async function waitsForGithub(
+  context: EngineContext,
+  actor: Actor,
+  ticket: Ticket,
+  steps: WorkflowStep[]
+): Promise<boolean> {
+  const position = await readPosition(context.db, ticket.id)
+  const step = position && steps[placeOf(position, steps)]
+  return !!step && asksGithub(step) && (await context.claims.get(actor, ticket.id)) !== null
+}
+
 /** Whether GitHub now decides about a person step whose approval the run was waiting for. */
 export async function githubTakesOver(
   context: EngineContext,
@@ -147,7 +168,7 @@ export async function githubStep(
   if (step.requires === 'merge' && !position.merged) {
     return skipStep(position, steps, index, 'there was no merge')
   }
-  if (step.kind !== 'check' && index !== merge) {
+  if (!asksGithub(step) && index !== merge) {
     return 'ordinary'
   }
   // Without a repository there is nothing to ask GitHub about.
@@ -159,12 +180,20 @@ export async function githubStep(
   }
   switch (verdict.kind) {
     case 'merged':
+      if (step.kind === 'decision') {
+        return decide(position, steps, index, true, 'the pull request is merged')
+      }
       return merge === -1
-        ? moveOn(position, steps, index + 1)
+        ? goOn(position, steps, index)
         : moveMerged(position, steps, verdict.merged)
     case 'passed':
-      return moveOn(position, steps, index + 1)
+      return goOn(position, steps, index)
+    case 'decided':
+      return decide(position, steps, index, verdict.first, verdict.why)
     case 'no-pull-request':
+      if (step.kind === 'decision') {
+        return decide(position, steps, index, false, NO_PULL_REQUEST)
+      }
       return index === merge ? 'ordinary' : skipStep(position, steps, index, NO_PULL_REQUEST)
     case 'closed':
     case 'silent':

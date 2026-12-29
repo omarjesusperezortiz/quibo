@@ -15,7 +15,7 @@ export function QuiboWorkflowWires({ graph }: { graph: QuiboWorkflowGraph }): Re
   return (
     <svg
       aria-hidden
-      width={graph.width}
+      width={graph.width - graph.left}
       height={graph.height}
       className="absolute inset-0 overflow-visible text-muted-foreground"
       fill="none"
@@ -34,8 +34,8 @@ export function QuiboWorkflowWires({ graph }: { graph: QuiboWorkflowGraph }): Re
           <path d="M1 1 7 4 1 7" fill="none" stroke="currentColor" />
         </marker>
       </defs>
-      {graph.forward.map(({ key, path }) => (
-        <path key={key} d={path} markerEnd={`url(#${id}-arrow)`} />
+      {[...graph.forward, ...graph.jumps].map(({ path }) => (
+        <path key={path} d={path} markerEnd={`url(#${id}-arrow)`} />
       ))}
       {graph.returns.map(({ key, path }) => (
         <path key={key} d={path} strokeDasharray="4 4" markerEnd={`url(#${id}-arrow)`} />
@@ -58,7 +58,10 @@ export function QuiboWorkflowLane({
   const graph = quiboWorkflowGraph(workflow.steps)
   return (
     <section aria-label={workflow.name} data-testid="quibo-workflow">
-      <div className="relative" style={{ width: graph.width, height: graph.height }}>
+      <div
+        className="relative"
+        style={{ width: graph.width - graph.left, height: graph.height, marginLeft: graph.left }}
+      >
         <QuiboWorkflowWires graph={graph} />
         <ol>
           {graph.nodes.map(({ step, key, y }, index) => {
@@ -67,6 +70,7 @@ export function QuiboWorkflowLane({
               <QuiboWorkflowStepNode
                 key={key}
                 step={step}
+                next={workflow.steps[index + 1]?.name ?? ''}
                 y={y}
                 run={state}
                 onPress={run && state?.cloud ? () => onOpenSession(run, step.name) : null}

@@ -76,6 +76,8 @@ export type Ticket = {
 export type TicketPlace = {
   index: number
   steps: { name: string; kind?: string; verdict?: true }[]
+  /** The steps behind it that a decision left out. */
+  jumped?: string[]
 }
 
 /** What reviewers decided: 'pending' is a required review nobody gave, 'none' that nothing was decided. */
@@ -166,7 +168,10 @@ export type RunnerRule =
   | { kind: 'any' }
   | { kind: 'machine'; machineId: Id }
 
-export const STEP_KINDS = ['agent', 'person', 'check'] as const
+export const STEP_KINDS = ['agent', 'person', 'check', 'decision'] as const
+
+/** What a decision looks at; all but 'agent' are read from the pull request. */
+export const DECIDES = ['agent', 'checks', 'review', 'size'] as const
 export type StepKind = (typeof STEP_KINDS)[number]
 
 /** A bot that has to review every last commit before a check step passes. */
@@ -184,7 +189,7 @@ export type WorkflowStep = {
   needsApproval: boolean
   /**
    * 'person' waits for the owner and 'check' for GitHub's CI and reviews; neither ever starts an
-   * agent. Without a kind it is an agent's.
+   * agent. A 'decision' sends the ticket one of two ways. Without a kind it is an agent's.
    */
   kind?: StepKind
   role?: string
@@ -194,6 +199,15 @@ export type WorkflowStep = {
   returnsTo?: string
   /** The agent has to end with one PASS or FAIL line. */
   verdict?: true
+  /** On a decision. */
+  decides?: (typeof DECIDES)[number]
+  /** The names of a decision's two ways; the first goes on to the next step. */
+  ways?: [string, string]
+  /**
+   * The later step to go on to instead of the next one, null for the end. On a decision it is where
+   * the second way leads.
+   */
+  goesTo?: string | null
   /** On a person step: only GitHub saying the pull request is merged passes it, no approval. */
   passesOn?: 'merge'
   /** The step is skipped when the ticket got past its merge step without a merge. */

@@ -11,6 +11,7 @@ import type {
   TicketStatus,
   WorkflowStep
 } from '../contracts'
+import { asksGithub } from '../dispatcher/decide'
 import { keepsPosition, readPosition, type Position } from '../dispatcher/position'
 import { mergeCounts, mergeStepAt, placeOf } from '../dispatcher/position-moves'
 import { readGithubState } from '../tickets/ticket-facts'
@@ -162,9 +163,9 @@ export function createPullRequestCheck({
       return null
     }
     const claimed = (await context.claims.get(engineActor(), ticket.id)) !== null
-    const { kind } = place?.steps[place.index] ?? {}
+    const step = place?.steps[place.index]
     // No agent works at these steps; the run that waits there sees the merge itself.
-    const waits = kind === 'person' || kind === 'check'
+    const waits = !!step && (step.kind === 'person' || asksGithub(step))
     const busy =
       !waits && (!sessions || sessions.some((entry) => entry.state !== 'dead') || claimed)
     if (busy) {
