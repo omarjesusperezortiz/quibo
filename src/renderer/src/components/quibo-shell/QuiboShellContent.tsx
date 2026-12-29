@@ -3,7 +3,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { QuiboControlRoomHome } from './QuiboControlRoomHome'
 import { QuiboNeedsYouView, type QuiboNeedsYouRequest } from './QuiboNeedsYouView'
 import { QuiboNoOrgWelcome } from './QuiboNoOrgWelcome'
-import { QuiboTasksView } from './QuiboTasksView'
+import { QuiboTasks } from './QuiboTasks'
 import type { QuiboAttention } from './quibo-attention-items'
 import type { QuiboStandingAgentsReading } from './quibo-internal-ticket-choice'
 import type { useQuiboOrgNotion } from './use-quibo-org-notion'
@@ -24,7 +24,7 @@ type QuiboShellContentProps = {
   standingAgents: QuiboStandingAgentsReading
   onOpenIntegrations: () => void
   sprintCounts: HomeProps['sprintCounts']
-  notionCards: React.ComponentProps<typeof QuiboTasksView>['notionCards']
+  notionCards: React.ComponentProps<typeof QuiboTasks>['notionCards']
   runningSessions: HomeProps['runningSessions']
   liveAgentCount: HomeProps['liveAgentCount']
   waitingAgentCount: HomeProps['waitingAgentCount']
@@ -130,7 +130,7 @@ export function QuiboShellContent({
     />
   ) : state.section === 'tasks' ? (
     // Remounted per organisation, so no selection, search or late answer carries over.
-    <QuiboTasksView
+    <QuiboTasks
       key={`${state.activeComputer.id}:${state.activeOrg?.name}`}
       notion={notion}
       notionCards={notionCards}

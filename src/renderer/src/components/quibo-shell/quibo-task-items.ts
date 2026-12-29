@@ -12,6 +12,7 @@ import type { QuiboTaskAttention, QuiboTaskAttentionLookup } from './quibo-task-
 const ENGINE_PREFIX = 'engine:'
 
 export const engineTaskId = (ticketId: string): string => `${ENGINE_PREFIX}${ticketId}`
+export const isEngineTaskId = (taskId: string): boolean => taskId.startsWith(ENGINE_PREFIX)
 export const engineTicketId = (taskId: string): string =>
   taskId.startsWith(ENGINE_PREFIX) ? taskId.slice(ENGINE_PREFIX.length) : taskId
 
