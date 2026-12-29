@@ -44,6 +44,16 @@ const said = lazyZodSchema(() =>
           kind: z.enum(['agent', 'check', 'person', 'decision']).optional(),
           role: z.string().trim().max(200).nullish(),
           instructions: z.string().max(50_000).nullish(),
+          team: z
+            .array(
+              z.object({
+                role: z.string().trim().min(1).max(200),
+                instructions: z.string().max(50_000).nullish()
+              })
+            )
+            .max(5)
+            .nullish(),
+          together: z.boolean().nullish(),
           needsApproval: z.boolean().optional(),
           returnsTo: z.string().nullish(),
           decides: z.enum(['checks', 'review', 'size', 'agent']).optional(),
@@ -71,6 +81,8 @@ export function workflowRequestPrompt(input: {
       kind,
       role,
       instructions,
+      team: step.team,
+      together: step.together,
       needsApproval,
       returnsTo,
       decides: step.decides,
@@ -89,13 +101,15 @@ Kinds of step:
 - "person": waits for the owner's approval. No instructions.
 - "decision": sends the ticket one of two ways. It needs "decides", "ways" and "goesTo".
 Fields:
+- "team": on an agent step with a role, up to 5 more agents that do the step with it, as [{"role": "...", "instructions": "..."}], each with a different role.
+- "together": true when the agents of a step work at the same time, else they work one after another.
 - "needsApproval": an agent step that asks the owner before it starts.
 - "returnsTo": the name of an earlier agent step where the work goes back when this one fails or is rejected.
 - "decides": what a decision looks at: "checks" (GitHub's checks are green), "review" (the review approved it), "size" (less than 100 lines changed) or "agent" (an agent reads it and decides, with "instructions").
 - "ways": the names of a decision's two ways, such as ["Yes", "No"]. The first goes to the next step.
 - "goesTo": the name of a later step to go on to instead of the next one, or "${END}" to finish. On a decision it is where the second way goes; on the last step of the first way it goes past the second way's steps.
 - "runsOn": "computer", or "claude-cloud" for an agent step in Claude cloud.
-Steps run one at a time: there are no steps at the same time and no timers.
+Steps run one at a time and there are no timers. For work at the same time, put its agents in one step with "team" and "together".
 
 Rules:
 - Change only what the request asks for. Keep every other step.
@@ -133,6 +147,18 @@ function changedStep(entry: SaidStep, was: Step | undefined): Step {
     step.instructions =
       entry.instructions === undefined ? step.instructions : (entry.instructions ?? undefined)
     step.needsApproval = entry.needsApproval ?? step.needsApproval
+    const team = entry.team === undefined ? step.team : (entry.team ?? undefined)
+    const others = (team ?? [])
+      .filter(
+        ({ role }, at, all) =>
+          role !== step.role && at === all.findIndex((other) => other.role === role)
+      )
+      .map(({ role, instructions }) => {
+        const kept = instructions ?? was?.team?.find((other) => other.role === role)?.instructions
+        return { role, ...(kept ? { instructions: kept } : {}) }
+      })
+    step.team = step.role && others.length > 0 ? others : undefined
+    step.together = (step.team && (entry.together ?? step.together)) || undefined
     if (entry.runsOn) {
       step.runsOn = entry.runsOn === 'claude-cloud' ? entry.runsOn : undefined
       step.model = step.runsOn ? step.model : undefined

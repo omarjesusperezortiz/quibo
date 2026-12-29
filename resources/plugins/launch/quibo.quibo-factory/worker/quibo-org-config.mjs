@@ -27268,8 +27268,22 @@ function cloudProblem(steps) {
   }
   return void 0;
 }
+function teamProblem(steps) {
+  for (const { name, kind, role, team, together } of steps) {
+    if (together && !team) {
+      return `Step ${name}: only a step with several agents runs them at the same time`;
+    }
+    if (team && (kind && kind !== "agent" || !role)) {
+      return `Step ${name}: only an agent step with a role can have more agents`;
+    }
+    if (team && (/* @__PURE__ */ new Set([role, ...team.map((other) => other.role)])).size <= team.length) {
+      return `Step ${name}: each of its agents needs a different role`;
+    }
+  }
+  return void 0;
+}
 function stepProblem(steps) {
-  const problem = githubProblem(steps) ?? cloudProblem(steps) ?? decisionProblem(steps);
+  const problem = githubProblem(steps) ?? cloudProblem(steps) ?? teamProblem(steps) ?? decisionProblem(steps);
   if (problem) {
     return problem;
   }
@@ -27322,6 +27336,8 @@ var stepSchema = external_exports.strictObject({
   kind: external_exports.enum(STEP_KINDS).optional(),
   role: nameSchema2.optional(),
   instructions: external_exports.string().optional(),
+  team: external_exports.array(external_exports.strictObject({ role: nameSchema2, instructions: external_exports.string().optional() })).min(1).max(5).optional(),
+  together: external_exports.literal(true).optional(),
   returnsTo: nameSchema2.optional(),
   verdict: external_exports.literal(true).optional(),
   passesOn: external_exports.literal("merge").optional(),

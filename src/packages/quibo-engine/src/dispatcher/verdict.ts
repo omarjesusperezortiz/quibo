@@ -113,6 +113,28 @@ ${messages}
 --- end ${fence} ---`
 }
 
+/** One session does the whole step, so its agent hands the work out and answers for all of it. */
+function teamSection({ role, team = [], together, verdict }: WorkflowStep): string {
+  const names = [role, ...team.map((other) => other.role)].join(', ')
+  const order = together
+    ? `Start all of them in one message, so that they work at the same time. They share this checkout:
+tell each which files are its own, so that no two change the same file or the same running app.`
+    : `Start them one after another, in that order, and tell each what the ones before it did.`
+  const packs = team.map(
+    (other) =>
+      `Instructions for ${other.role}:\n${other.instructions?.trim() || 'None besides its role.'}`
+  )
+  return [
+    `This step is done by several agents: ${names}. The instructions above are for ${role}.
+You lead them. Start one subagent for each, and give it its role, its instructions and the ticket.
+${order}
+They change no branch and make no commit: you do that once all of them are finished and you have
+checked their work together. If you cannot start subagents, do the work of each yourself, in turn.
+Say in your last message what each of them did.${verdict ? '\nIt is a PASS only if every one of them found its part right.' : ''}`,
+    ...packs
+  ].join('\n\n')
+}
+
 /** What the engine adds to the prompt of the step the ticket is at. */
 export function promptSections(
   position: Position | null,
@@ -123,6 +145,7 @@ export function promptSections(
 ): { sections?: string[] } {
   const { note, round = 1 } = position ?? {}
   const sections = [
+    ...(step.team ? [teamSection(step)] : []),
     ...(note ? [noteSection(note, claim, round, index)] : []),
     ...(note?.threads?.length ? [answerSection(note.threads)] : []),
     ...(messages ? [messagesSection(messages, claim, round, index)] : []),

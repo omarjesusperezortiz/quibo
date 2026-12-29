@@ -42,6 +42,12 @@ const stepSchema = z
     kind: z.enum(STEP_KINDS).optional(),
     role: nameSchema.optional(),
     instructions: z.string().optional(),
+    team: z
+      .array(z.strictObject({ role: nameSchema, instructions: z.string().optional() }))
+      .min(1)
+      .max(5)
+      .optional(),
+    together: z.literal(true).optional(),
     returnsTo: nameSchema.optional(),
     verdict: z.literal(true).optional(),
     passesOn: z.literal('merge').optional(),

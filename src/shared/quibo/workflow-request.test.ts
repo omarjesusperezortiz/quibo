@@ -100,6 +100,18 @@ describe('a workflow change that an agent proposes', () => {
     ])
   })
 
+  it('puts agents beside the one of a step, each once', () => {
+    const team = [{ role: 'qa', instructions: 'Test it.' }, { role: 'qa' }, { role: 'dev' }]
+    const { steps } = parseWorkflowRequestAnswer(
+      said([{ from: null, name: 'both', kind: 'agent', role: 'dev', team, together: true }]),
+      before
+    )
+    expect(steps?.[0].step).toMatchObject({
+      team: [{ role: 'qa', instructions: 'Test it.' }],
+      together: true
+    })
+  })
+
   it('refuses a step it made up', () => {
     expect(() => parseWorkflowRequestAnswer(said([{ from: 'deploy' }]), before)).toThrow()
   })

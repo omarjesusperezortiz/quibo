@@ -22,6 +22,9 @@ it.each([
   ['No step leads to b', [step('a', { goesTo: 'c' }), step('b'), step('c')]],
   ['comes before the step that passes on the merge', [merge, decision(null), step('b')]],
   ['only chooses a way', [decision(null, { returnsTo: 'a' }), step('b')]],
+  [undefined, [step('a', { role: 'dev', team: [{ role: 'qa' }], together: true })]],
+  ['needs a different role', [step('a', { role: 'dev', team: [{ role: 'dev' }] })]],
+  ['only an agent step with a role', [step('a', { kind: 'check', team: [{ role: 'qa' }] })]],
   ['which is a decision step', [decision(null), step('b', { verdict: true, returnsTo: 'small' })]]
 ])('says %s', (problem, steps) => {
   const found = stepProblem(steps)

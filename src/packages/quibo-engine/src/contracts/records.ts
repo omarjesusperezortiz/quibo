@@ -195,6 +195,13 @@ export type WorkflowStep = {
   role?: string
   /** The role pack's prompt, copied here so any machine can run the step. */
   instructions?: string
+  /**
+   * On an agent step: the agents beside `role`. The step still has one session and one checkout,
+   * whose agent starts each of them as a subagent.
+   */
+  team?: { role: string; instructions?: string }[]
+  /** The step's agents work at the same time; without it, one after another. */
+  together?: true
   /** The earlier step to go back to when this one is rejected, reports FAIL or fails its check. */
   returnsTo?: string
   /** The agent has to end with one PASS or FAIL line. */
