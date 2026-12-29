@@ -5715,7 +5715,10 @@
         "needsUpdate": "Update Quibo on this ticket’s computer to read it.",
         "unavailable": "Could not read the spec: {{error}}",
         "openPage": "Open the spec, it is a page you can try",
-        "open": "Open the spec"
+        "open": "Open the spec",
+        "decisionPage": "Open the decision page",
+        "documents": "Documents of the ticket",
+        "otherComputer": "{{computer}} does not have this ticket’s documents. They are in {{folder}} on the computer that works on it."
       }
     },
     "ticket": {

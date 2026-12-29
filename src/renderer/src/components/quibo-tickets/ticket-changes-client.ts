@@ -10,10 +10,16 @@ import {
   type QuiboTicketDiagramsState,
   type QuiboTicketFilePatch
 } from '../../../../shared/quibo/ticket-changes'
-import { QuiboTicketSpecSchema, type QuiboTicketSpec } from '../../../../shared/quibo/ticket-spec'
+import {
+  QuiboTicketDocumentsSchema,
+  QuiboTicketSpecSchema,
+  type QuiboTicketDocuments,
+  type QuiboTicketSpec
+} from '../../../../shared/quibo/ticket-spec'
 import type {
   QuiboGetTicketChangesArgs,
   QuiboGetTicketDiagramsArgs,
+  QuiboGetTicketDocumentsArgs,
   QuiboGetTicketFilePatchArgs,
   QuiboGetTicketSpecArgs,
   QuiboMakeTicketDiagramsArgs,
@@ -63,6 +69,21 @@ export async function getTicketSpecRpc(
   try {
     return QuiboTicketSpecSchema.parse(
       await callRuntimeRpc<unknown>(target, 'quibo.getTicketSpec', args, READ_TIMEOUT)
+    )
+  } catch (error) {
+    return hasRuntimeRpcErrorCode(error, 'method_not_found')
+      ? { status: 'needs-update' }
+      : { status: 'unavailable', error: error instanceof Error ? error.message : String(error) }
+  }
+}
+
+export async function getTicketDocumentsRpc(
+  target: RuntimeClientTarget,
+  args: QuiboGetTicketDocumentsArgs
+): Promise<QuiboTicketDocuments> {
+  try {
+    return QuiboTicketDocumentsSchema.parse(
+      await callRuntimeRpc<unknown>(target, 'quibo.getTicketDocuments', args, READ_TIMEOUT)
     )
   } catch (error) {
     return hasRuntimeRpcErrorCode(error, 'method_not_found')

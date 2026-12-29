@@ -1281,6 +1281,7 @@
     "quibo.getTicketChanges",
     "quibo.getTicketComments",
     "quibo.getTicketDiagrams",
+    "quibo.getTicketDocuments",
     "quibo.getTicketFilePatch",
     "quibo.getTicketSpec",
     "quibo.getTicketSteps",

@@ -7,7 +7,9 @@ export const QuiboChangedFileSchema = lazyZodSchema(() =>
   z.object({
     path: z.string(),
     added: z.number().nullable(),
-    removed: z.number().nullable()
+    removed: z.number().nullable(),
+    /** The change adds it. Older hosts do not say. */
+    isNew: z.boolean().optional()
   })
 )
 

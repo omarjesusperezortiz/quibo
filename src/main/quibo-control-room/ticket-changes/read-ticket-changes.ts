@@ -93,8 +93,9 @@ async function readWorkspace(
       source: 'workspace',
       base,
       headOid,
-      files: entries.map(({ path, added, removed }) => ({
+      files: entries.map(({ path, added, removed, status }) => ({
         path,
+        isNew: status === 'added',
         added: added ?? null,
         removed: removed ?? null
       }))
@@ -110,7 +111,8 @@ const PullRequestFile = lazyZodSchema(() =>
     path: z.string(),
     added: z.number(),
     removed: z.number(),
-    patch: z.string().nullable()
+    patch: z.string().nullable(),
+    isNew: z.boolean()
   })
 )
 type PullRequestFile = z.infer<typeof PullRequestFile>
@@ -153,7 +155,7 @@ async function readPullRequest({
     const files = await ghJsonLines(
       PullRequestFile,
       `${path}/files?per_page=100`,
-      '.[] | {path: .filename, added: .additions, removed: .deletions, patch}',
+      '.[] | {path: .filename, added: .additions, removed: .deletions, patch, isNew: (.status == "added")}',
       true
     )
     known = { headOid: pull.headOid, files }
@@ -170,7 +172,12 @@ async function readPullRequest({
       source: 'pull-request',
       base: pull.base,
       headOid: pull.headOid,
-      files: files.map(({ path: file, added, removed }) => ({ path: file, added, removed }))
+      files: files.map(({ path: file, added, removed, isNew }) => ({
+        path: file,
+        added,
+        removed,
+        isNew
+      }))
     },
     readPatch: async () =>
       files

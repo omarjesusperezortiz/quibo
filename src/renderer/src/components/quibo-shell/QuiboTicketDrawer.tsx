@@ -35,7 +35,7 @@ import { useQuiboTicketComments, useQuiboTicketSteps } from './use-quibo-ticket-
 import type { QuiboPipelineData } from './use-quibo-pipeline-rows'
 import type { QuiboShellState } from './use-quibo-shell-state'
 import type { QuiboTicketDrawerState, QuiboTicketTab } from './use-quibo-ticket-drawer'
-import { useQuiboTicketSpec } from './use-quibo-ticket-spec'
+import { useQuiboSpecChoice } from './use-quibo-spec-choice'
 import { useTicketChangesQuestion } from './use-ticket-changes-question'
 
 const WIDTHS = { compact: 460, expanded: 720 }
@@ -93,7 +93,7 @@ function OpenTicket({
   const messages = useQuiboTicketComments(ticket, computer?.snapshot?.syncedAt ?? null)
   const { expanded, full } = opened
   const question = useTicketChangesQuestion(ticket, row?.prUrl ?? null)
-  const spec = useQuiboTicketSpec(question, row, ticket?.body ?? '')
+  const spec = useQuiboSpecChoice(question, detail)
 
   useEffect(() => {
     panelRef.current?.focus({ preventScroll: true })
@@ -218,7 +218,7 @@ function OpenTicket({
             spec={
               spec ? (
                 <QuiboTicketSpecCard
-                  spec={spec}
+                  spec={spec.spec}
                   deciding={ticket?.status === 'needs-approval'}
                   onOpen={() => selectTab('spec')}
                 />
@@ -240,7 +240,7 @@ function OpenTicket({
             id: 'spec' as const,
             label: t('quibo.shell.factory.openSpec', 'Spec'),
             content: (
-              <QuiboTicketSpec spec={spec} wide={whole} onOpenUrl={openExternal}>
+              <QuiboTicketSpec choice={spec} wide={whole} onOpenUrl={openExternal}>
                 {decision}
               </QuiboTicketSpec>
             )

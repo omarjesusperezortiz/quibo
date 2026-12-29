@@ -66,11 +66,12 @@ async function fromBranch(
     await gh(
       `repos/${repo}/compare/${encodedPath(base)}...${encodedPath(name)}`,
       '--jq',
-      '(.commits[-1].sha // .base_commit.sha), (.files[]? | select(.status != "removed") | .filename)'
+      '(.commits[-1].sha // .base_commit.sha), (.files[]? | select(.status == "added") | .filename)'
     )
   )
     .trim()
     .split('\n')
+  // Only documents the change adds: one it edits usually describes the product, not the ticket.
   const path = file ?? findSpecFile(paths)
   return path ? fromGitHub(repo, headOid, path) : { status: 'none' }
 }
@@ -84,7 +85,8 @@ export async function getQuiboTicketSpec(
     const { changes } = await readTicketChangesWithPatch(runtime, args)
     const path =
       changes.status === 'ready'
-        ? (args.file ?? findSpecFile(changes.files.map((changed) => changed.path)))
+        ? (args.file ??
+          findSpecFile(changes.files.flatMap(({ path, isNew }) => (isNew ? path : []))))
         : null
     if (changes.status === 'ready' && path) {
       if (changes.source === 'workspace' && args.workspaceId) {
