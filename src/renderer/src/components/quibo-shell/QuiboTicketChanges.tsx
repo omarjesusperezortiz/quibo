@@ -13,6 +13,7 @@ import { TicketChangesView } from '../quibo-tickets/TicketChangesView'
 import { useTicketChanges, type TicketChangesQuestion } from '../quibo-tickets/use-ticket-changes'
 import type { QuiboPipelineRow } from './quibo-pipeline-rows'
 import { rowPullRequests } from './quibo-row-pull-requests'
+import { mergedCell } from './QuiboPipelineRow'
 import { QUIBO_SHELL_THEME_VARS } from './quibo-shell-types'
 import { changesToPick } from './quibo-ticket-change-choices'
 
@@ -44,7 +45,8 @@ export function QuiboTicketChanges({
 }): React.JSX.Element {
   const t = useTranslate()
   const [pickedUrl, setPickedUrl] = useState<string | null>(null)
-  const choices = changesToPick(question, row ? rowPullRequests(row) : [])
+  const pulls = row ? rowPullRequests(row) : []
+  const choices = changesToPick(question, pulls)
   const shown = choices.find(({ prUrl }) => prUrl === pickedUrl) ?? question
   return (
     <>
@@ -61,9 +63,14 @@ export function QuiboTicketChanges({
             <SelectContent className="dark" style={{ ...QUIBO_SHELL_THEME_VARS }}>
               {choices.map(({ prUrl }) => {
                 const pull = parseQuiboPullRequestUrl(prUrl)
+                const state = pulls.find(({ url }) => url === prUrl)?.state ?? null
+                const stateLabel = mergedCell(state, t)?.label
                 return prUrl && pull ? (
                   <SelectItem key={prUrl} value={prUrl}>
                     {pull.repo} #{pull.number}
+                    {stateLabel ? (
+                      <span className="text-muted-foreground">{stateLabel}</span>
+                    ) : null}
                   </SelectItem>
                 ) : null
               })}
