@@ -2,7 +2,7 @@ import { isOpenCategory } from '../task-page/split-list/task-split-list-model'
 import type { NormalizedTaskItem } from '../task-page/split-list/types'
 import type { QuiboSprintCounts } from './quibo-shell-types'
 
-/** Counts the items of the Tasks screen by its own rules. Cancelled ones are in no row, so not in the total. */
+/** Counts the items of the Tasks screen by its own rules. Cancelled ones are in no row, so they are counted apart. */
 export function countSprintTasks(
   items: readonly Pick<NormalizedTaskItem, 'category' | 'source'>[]
 ): QuiboSprintCounts {
@@ -25,6 +25,7 @@ export function countSprintTasks(
     ...counts,
     open,
     total: open + counts.done,
+    cancelled: items.length - open - counts.done,
     fromNotion: items.some(({ source }) => source === 'notion'),
     fromEngine: items.some(({ source }) => source === 'native')
   }

@@ -68,7 +68,9 @@ export type QuiboClaudeLimits = {
 }
 
 export type QuiboSprintCounts = {
+  /** Without the cancelled ones. */
   total: number
+  cancelled: number
   inProgress: number
   review: number
   notStarted: number

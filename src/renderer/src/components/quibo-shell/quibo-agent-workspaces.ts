@@ -51,6 +51,14 @@ function runsAgent(tab: TerminalTab, evidence: QuiboAgentEvidence): boolean {
   )
 }
 
+/** Workspaces whose agent waits for a person, by the rule of the workspace's own status dot. */
+export function askingWorkspaceIds(evidence: QuiboAgentEvidence): ReadonlySet<string> {
+  const { projection } = evidence.agentStatusByPaneKey
+  return new Set(
+    [...agentWorkspaceIds(evidence)].filter((id) => projection.summary(id).hasPermission)
+  )
+}
+
 /** Workspaces where an agent runs in a terminal; a plain shell is no agent. */
 export function agentWorkspaceIds(evidence: QuiboAgentEvidence): ReadonlySet<string> {
   return new Set(

@@ -72,7 +72,13 @@ export function ControlRoomBottomCards({
               <span>{t('quibo.shell.home.tasks', 'Tasks')}</span>
               <span className="rounded-full border border-[#232327] bg-[#1c1c20] px-2 py-0.5 font-mono text-[11px] font-normal text-[#a1a1aa]">
                 {tasksRead
-                  ? t('quibo.shell.home.totalTasks', '{{count}} total', { count: totalTasks })
+                  ? sprintCounts.cancelled > 0
+                    ? t(
+                        'quibo.shell.home.totalAndCancelled',
+                        '{{count}} total + {{cancelled}} cancelled',
+                        { count: totalTasks, cancelled: sprintCounts.cancelled }
+                      )
+                    : t('quibo.shell.home.totalTasks', '{{count}} total', { count: totalTasks })
                   : UNKNOWN}
               </span>
             </div>

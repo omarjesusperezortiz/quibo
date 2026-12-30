@@ -58,13 +58,14 @@ it('leaves cancelled work out of every row and agrees with the Open count of Tas
     done: 2,
     open: 10,
     total: 12,
+    cancelled: 3,
     fromNotion: true,
     fromEngine: true
   })
   expect(computeTabCounts(items).open).toBe(10)
   expect(
     countSprintTasks(buildTaskItems([], ['cancelled', 'cancelled'].map(ticket)))
-  ).toMatchObject({ open: 0, total: 0, done: 0 })
+  ).toMatchObject({ open: 0, total: 0, done: 0, cancelled: 2 })
 })
 
 it('counts a finished ticket as in review until its pull request is merged or closed', () => {
