@@ -9,7 +9,7 @@ import {
   type QuiboWorkItemSource
 } from './quibo-work-items'
 
-export type QuiboAttentionGroup = 'approvals' | 'waiting' | 'failed-ci'
+export type QuiboAttentionGroup = 'questions' | 'approvals' | 'waiting' | 'failed-ci'
 
 export type QuiboAttentionItem = {
   group: QuiboAttentionGroup

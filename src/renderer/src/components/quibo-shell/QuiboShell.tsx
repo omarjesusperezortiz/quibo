@@ -9,6 +9,7 @@ import type { Repo } from '../../../../shared/repository/repo-types'
 import { QuiboAgentsView } from './QuiboAgentsView'
 import { QuiboAppsView } from './QuiboAppsView'
 import { QuiboFactoryView } from './QuiboFactoryView'
+import { QuiboBotQuestionReaders } from './QuiboBotQuestionReaders'
 import { QuiboAddOrganisationDialogs } from './QuiboAddOrganisationDialogs'
 import { QuiboNotificationBell } from './QuiboNotificationBell'
 import { QuiboOrgRail } from './QuiboOrgRail'
@@ -173,7 +174,8 @@ export function QuiboShell({
 
   const { runningAgentsCount, waitingAgentsCount } = liveAgentCounts(state.activeOrg, busyTabs)
 
-  const { attention, factory, needsYouRequest, openItem } = useQuiboAttention(state, drawer)
+  const { attention, factory, botQuestions, needsYouRequest, openQuestion, openItem } =
+    useQuiboAttention(state, drawer)
   const [workflowTicket, setWorkflowTicket] = useState<string | null>(null)
   const { visit, goToSection } = useQuiboSectionRoot(setSection, [
     drawer.list.close,
@@ -234,6 +236,7 @@ export function QuiboShell({
             settings={settingsWindow}
             notionConnected={notionConnected}
             tasksCount={tasksCount}
+            botQuestions={botQuestions}
             runningSessionsCount={runningSessionsCount}
             waitingAgentsCount={waitingAgentsCount}
             agents={standingAgents}
@@ -271,6 +274,7 @@ export function QuiboShell({
               state={state}
               onOpenInPipeline={factory.openTicket}
               needsYouRequest={needsYouRequest}
+              botQuestions={botQuestions.questions}
               addActions={addOrganisation.actions}
               notion={orgNotion}
               attention={attention}
@@ -368,6 +372,7 @@ export function QuiboShell({
         </main>
       </div>
 
+      <QuiboBotQuestionReaders from={botQuestions} onOpen={openQuestion} />
       <QuiboStatusBar
         computers={state.computers}
         activeComputer={state.activeComputer}

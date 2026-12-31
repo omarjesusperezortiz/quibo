@@ -92,7 +92,8 @@ test('Layout B: control room, launch and resume in the ticket drawer, approve in
       await page.keyboard.press('Escape')
       await expect(settings).toBeHidden()
       const nav = page.locator('[data-testid^="quibo-nav-"]')
-      await expect(nav.nth(3)).toContainText('Sessions')
+      await expect(nav.nth(1)).toContainText('Needs you')
+      await expect(nav.nth(4)).toContainText('Sessions')
       await expect(page.getByTestId('quibo-nav-factory')).toHaveText('Pipeline5')
       await expect(
         page.getByRole('button', { name: 'Organisation: Acme Robotics, 2 need you' })

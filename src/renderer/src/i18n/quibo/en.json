@@ -4595,6 +4595,7 @@
       "approve": "Approve",
       "needsYou": {
         "filter": "Show",
+        "closeQuestion": "Close",
         "answered": "Answered",
         "answeredNone": "You have not answered anything yet.",
         "answeredUnread": "Could not read the approvals. That computer may need a newer version of Quibo.",
@@ -5238,6 +5239,7 @@
         "accounts": "AI Provider Accounts"
       },
       "bell": {
+        "questions": "Questions from your agents",
         "approvals": "Approvals and questions",
         "waiting": "Waiting agents",
         "failedCi": "Failed CI",
