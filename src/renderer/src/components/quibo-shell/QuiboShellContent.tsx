@@ -8,6 +8,7 @@ import { QuiboTasks } from './QuiboTasks'
 import type { QuiboAttention } from './quibo-attention-items'
 import type { QuiboStandingAgentsReading } from './quibo-internal-ticket-choice'
 import type { useQuiboOrgNotion } from './use-quibo-org-notion'
+import type { QuiboBotQuestion } from './quibo-bot-questions'
 import type { QuiboSectionId } from './quibo-shell-types'
 import type { QuiboAddActions } from './use-quibo-add-organisation'
 import type { QuiboShellState } from './use-quibo-shell-state'
@@ -19,6 +20,7 @@ type QuiboShellContentProps = {
   state: QuiboShellState
   onOpenInPipeline: React.ComponentProps<typeof QuiboTasks>['onOpenInPipeline']
   needsYouRequest: QuiboNeedsYouRequest | null
+  botQuestions: readonly QuiboBotQuestion[]
   addActions: QuiboAddActions
   notion: ReturnType<typeof useQuiboOrgNotion>
   attention: QuiboAttention
@@ -53,6 +55,7 @@ export function QuiboShellContent({
   state,
   onOpenInPipeline,
   needsYouRequest,
+  botQuestions,
   addActions,
   notion,
   attention,
@@ -102,6 +105,7 @@ export function QuiboShellContent({
       activeOrg={state.activeOrg}
       snapshot={state.snapshot}
       workItems={state.workItems}
+      questions={botQuestions}
       sprintCounts={sprintCounts}
       health={state.health}
       healthChecking={state.healthChecking}
@@ -121,6 +125,7 @@ export function QuiboShellContent({
   ) : state.section === 'needs-you' ? (
     <QuiboNeedsYouView
       request={needsYouRequest}
+      questions={botQuestions}
       activeOrg={state.activeOrg}
       snapshot={state.snapshot}
       workItems={state.workItems}

@@ -1,7 +1,11 @@
 import { useMemo, useState } from 'react'
+import type { Bot } from '../../../../shared/bot-types'
 import type { QuiboNeedsYouRequest } from './QuiboNeedsYouView'
 import { pipelineTicketElement } from './QuiboPipelineRow'
 import { collectQuiboAttention, type QuiboAttentionItem } from './quibo-attention-items'
+import { botQuestionKey, withBotQuestions } from './quibo-bot-questions'
+import { knownOrgNames } from './quibo-org-hosts'
+import { useQuiboBotQuestions } from './use-quibo-bot-questions'
 import { engineItemIdentity, type QuiboSourcedTicket } from './quibo-work-items'
 import type { QuiboShellState } from './use-quibo-shell-state'
 import type { QuiboTicketDrawerState } from './use-quibo-ticket-drawer'
@@ -14,18 +18,26 @@ const NO_FACTORY_REQUEST: FactoryRequest = { id: 0, tab: 'pipeline', search: '' 
 export function useQuiboAttention(state: QuiboShellState, drawer: QuiboTicketDrawerState) {
   const { activeComputer, activeOrg, orgsLoading, snapshot, fleet, workItems, setSection } = state
   const orgsFailed = state.orgsError !== null
+  const botQuestions = useQuiboBotQuestions({
+    orgName: activeOrg?.name ?? null,
+    orgNames: knownOrgNames(fleet, activeOrg)
+  })
+  const { questions } = botQuestions
   const attention = useMemo(
     () =>
-      collectQuiboAttention({
-        activeComputer,
-        activeOrg,
-        orgsLoading,
-        orgsFailed,
-        snapshot,
-        fleet,
-        workItems
-      }),
-    [activeComputer, activeOrg, orgsLoading, orgsFailed, snapshot, fleet, workItems]
+      withBotQuestions(
+        collectQuiboAttention({
+          activeComputer,
+          activeOrg,
+          orgsLoading,
+          orgsFailed,
+          snapshot,
+          fleet,
+          workItems
+        }),
+        questions
+      ),
+    [activeComputer, activeOrg, orgsLoading, orgsFailed, snapshot, fleet, workItems, questions]
   )
 
   // Each request remounts the Pipeline section on a tab or ticket; leaving it forgets the request.
@@ -46,6 +58,11 @@ export function useQuiboAttention(state: QuiboShellState, drawer: QuiboTicketDra
   const openInPipeline = ({ key, id }: QuiboSourcedTicket): void => {
     openFactory('pipeline')
     drawer.openIn('factory', { kind: 'engine', key, id }, () => pipelineTicketElement(key))
+  }
+  const openQuestion = (bot: Bot, uid: string): void => {
+    drawer.list.close()
+    setNeedsYouRequest({ key: botQuestionKey(bot, uid), question: { bot, uid } })
+    setSection('needs-you')
   }
   const openItem = (item: QuiboAttentionItem): void => {
     const approval = workItems.approvals.find(({ key }) => key === item.key)
@@ -69,7 +86,9 @@ export function useQuiboAttention(state: QuiboShellState, drawer: QuiboTicketDra
       openTicket: openInPipeline,
       forgetRequest: () => setFactoryRequest(NO_FACTORY_REQUEST)
     },
+    botQuestions,
     needsYouRequest,
+    openQuestion,
     openItem
   }
 }

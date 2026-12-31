@@ -4,24 +4,35 @@ import { CheckCircle2, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { formatComputerName } from './QuiboTopBar'
+import { QuiboBotQuestionRow } from './QuiboBotQuestionRow'
 import { QuiboAnsweredList } from './QuiboAnsweredList'
 import { QuiboNeedsYouTabs, type QuiboNeedsYouTab } from './QuiboNeedsYouTabs'
 import { QuiboNeedsYouAnswer } from './QuiboNeedsYouAnswer'
 import { QuiboRejectNote } from './QuiboRejectNote'
 import { QuiboSourceActionButton } from './QuiboSourceActionButton'
 import { checkedHttpsUrl, openCheckedUrl } from './quibo-https-url'
+import type { QuiboBotQuestion } from './quibo-bot-questions'
 import type { QuiboSourcedApproval, QuiboSourcedTicket, QuiboWorkItems } from './quibo-work-items'
 import type { QuiboShellState } from './use-quibo-shell-state'
+import type { Bot } from '../../../../shared/bot-types'
 import type { QuiboOrgSnapshot, QuiboOrgSummary } from '../../../../shared/quibo/control-room-types'
 
 /** An item to show; a new object asks again, also for the same item. */
-export type QuiboNeedsYouRequest = { key: string }
+export type QuiboNeedsYouRequest = {
+  key: string
+  /** A bot's item, which may no longer wait. */
+  question?: { bot: Bot; uid: string }
+}
+
+const NO_QUESTIONS: readonly QuiboBotQuestion[] = []
 
 type QuiboNeedsYouViewProps = {
   request?: QuiboNeedsYouRequest | null
   activeOrg: QuiboOrgSummary | null
   snapshot: QuiboOrgSnapshot | null
   workItems: QuiboWorkItems
+  /** What the organisation's bots ask. */
+  questions?: readonly QuiboBotQuestion[]
   /** The computers whose engines are shown; null for this one. */
   environmentIds: readonly (string | null)[]
   showComputer: boolean
@@ -42,6 +53,7 @@ export function QuiboNeedsYouView({
   activeOrg,
   snapshot,
   workItems,
+  questions = NO_QUESTIONS,
   environmentIds,
   showComputer,
   busyActionId,
@@ -68,6 +80,16 @@ export function QuiboNeedsYouView({
     requestedRef.current?.scrollIntoView({ block: 'nearest' })
     requestedRef.current?.focus({ preventScroll: true })
   }, [request])
+  // One opened from a chat shows even when it is answered or another organisation's.
+  const asked = shownRequest?.question
+  const extra =
+    asked && !questions.some(({ key }) => key === shownRequest.key)
+      ? { key: shownRequest.key, bot: asked.bot, uid: asked.uid, item: null }
+      : null
+  const rows = [
+    ...(extra && expandedId === extra.key ? [extra] : []),
+    ...questions.map((question) => ({ ...question, uid: question.item.uid }))
+  ]
   const answers = ({ status, source, heldBy }: QuiboSourcedTicket): boolean =>
     status === 'needs-owner' && source !== null && !heldBy && snapshot?.actorRole !== 'viewer'
   const rowProps = (key: string): React.ComponentProps<'div'> => {
@@ -129,7 +151,7 @@ export function QuiboNeedsYouView({
 
       <QuiboNeedsYouTabs
         tab={tab}
-        waiting={approvals.length + gateTickets.length}
+        waiting={questions.length + approvals.length + gateTickets.length}
         onChange={setTab}
       />
 
@@ -143,7 +165,7 @@ export function QuiboNeedsYouView({
             revision={[...approvals, ...gateTickets].map(({ key }) => key).join(' ')}
           />
         ) : null
-      ) : approvals.length === 0 && gateTickets.length === 0 ? (
+      ) : rows.length === 0 && approvals.length === 0 && gateTickets.length === 0 ? (
         snapshot?.error ? null : (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-[10px] border border-[#232327] bg-[#131316] p-10 text-center">
             <CheckCircle2 className="size-7 text-[#34d399]" />
@@ -160,6 +182,17 @@ export function QuiboNeedsYouView({
         )
       ) : (
         <div className="flex flex-col gap-2.5">
+          {rows.map(({ key, bot, uid, item }) => (
+            <QuiboBotQuestionRow
+              key={key}
+              bot={bot}
+              uid={uid}
+              item={item}
+              open={expandedId === key}
+              onToggle={() => setExpandedId(expandedId === key ? null : key)}
+              rowProps={rowProps(key)}
+            />
+          ))}
           {approvals.map((item) => {
             const isExpanded = expandedId === item.key
             return (

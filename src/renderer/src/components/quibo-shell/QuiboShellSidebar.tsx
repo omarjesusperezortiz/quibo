@@ -5,7 +5,8 @@ import { QuiboSidebar } from './QuiboSidebar'
 import { QuiboSidebarAgents } from './QuiboSidebarAgents'
 import { QuiboSidebarApps } from './QuiboSidebarApps'
 import type { QuiboSessionsReading } from './quibo-computer-sessions'
-import { appsNavCount, pipelineNavCount, type QuiboNavCount } from './quibo-nav-counts'
+import type { QuiboBotQuestions } from './quibo-bot-questions'
+import { appsNavCount, navCount, pipelineNavCount, type QuiboNavCount } from './quibo-nav-counts'
 import { inviteComputer } from './quibo-org-access'
 import type { QuiboOrgApps } from './quibo-org-apps'
 import { knownOrgNames, quiboOrgHosts } from './quibo-org-hosts'
@@ -24,6 +25,7 @@ export function QuiboShellSidebar({
   settings: { openSettings, openOrgPage },
   notionConnected,
   tasksCount,
+  botQuestions,
   runningSessionsCount,
   waitingAgentsCount,
   agents: { standing, openStanding },
@@ -38,6 +40,7 @@ export function QuiboShellSidebar({
   settings: Pick<QuiboSettingsWindowState, 'openSettings' | 'openOrgPage'>
   notionConnected: boolean
   tasksCount: QuiboNavCount | undefined
+  botQuestions: QuiboBotQuestions
   runningSessionsCount: number
   waitingAgentsCount: number
   agents: ReturnType<typeof useQuiboStandingSessions>
@@ -100,6 +103,17 @@ export function QuiboShellSidebar({
         runningSessionsCount={runningSessionsCount}
         waitingAgentsCount={waitingAgentsCount}
         counts={{
+          'needs-you': activeOrg
+            ? navCount(
+                botQuestions.questions.length +
+                  workItems.approvals.length +
+                  workItems.gateTickets.length,
+                {
+                  loading: snapshot === null || botQuestions.loading,
+                  unread: snapshot?.online === false || botQuestions.unread
+                }
+              )
+            : undefined,
           tasks: activeOrg ? tasksCount : undefined,
           factory: pipelineCount,
           apps: appsNavCount(apps)

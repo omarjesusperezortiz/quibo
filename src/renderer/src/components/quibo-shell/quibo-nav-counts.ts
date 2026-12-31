@@ -13,7 +13,9 @@ export type QuiboNavCount = {
   partial?: boolean
 }
 /** An item without a count is still being read. */
-export type QuiboNavCounts = Partial<Record<'tasks' | 'factory' | 'apps', QuiboNavCount>>
+export type QuiboNavCounts = Partial<
+  Record<'needs-you' | 'tasks' | 'factory' | 'apps', QuiboNavCount>
+>
 
 /** Zero is only a count once everything behind it was read. */
 export function navCount(

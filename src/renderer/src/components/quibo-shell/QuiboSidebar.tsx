@@ -3,6 +3,7 @@ import {
   Bot,
   CheckSquare,
   ChevronRight,
+  CircleHelp,
   Home,
   KeyRound,
   LayoutGrid,
@@ -96,11 +97,27 @@ export function QuiboSidebar({
   const [moreOpen, setMoreOpen] = useQuiboSidebarMore()
   const moreHidesActive = (section === 'automations' || section === 'machines') && !moreOpen
 
+  const needsYou = counts?.['needs-you']
   const navItems: NavItem[] = [
     {
       id: 'home',
       label: t('quibo.shell.nav.home', 'Home'),
       icon: <Home className="size-3.5 shrink-0" />
+    },
+    {
+      id: 'needs-you',
+      label: t('quibo.shell.nav.needsYou', 'Needs you'),
+      icon: <CircleHelp className="size-3.5 shrink-0" />,
+      badge: needsYou?.value ? (
+        <span
+          data-testid="quibo-sidebar-needs-you"
+          className="shrink-0 rounded-full border border-status-warning-border bg-status-warning-background px-1.5 text-2xs font-medium text-status-warning-text tabular-nums"
+        >
+          {needsYou.value}
+        </span>
+      ) : (
+        needsYou && <QuiboNavCountLabel count={needsYou} />
+      )
     },
     {
       id: 'tasks',

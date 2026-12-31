@@ -12,6 +12,7 @@ import { computerNameAndAddress } from './quibo-computer-name-address'
 import { QuiboHomeAgents, type QuiboHomeSession } from './QuiboHomeAgents'
 import { QuiboHomeNeedsYou } from './QuiboHomeNeedsYou'
 import { countNeedsYou, type QuiboSourcedApproval, type QuiboWorkItems } from './quibo-work-items'
+import type { QuiboBotQuestion } from './quibo-bot-questions'
 import type {
   QuiboComputerOption,
   QuiboMachineOverview,
@@ -26,6 +27,7 @@ type QuiboControlRoomHomeProps = {
   activeOrg: QuiboOrgSummary | null
   snapshot: QuiboOrgSnapshot | null
   workItems: QuiboWorkItems
+  questions: readonly QuiboBotQuestion[]
   sprintCounts: QuiboSprintCounts
   health: QuiboMachineHealth | null
   healthChecking?: boolean
@@ -50,6 +52,7 @@ export function QuiboControlRoomHome({
   activeOrg,
   snapshot,
   workItems,
+  questions,
   sprintCounts,
   health,
   healthChecking,
@@ -145,7 +148,8 @@ export function QuiboControlRoomHome({
       <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-2">
         <QuiboHomeNeedsYou
           workItems={workItems}
-          count={needsYouCount}
+          questions={questions}
+          count={needsYouCount + questions.length}
           read={itemsRead}
           snapshot={snapshot}
           showComputer={showComputer}

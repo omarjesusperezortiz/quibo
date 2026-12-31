@@ -20,10 +20,12 @@ export type QuiboNotificationBellProps = {
   onSeeAll: () => void
 }
 
-const GROUPS: readonly QuiboAttentionGroup[] = ['approvals', 'waiting', 'failed-ci']
+const GROUPS: readonly QuiboAttentionGroup[] = ['questions', 'approvals', 'waiting', 'failed-ci']
 
 function groupLabel(group: QuiboAttentionGroup, t: Translate): string {
   switch (group) {
+    case 'questions':
+      return t('quibo.shell.bell.questions', 'Questions from your agents')
     case 'approvals':
       return t('quibo.shell.bell.approvals', 'Approvals and questions')
     case 'waiting':

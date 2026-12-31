@@ -2,6 +2,7 @@ import type React from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import type { QuiboOrgSnapshot } from '../../../../shared/quibo/control-room-types'
 import { relativeAge } from './quibo-relative-age'
+import { botQuestionTitle, type QuiboBotQuestion } from './quibo-bot-questions'
 import type { QuiboSourcedApproval, QuiboWorkItems } from './quibo-work-items'
 import { QuiboHomeCard, QuiboHomeCardNote, QuiboHomeRow } from './QuiboHomeCard'
 import { QuiboSourceActionButton } from './QuiboSourceActionButton'
@@ -11,6 +12,7 @@ const PREVIEW_COUNT = 5
 
 export function QuiboHomeNeedsYou({
   workItems: { approvals, gateTickets, needsHumanTickets },
+  questions,
   count,
   read,
   snapshot,
@@ -20,6 +22,7 @@ export function QuiboHomeNeedsYou({
   onOpen
 }: {
   workItems: QuiboWorkItems
+  questions: readonly QuiboBotQuestion[]
   count: number
   /** False when the organisation's items are not known, so nothing is called clear. */
   read: boolean
@@ -30,9 +33,19 @@ export function QuiboHomeNeedsYou({
   onOpen: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const shownApprovals = approvals.slice(0, PREVIEW_COUNT)
-  const shownTickets = gateTickets.slice(0, PREVIEW_COUNT - shownApprovals.length)
-  const hidden = approvals.length + gateTickets.length - shownApprovals.length - shownTickets.length
+  const shownQuestions = questions.slice(0, PREVIEW_COUNT)
+  const shownApprovals = approvals.slice(0, PREVIEW_COUNT - shownQuestions.length)
+  const shownTickets = gateTickets.slice(
+    0,
+    PREVIEW_COUNT - shownQuestions.length - shownApprovals.length
+  )
+  const hidden =
+    questions.length +
+    approvals.length +
+    gateTickets.length -
+    shownQuestions.length -
+    shownApprovals.length -
+    shownTickets.length
   const title = (cardId: string, text: string): React.ReactNode => (
     <>
       <span className="font-mono text-xs text-muted-foreground">{cardId}</span>{' '}
@@ -62,7 +75,7 @@ export function QuiboHomeNeedsYou({
       link={t('quibo.shell.home.seeAll', 'See all')}
       onOpen={onOpen}
     >
-      {approvals.length === 0 && needsHumanTickets.length === 0 ? (
+      {questions.length === 0 && approvals.length === 0 && needsHumanTickets.length === 0 ? (
         <QuiboHomeCardNote>
           {read
             ? t(
@@ -75,6 +88,14 @@ export function QuiboHomeNeedsYou({
         </QuiboHomeCardNote>
       ) : (
         <ul className="divide-y divide-border">
+          {shownQuestions.map(({ key, bot, item }) => (
+            <QuiboHomeRow
+              key={key}
+              title={<span className="font-medium">{botQuestionTitle(item)}</span>}
+              detail={[bot.name, item.title].join(' · ')}
+              onOpen={onOpen}
+            />
+          ))}
           {shownApprovals.map((item) => (
             <QuiboHomeRow
               key={item.key}

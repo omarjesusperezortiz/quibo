@@ -92,7 +92,8 @@ test('Layout B: control room, launch and resume in the ticket drawer, approve in
       await page.keyboard.press('Escape')
       await expect(settings).toBeHidden()
       const nav = page.locator('[data-testid^="quibo-nav-"]')
-      await expect(nav.nth(3)).toContainText('Sessions')
+      await expect(nav.nth(1)).toContainText('Needs you')
+      await expect(nav.nth(4)).toContainText('Sessions')
       await expect(page.getByTestId('quibo-nav-factory')).toHaveText('Pipeline5')
       await expect(
         page.getByRole('button', { name: 'Organisation: Acme Robotics, 2 need you' })
@@ -432,7 +433,7 @@ test('Layout B: control room, launch and resume in the ticket drawer, approve in
       await expect(needsYou).toBeVisible()
       await page.keyboard.press('Escape')
       await expect(settings).toBeHidden()
-      await expect(needsYou.getByText('Nothing needs you right now')).toBeVisible()
+      await expect(needsYou.getByTestId('quibo-answered')).toBeVisible()
       await expect(orgMenu).toBeFocused()
 
       await launched.app.evaluate(({ BrowserWindow }) => {
@@ -469,6 +470,7 @@ test('Layout B: control room, launch and resume in the ticket drawer, approve in
       }
       const sections: { id: string; root: Locator; openSubPage?: () => Promise<Locator> }[] = [
         { id: 'home', root: content.getByRole('heading', { level: 1, name: 'Home' }) },
+        { id: 'needs-you', root: needsYou },
         { id: 'tasks', root: tasks, openSubPage: () => openFullTicket(tasks) },
         { id: 'factory', root: pipeline, openSubPage: () => openFullTicket(pipeline) },
         {
