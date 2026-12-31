@@ -50,6 +50,7 @@ Many messages in `src/shared` and `src/main` (host errors, refusals, notices) ar
 - When a component prints a message from main as is, add its IPC channel or runtime method to `brand-window-messages.ts`. It brands only message fields (`detail`, `error`, `reason`…) in a copy, so main still compares the original.
 - Text that never passes through a window or `translateMain` has a hook where it is shown: window and tray titles, phone notifications, Slack, Telegram, Lark and iMessage replies, OAuth client names, startup error boxes and notices saved in a chat. Use `APP_NAME`, or `brandName` around static text only.
 - Logs, prompts to agents and text for the CLI still say Orca.
+- A bot's prompt and its AGENTS.md open with `BOT_APP_NAME_RULE` (`bot-home.ts`), which tells it to call the app Quibo. The rules after it keep upstream's text.
 
 ## CLI
 

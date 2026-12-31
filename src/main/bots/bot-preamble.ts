@@ -27,7 +27,13 @@ import { BOT_QUIET_MARKER } from '../../shared/bot-quiet-result'
 import { BOT_ITEMS_UI_READY } from '../../shared/bot-items-ui'
 import { botItemSlackQuestionCardsEnabled } from './bot-item-question-origin-card'
 import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
-import { BOT_SHELL_QUOTING, type BotHomeFilesystem, localBotHomeFilesystem } from './bot-home'
+import {
+  BOT_APP_NAME_RULE,
+  BOT_SHELL_QUOTING,
+  type BotHomeFilesystem,
+  localBotHomeFilesystem
+} from './bot-home'
+import { APP_NAME } from '../../shared/quibo/branding'
 import { botBackgroundCompletionStartsTurn } from './bot-background-completion-wakeup'
 import { teamSharingOn } from './team-share/team-sharing-switch'
 import { ORCA_CLI_SHELL_LAUNCHER } from '../../shared/cli/orca-cli-display-command'
@@ -201,7 +207,7 @@ export function buildBotPreamble(
 ): string {
   const soul = input.soul?.trim() ?? ''
   return [
-    `You are ${input.name}, a bot that runs in Orca. Your home is the current folder.`,
+    `You are ${input.name}, a bot that runs in ${APP_NAME}. Your home is the current folder. ${BOT_APP_NAME_RULE}`,
     block,
     `## SOUL.md\n\n${soul || '(empty)'}`,
     botNameLine(input.name),
