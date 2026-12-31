@@ -1,20 +1,14 @@
 import type React from 'react'
-import { useRef } from 'react'
+import { Suspense } from 'react'
+import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { BotAvatar } from '@/components/bots/BotAvatar'
-import { BotItemAnswerSentContext } from '@/components/bots/items/bot-item-answer-sent'
-import { canBotItemPaneTakeFocus } from '@/components/bots/items/bot-item-comment-typing'
-import { BotItemOfflineContext } from '@/components/bots/items/bot-item-offline-context'
-import { BotItemSnoozeScope } from '@/components/bots/items/BotItemSnooze'
-import { BotItemStatusNoteScope } from '@/components/bots/items/BotItemStatusNoteDialog'
-import { BotItemView } from '@/components/bots/items/BotItemView'
-import type { BotItemCommentBoxHandle } from '@/components/bots/items/use-bot-item-comment-box-handle'
-import { ActivityItemLinkBotContext } from '@/components/native-chat/markdown/native-chat-markdown-item-links'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import { useBotHostOffline } from '@/lib/bot-host-views'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotItem } from '../../../../shared/bots/bot-items'
 import { botQuestionTitle } from './quibo-bot-questions'
+
+const QuiboBotQuestionPanel = lazy(() => import('./QuiboBotQuestionPanel'))
 
 /** A bot's item in Needs you; open, it is Orca's own view of it, where it is answered. */
 export function QuiboBotQuestionRow({
@@ -34,8 +28,6 @@ export function QuiboBotQuestionRow({
   rowProps: React.ComponentProps<'div'>
 }): React.JSX.Element {
   const t = useTranslate()
-  const offline = useBotHostOffline(bot.hostId)
-  const commentRef = useRef<BotItemCommentBoxHandle | null>(null)
   return (
     <div data-testid="quibo-bot-question" {...rowProps}>
       <div className={`flex justify-between gap-3 ${open ? 'items-center' : 'items-start'}`}>
@@ -64,24 +56,9 @@ export function QuiboBotQuestionRow({
       </div>
       {open ? (
         <div className="flex h-[min(34rem,65vh)] min-w-0 flex-col overflow-hidden [--bot-item-gutter:0px]">
-          <BotItemOfflineContext value={offline}>
-            <BotItemAnswerSentContext value={onToggle}>
-              <ActivityItemLinkBotContext value={bot}>
-                <BotItemStatusNoteScope>
-                  <BotItemSnoozeScope>
-                    <BotItemView
-                      key={uid}
-                      bot={bot}
-                      uid={uid}
-                      listed={item ?? undefined}
-                      takeFocus={canBotItemPaneTakeFocus}
-                      commentRef={commentRef}
-                    />
-                  </BotItemSnoozeScope>
-                </BotItemStatusNoteScope>
-              </ActivityItemLinkBotContext>
-            </BotItemAnswerSentContext>
-          </BotItemOfflineContext>
+          <Suspense fallback={null}>
+            <QuiboBotQuestionPanel bot={bot} uid={uid} item={item} onAnswered={onToggle} />
+          </Suspense>
         </div>
       ) : null}
     </div>
