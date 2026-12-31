@@ -433,7 +433,7 @@ test('Layout B: control room, launch and resume in the ticket drawer, approve in
       await expect(needsYou).toBeVisible()
       await page.keyboard.press('Escape')
       await expect(settings).toBeHidden()
-      await expect(needsYou.getByText('Nothing needs you right now')).toBeVisible()
+      await expect(needsYou.getByTestId('quibo-answered')).toBeVisible()
       await expect(orgMenu).toBeFocused()
 
       await launched.app.evaluate(({ BrowserWindow }) => {
@@ -470,6 +470,7 @@ test('Layout B: control room, launch and resume in the ticket drawer, approve in
       }
       const sections: { id: string; root: Locator; openSubPage?: () => Promise<Locator> }[] = [
         { id: 'home', root: content.getByRole('heading', { level: 1, name: 'Home' }) },
+        { id: 'needs-you', root: needsYou },
         { id: 'tasks', root: tasks, openSubPage: () => openFullTicket(tasks) },
         { id: 'factory', root: pipeline, openSubPage: () => openFullTicket(pipeline) },
         {

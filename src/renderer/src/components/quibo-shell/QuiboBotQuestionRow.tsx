@@ -38,20 +38,21 @@ export function QuiboBotQuestionRow({
   const commentRef = useRef<BotItemCommentBoxHandle | null>(null)
   return (
     <div data-testid="quibo-bot-question" {...rowProps}>
-      <div className="flex items-start justify-between gap-3">
+      <div className={`flex justify-between gap-3 ${open ? 'items-center' : 'items-start'}`}>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 text-sm font-semibold">
             <BotAvatar bot={bot} className="size-4 shrink-0 rounded-full" />
-            <span className="truncate">{item ? botQuestionTitle(item) : bot.name}</span>
+            {/* Open, the item below names itself and its question. */}
+            <span className="truncate">{item && !open ? botQuestionTitle(item) : bot.name}</span>
           </div>
-          {item ? (
+          {item && !open ? (
             <p className="mt-1 truncate text-xs text-muted-foreground">
               {[bot.name, item.title].join(' · ')}
             </p>
           ) : null}
         </div>
         <Button
-          variant={open ? 'outline' : 'default'}
+          variant={open ? 'ghost' : 'default'}
           size="sm"
           aria-expanded={open}
           onClick={onToggle}
@@ -62,7 +63,7 @@ export function QuiboBotQuestionRow({
         </Button>
       </div>
       {open ? (
-        <div className="flex h-[min(34rem,65vh)] min-w-0 flex-col overflow-hidden rounded-md border border-border [--bot-item-gutter:16px]">
+        <div className="flex h-[min(34rem,65vh)] min-w-0 flex-col overflow-hidden [--bot-item-gutter:0px]">
           <BotItemOfflineContext value={offline}>
             <BotItemAnswerSentContext value={onToggle}>
               <ActivityItemLinkBotContext value={bot}>
