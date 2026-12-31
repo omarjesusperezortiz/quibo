@@ -15,6 +15,7 @@ import { getDiskBaselineSignature } from '../../shared/file-write/disk-baseline-
 import { writeLocalTextFileWithDiskPrecondition } from '../filesystem/local-file-io/local-disk-write-precondition'
 import { durableWriteTempPath, writeFileDurable } from '../filesystem/durable-file-write'
 import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
+import { APP_NAME } from '../../shared/quibo/branding'
 import { profileStateRoot, type ProfileStatePaths } from './profile-state-root'
 
 type BotFileStamp = { size: number; mtimeMs: number; ctimeMs?: number; ino?: number }
@@ -211,6 +212,9 @@ export const BOT_SHELL_QUOTING =
     ? "write an apostrophe as `''` in PowerShell or `'\\''` in Bash; cmd.exe has no single quotes, so use double quotes there"
     : "write an apostrophe as `'\\''`"
 
+/** The rules and commands below it keep upstream's name, so the bot is told which one its owner knows. */
+export const BOT_APP_NAME_RULE = `Call the app ${APP_NAME} when you talk to anyone; "Orca" and \`orca\` in your instructions and commands mean ${APP_NAME}.`
+
 /** Orca owns these and rewrites them whenever they differ. */
 export function generatedBotHomeFiles(bot: Bot): BotHomeFile[] {
   const clearedLook = bot.avatarRevision ? null : undefined
@@ -220,13 +224,13 @@ export function generatedBotHomeFiles(bot: Bot): BotHomeFile[] {
       text: [
         `# ${bot.name}`,
         '',
-        `You are ${bot.name}, a bot that runs in Orca. This folder is your home.`,
+        `You are ${bot.name}, a bot that runs in ${APP_NAME}. This folder is your home. ${BOT_APP_NAME_RULE}`,
         '',
         '- SOUL.md says who you are and how you work. When your owner changes how you work, update it to match.',
         '- MEMORY.md is your memory: one line per fact, details in memory/<topic>.md.',
         `- Keep it current: date new lines, never store secrets. Remove or replace a line with \`orca bot memory forget --fact '<its words>'\` (single quotes, so the shell runs nothing in them; ${BOT_SHELL_QUOTING}); a line taken out any other way is put back.`,
         '',
-        'Orca writes this file, CLAUDE.md and bot.json; edits to them are replaced.',
+        `${APP_NAME} writes this file, CLAUDE.md and bot.json; edits to them are replaced.`,
         ''
       ].join('\n')
     },
