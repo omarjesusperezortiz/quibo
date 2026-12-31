@@ -5,12 +5,13 @@ import { keepResult } from '../session-usage'
 import { askOwner, endWaits, recordCalls } from '../waiting-agent'
 import { answerOf } from './agent-answer'
 import { cleanupSession } from './cleanup-session'
+import { createAppCheck } from './app-open'
 import type { Exec } from './orca-cli'
 import { rememberPaneSession, type FindPaneSession } from './pane-session'
 import { launchTicket } from './launch-ticket'
 import { createRunnerTools, type RunnerContext } from './runner-tools'
 import type { SessionRecord } from './session-records'
-import { agentRows, inspect, readTail } from './session-inspection'
+import { agentRows, inspect, readTail, type SilentSince } from './session-inspection'
 import { sessionId } from './session-id'
 import { agentOf, toSession } from './session-view'
 import { crashedRun, interruptedRun, waitingRun } from './agent-question'
@@ -21,6 +22,7 @@ export function createOrcaRunnerWith(
   exec: Exec,
   findPaneSession: FindPaneSession = async () => null
 ): RunnerHost {
+  const silentSince: SilentSince = new Map()
   const settling = new Map<string, Promise<RunOutcome | null>>()
   const { claimChecks, setup, probe, close, releaseEarlier, execFor, finish } = createRunnerTools(
     context,
@@ -83,6 +85,8 @@ export function createOrcaRunnerWith(
   }
 
   return {
+    canStart: createAppCheck(() => setup().cli),
+
     async start(request) {
       const { records } = setup()
       if (!(await request.holdsClaim())) {
@@ -137,7 +141,9 @@ export function createOrcaRunnerWith(
 
     async inspect(session) {
       const record = await setup().records.read(session.id)
-      return record ? inspect(setup().cli, record) : { workspace: 'unknown', lastProgressAt: null }
+      return record
+        ? inspect(setup().cli, record, silentSince)
+        : { workspace: 'unknown', lastProgressAt: null }
     },
 
     async tail(session) {

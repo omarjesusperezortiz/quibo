@@ -12,6 +12,8 @@ import {
 import type { QuiboTicketEdit } from './QuiboEditTicketDialog'
 import type { QuiboSourcedApproval, QuiboSourcedTicket } from './quibo-work-items'
 
+const DONE_NOTICE_MS = 8_000
+
 // Module-level because React Compiler skips functions containing try/finally.
 async function runWithBusyId<T>(
   id: string,
@@ -30,6 +32,11 @@ export function useQuiboShellActions(refreshItem: (item: QuiboActedItem) => Prom
   const t = useTranslate()
   const [busyActionId, setBusyActionId] = useState<string | null>(null)
   const [actionNotice, setActionNotice] = useState<string | null>(null)
+  /** Good news goes away by itself; a problem stays until the next action. */
+  const sayDone = useCallback((text: string): void => {
+    setActionNotice(text)
+    setTimeout(() => setActionNotice((shown) => (shown === text ? null : shown)), DONE_NOTICE_MS)
+  }, [])
 
   const decideApproval = useCallback(
     async (
@@ -55,7 +62,7 @@ export function useQuiboShellActions(refreshItem: (item: QuiboActedItem) => Prom
           ...(note ? { note } : {})
         })
         if (result.ok) {
-          setActionNotice(
+          sayDone(
             decision === 'approved'
               ? t('quibo.shell.notice.approved', 'Approved.')
               : t('quibo.shell.notice.rejected', 'Rejected.')
@@ -67,7 +74,7 @@ export function useQuiboShellActions(refreshItem: (item: QuiboActedItem) => Prom
         return result
       })
     },
-    [refreshItem, t]
+    [refreshItem, sayDone, t]
   )
 
   const launchTicket = useCallback(
@@ -88,9 +95,7 @@ export function useQuiboShellActions(refreshItem: (item: QuiboActedItem) => Prom
           ticketId
         })
         if (result.ok) {
-          setActionNotice(
-            result.waitsFor ?? t('quibo.shell.notice.launchedTicket', 'Launched ticket.')
-          )
+          sayDone(result.waitsFor ?? t('quibo.shell.notice.launchedTicket', 'Launched ticket.'))
           await refreshItem({ computerId: source.computerId, ticketId })
         } else if (result.error) {
           setActionNotice(result.error)
@@ -98,7 +103,7 @@ export function useQuiboShellActions(refreshItem: (item: QuiboActedItem) => Prom
         return result
       })
     },
-    [refreshItem, t]
+    [refreshItem, sayDone, t]
   )
 
   /** Whether the engine took the answer; the notice says why it did not. */
@@ -126,7 +131,7 @@ export function useQuiboShellActions(refreshItem: (item: QuiboActedItem) => Prom
           )
           return false
         }
-        setActionNotice(
+        sayDone(
           [
             t('quibo.shell.answer.sent', 'Answer sent. The next agent on this ticket reads it.'),
             result.waitsFor
@@ -138,7 +143,7 @@ export function useQuiboShellActions(refreshItem: (item: QuiboActedItem) => Prom
         return true
       })
     },
-    [refreshItem, t]
+    [refreshItem, sayDone, t]
   )
 
   /** Answers what went wrong, for the dialog that asked; null when the engine took it. */

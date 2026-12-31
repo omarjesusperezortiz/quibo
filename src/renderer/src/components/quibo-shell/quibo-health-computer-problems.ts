@@ -5,6 +5,7 @@ import {
   type HealthReading,
   type HealthRow
 } from './quibo-factory-health'
+import { readableReason } from './quibo-held-ticket'
 import { formatComputerName } from './QuiboTopBar'
 
 export type HealthProblem = {
@@ -200,7 +201,7 @@ export function machineProblem(
         title: t(
           'quibo.shell.factoryHealth.machineBlocked',
           '{{computer}} takes no new tickets: {{reason}}',
-          { computer, reason: machine.blockedReason }
+          { computer, reason: readableReason(machine.blockedReason) }
         ),
         advice: blockedAdvice(machine.blockedReason, t)
       }

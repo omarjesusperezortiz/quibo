@@ -148,7 +148,7 @@ export function QuiboShell({
     state.snapshot
   )
 
-  const { sessionTabs, ownTabs, automations, computerAgents, otherOrgs, ...placed } =
+  const { sessionTabs, ownTabs, busyTabs, automations, computerAgents, otherOrgs, ...placed } =
     useQuiboOrgWork(state, repos ?? NO_REPOS, unplacedTabs, cloudSessions, cardTitles)
   const standingAgents = useQuiboStandingSessions(
     state.activeOrg?.name ?? null,
@@ -156,7 +156,7 @@ export function QuiboShell({
     handleSelectSession
   )
   const openApp = useQuiboOpenApp(state, drawer.list.close)
-  const runningSessionsCount = ownTabs.filter((tab) => tab.agent && !tab.waiting).length
+  const runningSessionsCount = busyTabs.filter((tab) => tab.agent && !tab.waiting).length
 
   const runningSessionsForHome = useQuiboHomeSessions(
     state,
@@ -171,7 +171,7 @@ export function QuiboShell({
 
   useQuiboSessionRepaint(sessionVisible, activeWorktreeId)
 
-  const { runningAgentsCount, waitingAgentsCount } = liveAgentCounts(state.activeOrg, ownTabs)
+  const { runningAgentsCount, waitingAgentsCount } = liveAgentCounts(state.activeOrg, busyTabs)
 
   const { attention, factory, needsYouRequest, openItem } = useQuiboAttention(state, drawer)
   const [workflowTicket, setWorkflowTicket] = useState<string | null>(null)

@@ -3,6 +3,10 @@ import {
   type OpenTabOccupantAgentInput
 } from '@/lib/agent-session/tab-identity/open-tab-occupant-agent'
 import { resolveSiblingTabAgent } from '@/lib/agent-session/tab-identity/tab-agent'
+import {
+  selectCompletedTabAgentPanes,
+  selectLiveTabAgentPanes
+} from '@/lib/agent-session/tab-identity/tab-agent-status-index'
 import { ownWorkspaceEntries } from '@/lib/workspace/ownership/own-workspace-entries'
 import { isTerminalLeafId, makePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
 import { tabHasLivePty } from '../../../../shared/workspace-layout/terminal-surfaces/tab-has-live-pty'
@@ -56,6 +60,24 @@ export function agentWorkspaceIds(evidence: QuiboAgentEvidence): ReadonlySet<str
   return new Set(
     ownWorkspaceEntries(evidence.tabsByWorktree)
       .filter(([, tabs]) => tabs.some((tab) => runsAgent(tab, evidence)))
+      .map(([id]) => id)
+  )
+}
+
+/** Workspaces whose agents all said they finished; one that never reported is not known to be. */
+export function doneWorkspaceIds({
+  tabsByWorktree,
+  agentStatusByPaneKey
+}: Pick<QuiboAgentEvidence, 'tabsByWorktree' | 'agentStatusByPaneKey'>): ReadonlySet<string> {
+  return new Set(
+    ownWorkspaceEntries(tabsByWorktree)
+      .filter(
+        ([, tabs]) =>
+          tabs.some(
+            ({ id }) => selectCompletedTabAgentPanes(agentStatusByPaneKey, id).length > 0
+          ) &&
+          tabs.every(({ id }) => selectLiveTabAgentPanes(agentStatusByPaneKey, id).length === 0)
+      )
       .map(([id]) => id)
   )
 }

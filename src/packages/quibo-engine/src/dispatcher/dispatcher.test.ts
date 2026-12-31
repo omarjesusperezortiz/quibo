@@ -208,6 +208,21 @@ describe.skipIf(!process.env[TEST_DSN_ENV])('dispatcher', () => {
     await expect.poll(() => started).toBe(1)
   })
 
+  it('claims nothing while the app is closed, and goes on once it is open', async () => {
+    let open = false
+    context.runner.canStart = async () => open
+    const ticket = await createTicket()
+    await dispatcher.start()
+    await expect
+      .poll(async () => (await context.tickets.get(owner, ticket.id)).reason, { timeout: 5_000 })
+      .toBe('Waits until Quibo is open on Host')
+    expect(started).toBe(0)
+
+    open = true
+    await reaches(ticket.id, 'running')
+    await expect.poll(() => started).toBe(1)
+  })
+
   it('reports its own maxConcurrent on the host machine, and a change to it', async () => {
     hostOptions.maxConcurrent = 3
     await dispatcher.start()

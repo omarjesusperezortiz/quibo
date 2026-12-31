@@ -88,7 +88,7 @@ function Now({ row }: { row: QuiboPipelineRow }): React.JSX.Element | null {
   return (
     <>
       {who ? <span className="max-w-[60%] shrink-0 truncate">{who}</span> : null}
-      {workspaceId ? (
+      {workspaceId && (run || !row.waitReason) ? (
         <QuiboPipelineActivity
           workspaceId={workspaceId}
           lastActivityAt={row.lastActivityAt}

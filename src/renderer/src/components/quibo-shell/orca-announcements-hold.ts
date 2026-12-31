@@ -18,6 +18,14 @@ const REQUESTED_TOUR_SOURCE = 'setup_guide'
 
 let installed = false
 
+/** In memory only, so the offer is still open for this profile in Orca. */
+function holdClaudeThemeOffer(): void {
+  const { settings } = useAppStore.getState()
+  if (settings?.claudeCodeThemeSyncOffer === 'pending') {
+    useAppStore.setState({ settings: { ...settings, claudeCodeThemeSyncOffer: 'settled' } })
+  }
+}
+
 /** In memory only, so what the user chose under Notifications stays as saved. */
 function holdPerfNotices(): void {
   const { settings } = useAppStore.getState()
@@ -53,6 +61,7 @@ function closeOrcaAnnouncements(): void {
     state.dismissContextualTour(state.activeContextualTourId)
   }
   holdPerfNotices()
+  holdClaudeThemeOffer()
   const { settings } = useAppStore.getState()
   const intro = settings?.sidebarSectionsIntro
   if (settings && (intro === 'ready' || sidebarPreviewActive(intro))) {

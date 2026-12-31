@@ -24,6 +24,10 @@ export const verdictCode = (claim: Claim, round: number, index: number): string 
 
 const lineFor = (code: string, verdict: 'PASS' | 'FAIL') => `VERDICT ${code}: ${verdict}`
 
+/** The report as a person reads it: the line is only for the engine. */
+export const withoutVerdictLine = (report: string): string =>
+  report.replace(/^[ \t]*VERDICT [0-9a-f]{12}: (?:PASS|FAIL)[ \t]*(?:\r?\n|$)/gm, '').trimEnd()
+
 export type Verdict =
   | { kind: 'PASS' | 'FAIL'; reason: string | null }
   | { kind: 'unreadable'; problem: string }
