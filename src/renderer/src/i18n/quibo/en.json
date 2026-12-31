@@ -4383,7 +4383,8 @@
         "seeAll": "See all",
         "more": "and {{number}} more",
         "agentsWorking": "Agents working",
-        "allMachines": "All machines"
+        "allMachines": "All machines",
+        "totalAndCancelled": "{{count}} total + {{cancelled}} cancelled"
       },
       "computers": {
         "local": "Local",
@@ -5861,7 +5862,7 @@
         "claudeCloud": "Claude cloud",
         "finishedNeedsUpdate": "Update Quibo’s engine to also see the finished sessions of your computers.",
         "reading": "Reading sessions…",
-        "noneOnTicket": "No agent has worked on this ticket yet.",
+        "noneOnTicket": "Quibo has no record of an agent on this ticket.",
         "allOfTicket": "All conversations of this ticket",
         "cloudBody": "Quibo sees what this session does. What it says is on claude.ai.",
         "earlier": "Show earlier messages",
@@ -5885,7 +5886,8 @@
         "sendTo": "Send a message to {{agent}}…",
         "sent": "Sent.",
         "afterApproval": "Delivered after you approve…",
-        "finishedUnread": "The finished sessions of your computers could not be read."
+        "finishedUnread": "The finished sessions of your computers could not be read.",
+        "waitsForYou": "waits for you: {{reason}}"
       },
       "machines": {
         "hint": "Your computers and what runs on them.",

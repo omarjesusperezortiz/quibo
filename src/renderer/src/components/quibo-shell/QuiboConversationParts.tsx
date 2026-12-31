@@ -3,6 +3,7 @@ import { useWorktreeActivityStatus } from '@/components/sidebar/workspace-card/a
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { getWorktreeStatusLabel } from '@/lib/workspace/activity/worktree-status'
+import { isFreshNonDoneAgentStatus } from '../../../../shared/agent-status/contracts/agent-status-freshness'
 import { getOrcaStatusLabel } from './orca-status-labels'
 import { cloudSessionActivity, cloudSessionState } from './quibo-cloud-session-status'
 import type { QuiboConversation } from './quibo-conversations'
@@ -83,6 +84,16 @@ function useLastLine(conversation: QuiboConversation): Line {
     return recorded ? { text: plain(recorded) } : null
   }
   if (entry) {
+    // Without a tool these are the program's own words for what it waits on, not a command.
+    if ((entry.state === 'blocked' || entry.state === 'waiting') && !entry.toolName) {
+      return entry.toolInput && isFreshNonDoneAgentStatus(entry)
+        ? {
+            text: t('quibo.shell.sessions.waitsForYou', 'waits for you: {{reason}}', {
+              reason: entry.toolInput
+            })
+          }
+        : null
+    }
     const doing = entry.toolInput || entry.toolName
     if (entry.state === 'working' && doing) {
       return { text: doing, code: true }

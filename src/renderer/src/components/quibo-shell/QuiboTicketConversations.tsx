@@ -80,7 +80,10 @@ export function QuiboTicketConversations({
             ? missingSessionsText(missing, t)
             : loading
               ? t('quibo.shell.sessions.reading', 'Reading sessions…')
-              : t('quibo.shell.sessions.noneOnTicket', 'No agent has worked on this ticket yet.')}
+              : t(
+                  'quibo.shell.sessions.noneOnTicket',
+                  'Quibo has no record of an agent on this ticket.'
+                )}
         </p>
       )}
     </div>

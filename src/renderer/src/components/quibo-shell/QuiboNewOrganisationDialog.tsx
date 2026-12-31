@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/select'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { orgIdFromName } from '../../../../shared/quibo/organisation-entries'
+import { computerNameAndAddress } from './quibo-computer-name-address'
 import { createOrganisation, type NewOrganisationResult } from './quibo-create-organisation-client'
 import { ALL_MACHINES_ID, QUIBO_SHELL_THEME_VARS } from './quibo-shell-types'
 import type { QuiboShellState } from './use-quibo-shell-state'
@@ -145,7 +146,15 @@ export function QuiboNewOrganisationDialog({
   const [saved, setSaved] = useState<string | null>(null)
   const field = useFieldError(nameProblem(failure, t))
   // This one and those paired by hand: never the SSH hosts, so the list stays short.
-  const physicalComputers = computers.filter(({ isAllMachines }) => !isAllMachines)
+  const physicalComputers = computers
+    .filter(({ isAllMachines }) => !isAllMachines)
+    .map((computer) => {
+      // Paired by address, so its own name is only known from what it reported.
+      const health = fleet.find((entry) => entry.computer.id === computer.id)?.health ?? null
+      return computer.isLocal
+        ? computer
+        : { ...computer, label: computerNameAndAddress(computer, health).name }
+    })
   const [pickedId, setPickedId] = useState<string | null>(null)
   const host = physicalComputers.find(({ id }) => id === pickedId) ?? physicalComputers[0]
   const where = host.isLocal ? null : host.label

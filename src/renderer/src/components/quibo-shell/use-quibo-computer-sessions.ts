@@ -13,7 +13,7 @@ import {
   type ExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
 import type { Repo } from '../../../../shared/repository/repo-types'
-import { agentWorkspaceIds } from './quibo-agent-workspaces'
+import { agentWorkspaceIds, askingWorkspaceIds } from './quibo-agent-workspaces'
 import type { QuiboAgentWork } from './quibo-agent-owner'
 import type { QuiboSessionTab } from './QuiboAgentsView'
 import {
@@ -95,6 +95,19 @@ export function useQuiboComputerSessions(
       'paneForegroundAgentByPaneKey'
     ],
     useShallow(agentWorkspaceIds)
+  )
+  // Its age decides too: an old wait no longer counts.
+  const askingIds = useAppStoreFields(
+    [
+      'tabsByWorktree',
+      'ptyIdsByTabId',
+      'terminalLayoutsByTabId',
+      'agentStatusByPaneKey',
+      'sleepingAgentSessionsByPaneKey',
+      'paneForegroundAgentByPaneKey',
+      'agentStatusEpoch'
+    ],
+    useShallow(askingWorkspaceIds)
   )
 
   const inScope = useMemo(
@@ -204,7 +217,8 @@ export function useQuiboComputerSessions(
           active: id === activeWorktreeId,
           live,
           agent: live && agentIds.has(id),
-          waiting: ticketSlug !== null && waitingSlugs.has(ticketSlug),
+          // The engine says it for a ticket's agent; any other one says it itself.
+          waiting: ticketSlug === null ? askingIds.has(id) : waitingSlugs.has(ticketSlug),
           ticketSlug,
           ownFolder,
           work: {
@@ -219,7 +233,7 @@ export function useQuiboComputerSessions(
           }
         })
       ),
-    [sessions, computers, hostLabel, activeWorktreeId, agentIds, waitingSlugs, t]
+    [sessions, computers, hostLabel, activeWorktreeId, agentIds, askingIds, waitingSlugs, t]
   )
 
   const retry = useCallback(() => {
